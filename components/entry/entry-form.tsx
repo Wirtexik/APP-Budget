@@ -29,6 +29,7 @@ const dayBefore = (key: string) => {
 // a powrót do pierwotnego typu ją przywraca.
 export function EntryForm({
   editing,
+  typeChosen,
   initial,
   dictionary,
   today,
@@ -38,6 +39,8 @@ export function EntryForm({
   onBusyChange,
 }: {
   editing: boolean;
+  /** Typ wybrał użytkownik, więc podpowiedź z opisu go nie zmieni. */
+  typeChosen: boolean;
   initial: EntryFormValues;
   dictionary: EntryDictionary;
   today: string;
@@ -49,7 +52,7 @@ export function EntryForm({
 }) {
   const [values, setValues] = useState(initial);
   const [picked, setPicked] = useState(editing || initial.categoryValue !== null);
-  const [typePicked, setTypePicked] = useState(editing);
+  const [typePicked, setTypePicked] = useState(typeChosen);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();

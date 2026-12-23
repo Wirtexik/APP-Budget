@@ -103,10 +103,14 @@ export function revealShell({ root, logo, side }: ShellParts): (() => void) | un
     circle.finished
       .then(() => {
         if (cancelled) return;
-        clear();
         // Ostatnie pozycje menu mogą jeszcze wchodzić, gdy koło już skończyło.
+        // Zasłona znika dopiero w `endStart`, więc do tego czasu aplikacja musi
+        // zostać nad nią – inaczej ekran na pół sekundy robi się czarny.
         const rest = currentStart()?.skipped ? 0 : Math.max(0, last - 1350);
-        window.setTimeout(endStart, rest);
+        window.setTimeout(() => {
+          clear();
+          endStart();
+        }, rest);
       })
       // Anulowana animacja (np. `endStart` po czasie) – tylko odsłaniamy aplikację.
       .catch(clear);

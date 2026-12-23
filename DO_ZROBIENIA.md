@@ -7,6 +7,8 @@ Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w 
 ## Ustalenia
 
 - **Nowy interfejs od zera**, jeden na komputer i telefon. Z obecnej aplikacji zostają: baza, wpisy, logika z `lib/`.
+- **Najpierw komputer, potem telefon.** Nowe widoki projektujemy tylko na komputer. Wyglądu na telefonie nie ruszamy, dopóki wersja na komputer nie będzie gotowa w całości; dopiero wtedy przenosimy ją na telefon (etap 8).
+- **Wszystko z prototypu.** Docelowo aplikacja ma każdy element i każdą funkcję z prototypu; niczego nie zastępujemy czymś innym. Element, którego dane powstają później, od razu stoi na swoim miejscu z napisem „etap N” i prowadzi do widoku, z którym zacznie działać.
 - **Praca na gałęzi `v2`.** `main` ze starą aplikacją działa do dnia przełączenia. Nowe widoki mają własne adresy (`/pulpit`, `/transakcje`…), a pod `/` do przełączenia zostaje stary interfejs.
 - **Baza: tylko dokładamy.** Nowe tabele i opcjonalne kolumny; istniejących wierszy nie zmieniamy ani nie usuwamy, więc stara wersja działa na tej samej bazie. Przed każdą migracją kopia, po niej porównanie liczby i sumy wpisów. Schemat każdej migracji najpierw do akceptacji.
 - **Bezpieczeństwo na bieżąco.** Wykryte problemy naprawiamy od razu. Ciasteczka sesji tylko po HTTPS, nagłówki blokujące osadzanie strony (`next.config.ts`), `npm audit` bez podatności.
@@ -35,15 +37,9 @@ Prawdziwy przelew idzie w banku. W Budżecie wpisujesz go raz, wybierasz znajome
 
 ## Etapy
 
-Etap 1 (wygląd, logowanie, animacja, menu) i Transakcje z etapu 2 są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
+Etapy 1 i 2 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów i Ctrl K) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `build`) i akceptacja.
-
-### 2. Pulpit, Transakcje i dodawanie (bez zmian w bazie)
-
-- [ ] Pulpit: karta główna z pierścieniem, tydzień z płatnościami, kafle, wykresy, ostatnie wpisy. Do etapu 5 pierścień pokazuje wydatki względem przychodów.
-- [ ] Dodawanie i edycja wpisu, także ze zmianą typu Wydatek/Przychód; potwierdzenie usuwania. *Zrobione 2026-12-23, czeka na akceptację.*
-- [ ] Ctrl K: szukanie widoków i wpis z tekstu („kawa 14,50 wczoraj”). *Zrobione 2026-12-23, czeka na akceptację.*
 
 ### 3. Konta i transfery (pierwsza migracja)
 
@@ -52,6 +48,7 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 - [ ] Widok Konta: suma, lista, dodawanie, edycja, chowanie, wyrównanie salda.
 - [ ] Transfery: formularz, lista, edycja i usuwanie, widoczne też w Transakcjach.
 - [ ] Wybór konta przy dodawaniu wpisu i w Ctrl K.
+- [ ] Pulpit: kafel „Na kontach” (suma, liczba kont, trend) i „Transfer między kontami”, który otwiera formularz.
 
 ### 4. Znajomi i przelewy (migracja)
 
@@ -63,20 +60,27 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 
 ### 5. Budżety i cele (migracja)
 
-- [ ] Limity miesięczne na kategorie; pierścień na Pulpicie liczy limity i podpowiada kwotę na dzień.
+- [ ] Limity miesięczne na kategorie; pierścień i kwota na dzień na Pulpicie liczą się z limitów, a kółka wokół pierścienia pokazują ich wykorzystanie (przekroczone na czerwono).
 - [ ] Cele oszczędnościowe z kwotą i terminem.
 - [ ] Skarbonka jako cel. Historia skarbonek zostaje, a sposób przejścia (dziś wrzucenie to wydatek) wymaga decyzji przed migracją.
+- [ ] Pulpit: „Nowy limit” i „Wpłać na cel” otwierają formularze, kafel „Odłożone” sumuje cele.
+- [ ] Powiadomienia także o przekroczonym limicie, jutrzejszej płatności i postępie celu.
 
 ### 6. Analityka, Kalendarz i Stałe płatności (bez zmian w bazie)
 
-- [ ] Analityka: trendy, porównanie miesięcy i lat, prognoza końca miesiąca; kliknięcie kategorii otwiera Transakcje z filtrem.
-- [ ] Kalendarz: płatności i przewidywane saldo dzień po dniu.
-- [ ] Stałe płatności: obecne zlecenia w nowym wyglądzie, także ze zmianą typu w edycji, plus koszt roczny.
+- [ ] Analityka: trendy, porównanie miesięcy i lat, prognoza końca miesiąca, mapa dni z największymi wydatkami, wykrywanie nietypowych wydatków; kliknięcie kategorii otwiera Transakcje z filtrem.
+- [ ] Pulpit: „Raport” otwiera podsumowanie bieżącego miesiąca.
+- [ ] Kalendarz: płatności, wpisy i przewidywane saldo dzień po dniu; przeciągnięcie wpisu na inny dzień.
+- [ ] Stałe płatności: obecne zlecenia w nowym wyglądzie, także ze zmianą typu w edycji, plus koszt roczny i podpowiedź, gdy płatność się powtarza, a nie ma zlecenia.
 
-### 7. Import, Ustawienia i przełączenie
+### 7. Import i Ustawienia
 
-- [ ] Import CSV z banku z podglądem, regułami kategorii i wykrywaniem duplikatów; eksport do CSV.
-- [ ] Ustawienia: kategorie z ikoną i kolorem (z potwierdzeniem usuwania), zmiana hasła.
+- [ ] Import CSV z banku z podglądem, regułami kategorii i wykrywaniem duplikatów; eksport do CSV. „Import z banku” i „Wczytaj wyciąg” na Pulpicie otwierają wybór pliku.
+- [ ] Ustawienia: kategorie z ikoną i kolorem (z potwierdzeniem usuwania), zmiana hasła, motyw, tło i animacja startowa (zawsze, raz dziennie albo wcale; powtórka po kliknięciu logo).
+
+### 8. Telefon i przełączenie
+
+- [ ] Wersja na telefon: wszystkie gotowe widoki dopasowane do małego ekranu i dotyku.
 - [ ] Przełączenie `/` na nowy interfejs i usunięcie `components/desktop`, `components/mobile` oraz nieużywanego kodu.
 
 ## Odłożone (bez terminu)

@@ -9,7 +9,7 @@ export function ViewHeader({
   actions,
 }: {
   title: string;
-  description: string;
+  description: ReactNode;
   actions?: ReactNode;
 }) {
   return (

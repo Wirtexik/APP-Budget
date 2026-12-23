@@ -8,7 +8,7 @@ Ten plik opisuje to, **co działa dziś**: jedną warstwę danych i dwa interfej
 
 - **Next.js 16** (App Router) + **React 19** + **TypeScript** (tryb ścisły, bez `any`)
 - **Tailwind CSS 4** + **shadcn/ui** (styl `base-nova`, oparty na Base UI, nie Radix) – komponenty w `components/ui/`
-- **Lucide** (`lucide-react`) – ikony; **Recharts** – wykresy; **Sonner** – komunikaty (toast)
+- **Lucide** (`lucide-react`) – ikony; **Recharts** – wykresy starego interfejsu (wersja 2.0 rysuje je w SVG); **Sonner** – komunikaty (toast)
 - **Supabase** (`@supabase/supabase-js`) – baza PostgreSQL i logowanie
 - Zmienne środowiskowe: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (szablon: `.env.example`, prawdziwe wartości w `.env.local`, który jest w `.gitignore`)
 
@@ -73,7 +73,7 @@ Opisy poniżej dotyczą wersji komputerowej (poza „Wyborem wersji” i „Moty
 
 ## Wersja 2.0 (w budowie, gałąź `v2`)
 
-Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod `/` do etapu przełączenia. Lista widoków, ich adresy, miejsce w menu i odpowiednik w starej wersji są w jednym pliku, `lib/navigation.ts`. Widok, którego jeszcze nie ma, pokazuje `app/(app)/[widok]/page.tsx` z odnośnikiem do starej wersji; gotowy dostaje własny folder (np. `app/(app)/transakcje/`), który ma pierwszeństwo.
+Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod `/` do etapu przełączenia. Nowe widoki powstają najpierw na komputer, a dopasowanie do telefonu to osobny etap na końcu. Lista widoków, ich adresy, miejsce w menu i odpowiednik w starej wersji są w jednym pliku, `lib/navigation.ts`. Widok, którego jeszcze nie ma, pokazuje `app/(app)/[widok]/page.tsx` z odnośnikiem do starej wersji; gotowy dostaje własny folder (np. `app/(app)/transakcje/`), który ma pierwszeństwo.
 
 **Sesja** jest w ciasteczkach (`@supabase/ssr`), więc widzi ją i przeglądarka (`lib/supabase.ts`), i serwer (`lib/server/session.ts`). `proxy.ts` działa przed widokami 2.0 i `/login`: odświeża wygasłą sesję (komponent serwerowy nie może zapisać ciasteczek) i kieruje niezalogowanych na `/login`, a zalogowanych stamtąd na `/pulpit`. Nowy widok trzeba dopisać do `matcher`; pilnuje tego `lib/navigation.test.ts`. Każde czytanie danych na serwerze zaczyna się od `requireSession()` (układ nie wykonuje się ponownie przy zmianie widoku, więc nie jest zabezpieczeniem), a dane i tak chroni RLS. Ciasteczka mają `Secure` tylko przy HTTPS (`lib/session-cookies.ts`).
 
@@ -81,7 +81,22 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 
 **Powłoka** (`components/shell/`): menu boczne od 768 px (stan zwinięcia w ciasteczku `menu`, więc serwer od razu renderuje właściwą szerokość), niżej dolny pasek z „Więcej” (natywny `popover`). Przewija się szklana tafla, nie strona. Powłoka raz po otwarciu wykonuje należne zlecenia stałe (`useDueRecurring`).
 
-**Wygląd** (`app/glass.css`): tokeny pod `[data-ui="glass"]`, bez wpływu na stare interfejsy i niezależnie od ich motywu. Szkło (`.glass`, komponent `Glass`) to obraz tła rozmyty raz (`app/tlo/szklo.jpg`) i ustawiony dokładnie nad ostrym (`scena.jpg`). Zasady płynności: bez `backdrop-filter`, bez animowanego `filter: blur`, animujemy tylko `transform` i `opacity`; pomiary zawsze na czystym profilu przeglądarki, bo za drugim razem efekty są już przygotowane.
+**Wygląd** (`app/glass.css`): tokeny pod `[data-ui="glass"]`, bez wpływu na stare interfejsy i niezależnie od ich motywu. Szkło (`.glass`, komponent `Glass`) to obraz tła rozmyty raz (`app/tlo/szklo.jpg`) i ustawiony dokładnie nad ostrym (`scena.jpg`). Zasady płynności: bez `backdrop-filter`, bez animowanego `filter: blur`, animujemy tylko `transform` i `opacity`; pomiary zawsze na czystym profilu przeglądarki, bo za drugim razem efekty są już przygotowane. Jedyny wyjątek to kreski pierścienia i linii trendu na Pulpicie: odmalowują się na małym polu i w pomiarze nie gubią klatek. Wspólny ruch i dodatki: liczby wjeżdżające jak w liczniku (`RollingNumber`, same klasy CSS), dymki (`Tip`), blask karty pod kursorem (`GlowArea`). W czasie animacji startowej ruch widoku czeka (`data-start="waiting"`).
+
+**Pulpit** (`app/(app)/pulpit/`, `components/dashboard/`): zawsze bieżący miesiąc, układ z prototypu. Obliczenia są w `lib/dashboard.ts`, zdania karty głównej w `lib/month-message.ts`, kolory kategorii na wykresach w `lib/chart-colors.ts`.
+- *Granicą jest dziś.* Wpisy do dziś to przychody i wydatki, a zlecenia stałe i wpisy z przyszłą datą (30 dni naprzód) to płatności przed nami. Suma wydatków bywa więc niższa niż w Transakcjach z okresem „Ten miesiąc”, który obejmuje też wpisy z przyszłą datą.
+- *Karta główna.* Pierścień pokazuje wydatki względem przychodów (od etapu 5 wykorzystanie limitów), a kółka wokół niego sześć największych kategorii; kliknięcie otwiera Transakcje z tą kategorią i miesiącem. Kwota na dzień to reszta po zaplanowanych wpływach i płatnościach, podzielona przez dni do końca miesiąca. Nagłówek ma pięć stanów (`MonthState`): pusty miesiąc, brak przychodów, zgodnie z planem, zabraknie na płatności, na minusie.
+- *Procenty na kaflach* porównują z tym samym dniem poprzedniego miesiąca (`comparisonDay`). Z całym miesiącem na początku każdego nowego wychodziłby duży spadek. Ostatniego dnia porównanie obejmuje całe miesiące.
+- *Dane* (`lib/server/dashboard.ts`) pobierają się równolegle, a wpisy z 12 miesięcy przychodzą tylko z kwotą, datą i kategorią. Każda część ma własny błąd: bez płatności reszta działa, a karta główna mówi, że ich nie zna.
+- *Elementy bez danych.* Kafel albo przycisk, którego dane powstaną później, stoi na swoim miejscu z napisem „etap N” (`StageChip`, `SoonTile`; numer z `lib/navigation.ts`) i prowadzi do zapowiedzi widoku. „Import z banku”, „Zobacz budżety” i „Nowy limit” robią to samo bez napisu. Podłączenie jest wpisane do właściwych etapów w [DO_ZROBIENIA.md](DO_ZROBIENIA.md).
+- *Wykresy* są w SVG i CSS. Część kolorów ma na szkle kontrast poniżej 3:1, dlatego słupki mają tabelę („Pokaż jako tabelę”), a pierścień kategorii listę z kwotami. Własne kategorie dostają kolory według nazwy, a nie kwoty, więc zmiana kolejności kwot nie przemalowuje wykresu; może to zrobić dopiero nowa kategoria.
+
+**Wpisy i Ctrl K** (`components/entry/`, `app/(app)/wpisy/`). `EntryProvider` stoi w powłoce, więc okno wpisu i paletę Ctrl K otwiera każdy widok przez `useEntryEditor()` (`openNew`, `openEdit`, `openPalette`).
+- *Zapis* robią akcje serwera (`saveEntryAction`, `deleteEntryAction`). To publiczne punkty wejścia, więc każda sama sprawdza sesję i dane (`lib/entry-input.ts`), a `refresh()` od razu odsyła odświeżony widok. Kategoria domyślna albo nowa, wpisana w oknie, powstaje dopiero razem z wpisem (`lib/server/entries.ts`).
+- *Podpowiadanie kategorii* (`lib/entry-memory.ts`): najpierw pamięć opisów z ostatnich 1000 wpisów („kawa” była ostatnio w Jedzeniu), potem nazwa kategorii w tekście, na końcu lista słów na start. Typ i kategoria wybrane przez użytkownika same się już nie zmieniają, także typ z przycisku „Dodaj przychód”. Słownik przychodzi z `GET /wpisy/slownik` po otwarciu aplikacji i po każdym zapisie.
+- *Edycja.* Zmiana typu czyści kategorię, a powrót do poprzedniego ją przywraca. Usuwanie prosi o potwierdzenie w tym samym oknie. Rozbicie skarbonki można tylko usunąć (`PiggyBreak`).
+- *Ctrl K* (`lib/quick-entry.ts`): tekst z kwotą to gotowy wpis („kawa 14,50 wczoraj”), a bez kwoty przejście do widoku albo szukanie w Transakcjach. Zna „wczoraj”, „w środę” (ostatnia miniona), „30 grudnia” i „30.12” (najbliższy taki dzień, także w poprzednim roku). „12.10” bez innej liczby to kwota, a „+50” to przychód. Po nieudanym zapisie otwiera się formularz z tymi danymi, żeby tekst nie przepadł.
+- *Komunikat po dodaniu* liczy takie same wpisy z tego dnia: „Kawa: to już 4. raz dziś, razem 59,50 zł” (`lib/entry-message.ts`).
 
 **Transakcje** (`app/(app)/transakcje/`, `components/transactions/`): cała historia, nie jeden miesiąc. Filtry są w adresie (`q`, `typ`, `cat`, `stale`, `od`, `do`, `min`, `max`, `sort`), a wyniki liczy serwer (`lib/server/history.ts`); kontrolki pokazują wybór od razu (`useOptimistic`).
 - *Dwa tryby pobierania.* Pełna historia bez filtrów idzie porcjami po 200 wpisów, zawsze uciętymi na pełnym dniu, żeby suma dnia się zgadzała. Gdy jest filtr albo inne sortowanie, serwer pobiera wszystkie pasujące wpisy (partiami, limit PostgREST), liczy podsumowanie i oddaje po 100 wierszy. Kolejne strony: `GET /transakcje/strona` z `kursor`.
@@ -119,7 +134,8 @@ app/
                         <Toaster />
   page.tsx              Server Component: <SessionGate><AppShell /></SessionGate>
   login/page.tsx        nowy ekran logowania (dokleja @budzet.local)
-  (app)/                widoki wersji 2.0: layout.tsx (sesja, powłoka), [widok]/ (zastępczy ekran)
+  (app)/                widoki wersji 2.0: layout.tsx (sesja, powłoka), pulpit/, transakcje/,
+                        wpisy/ (akcje zapisu, słownik podpowiedzi), [widok]/ (zastępczy ekran)
   glass.css, tlo/       wygląd wersji 2.0: tokeny, szkło, animacje wejścia; obrazy tła
   manifest.ts           manifest PWA (/manifest.webmanifest): standalone, kolory z THEME_COLORS
   icon.png, apple-icon.png  ikona karty (64 px) i ekranu początkowego iOS (180 px, pełne tło)
@@ -129,6 +145,7 @@ components/
                         na /login; sesja dla dzieci przez useSession()
   glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło, powłoka z menu, animacja startowa,
                         formularz logowania
+  dashboard/, transactions/, entry/   wersja 2.0: karty Pulpitu, lista Transakcji, okno wpisu i Ctrl K
   app-shell.tsx         wspólna podstawa obu starych wersji: useDashboardUrl + BudgetDataProvider,
                         wybór wersji (useUiVariant)
   desktop/              stary interfejs komputerowy: dashboard.tsx (zakładki, dialogi), formularze,
@@ -202,8 +219,17 @@ lib/
   paging.ts             pobieranie długich list partiami (fetchAllPages)
   history-query.ts      Transakcje 2.0: zapytanie w adresie, filtry, strony (czysta logika)
   entry-groups.ts       łączenie takich samych wpisów i sumy dni (czysta logika)
-  money.ts, today.ts    kwoty z groszy („7 400,00 zł”) i „dziś” w polskiej strefie
+  dashboard.ts          Pulpit 2.0: sumy miesięcy, płatności przed nami, stan miesiąca (czysta logika)
+  month-message.ts      zdania karty głównej Pulpitu (czysta logika)
+  chart-colors.ts       kolory kategorii na wykresach 2.0 (czysta logika)
+  entry-input.ts        sprawdzanie wpisu po stronie serwera (czysta logika)
+  entry-memory.ts       podpowiadanie kategorii z opisu (czysta logika)
+  entry-message.ts      komunikat po dodaniu wpisu
+  quick-entry.ts        Ctrl K: tekst → wpis (czysta logika)
+  money.ts, today.ts    kwoty z groszy („7 400,00 zł”, „7 400”), „dziś” i powitanie w polskiej strefie
   server/history.ts     pobieranie historii i kategorii po stronie serwera
+  server/dashboard.ts   pobieranie danych Pulpitu
+  server/entries.ts     zapis, zmiana i usuwanie wpisu, słownik podpowiedzi
   server/session.ts     sesja po stronie serwera: requireSession, readSession
   supabase.ts           klient Supabase dla przeglądarki (tworzony leniwie – rzuca wyjątek przy pustym .env),
                         signOut() dla obu wersji
@@ -225,9 +251,11 @@ Przepływ danych:
 
 ## Konwencje i pułapki
 
-- **Prawie wszystkie komponenty są klienckie** (`"use client"`), bo powstały, gdy sesja Supabase była w `localStorage`. Dziś sesja jest w ciasteczkach (`@supabase/ssr`), widzi ją też serwer (`lib/server/session.ts`, `proxy.ts`), z czego korzystają widoki 2.0 z `app/(app)/`. Po stronie serwera są tylko `app/layout.tsx` i `app/page.tsx`. React Server Components stosuj tam, gdzie komponent nie potrzebuje sesji ani stanu.
+- **Prawie wszystkie komponenty są klienckie** (`"use client"`), bo powstały, gdy sesja Supabase była w `localStorage`. Dziś sesja jest w ciasteczkach (`@supabase/ssr`), widzi ją też serwer (`lib/server/session.ts`, `proxy.ts`), z czego korzystają widoki 2.0 z `app/(app)/`. W starym interfejsie po stronie serwera są tylko `app/layout.tsx` i `app/page.tsx`. React Server Components stosuj tam, gdzie komponent nie potrzebuje sesji ani stanu.
 - **Lint `react-hooks/set-state-in-effect`:** nie wołaj `setState` synchronicznie w ciele `useEffect` (tylko w `.then()`). Reset stanu przy zmianie propsa rób przez „dopasowanie stanu podczas renderu” (przykład: `wasOpen` w `new-category-drawer.tsx`), a świeży stan dialogów przez zmianę `key` (`editKey`).
 - **URL i `useSearchParams`:** stan widoku czytamy przez `useSyncExternalStore` z `window.location`, nie przez `useSearchParams` – Next aktualizuje ten drugi po `pushState` w `startTransition`, więc pole sterowane z URL gubiłoby litery.
+- **Bez danych z bazy w `layout.tsx` widoku.** Next trzyma układ w pamięci przeglądarki i pokazuje go ponownie przy wejściu z menu, więc liczba w nagłówku bywała nieaktualna po dodaniu wpisu w innym widoku. Zmienną część nagłówka robimy jako osobny fragment (parallel route: `@nazwa` z plikami `page`, `loading` i wymaganym `default`), wzór: `app/(app)/pulpit/@platnosci/`.
+- **Listy z uciętym tekstem w siatce:** `grid grid-cols-1`, nie samo `grid`. Bez tego długa nazwa rozpycha kartę, zamiast skończyć się wielokropkiem.
 - **`history.pushState` / `replaceState`:** przekazujemy tylko własny znacznik. Next dokleja swój stan sam, a z `__NA` od nas pominąłby aktualizację routera.
 - **Ustawienia w `localStorage`** (motyw, wersja) zawsze przez `createPreferenceStore` (`try/catch`, synchronizacja między kartami). Przy hydratacji `useSyncExternalStore` daje najpierw wartość serwerową – nie stosuj jej do DOM przed hydratacją (wzór: `ThemeSync`).
 - **Wycięcia ekranu:** `viewport-fit=cover`, więc stałe paski przy krawędzi muszą mieć odstęp `env(safe-area-inset-*)`.

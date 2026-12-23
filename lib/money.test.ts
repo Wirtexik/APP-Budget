@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { money, signedMoney } from "@/lib/money";
+import { money, shortSignedMoney, signedMoney, wholeZloty } from "@/lib/money";
 
 // Intl wstawia twarde spacje.
 const plain = (text: string) => text.replace(/\s/g, " ");
@@ -8,6 +8,14 @@ const plain = (text: string) => text.replace(/\s/g, " ");
 describe("kwoty", () => {
   it("oddziela tysiące także w liczbach czterocyfrowych", () => {
     expect([740000, 2431850, 450].map(money).map(plain)).toEqual(["7 400,00 zł", "24 318,50 zł", "4,50 zł"]);
+  });
+
+  it("zaokrągla duże liczby do pełnych złotych", () => {
+    expect([740049, 740050, 0].map(wholeZloty).map(plain)).toEqual(["7 400", "7 401", "0"]);
+  });
+
+  it("w ciasnych miejscach pomija zerowe grosze", () => {
+    expect([-7900, -7950, 100000, 0].map(shortSignedMoney).map(plain)).toEqual(["−79 zł", "−79,50 zł", "+1 000 zł", "0 zł"]);
   });
 
   it("dodaje znak, a zero zostawia bez znaku", () => {

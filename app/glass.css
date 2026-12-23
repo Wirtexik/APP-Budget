@@ -9,6 +9,8 @@
   --color-ink-line: var(--ink-line);
   --color-danger: var(--danger);
   --color-positive: var(--positive);
+  --color-chart-income: var(--chart-income);
+  --color-chart-expense: var(--chart-expense);
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: linear(0, 0.36 12%, 0.83 28%, 1.02 42%, 1.035 52%, 1.005 72%, 1);
 }
@@ -24,6 +26,8 @@
   --positive: #0b6b3a;
   --accent-a: #4b4f5a;
   --accent-b: #191b20;
+  --chart-income: #00b894;
+  --chart-expense: #f47230;
   --night-a: #33363e;
   --night-b: #0e0f12;
   --scene-base: #cbc4ba;
@@ -136,6 +140,53 @@
     0 22px 44px -32px rgb(30 25 20 / 0.6);
 }
 
+/* Karta wyróżniona: ciemna, z rozjaśnionym rogiem. */
+.glass-accent {
+  background: radial-gradient(90% 120% at 85% 0, var(--accent-a), var(--accent-b));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.32),
+    0 26px 50px -28px rgb(0 0 0 / 0.75);
+}
+
+/*
+ * Blask pod kursorem (components/glass/glow.tsx): gotowy, rozmyty krąg, który
+ * tylko się przesuwa. Karta wychodzi nad sąsiednie, żeby nie zasłaniały jej dymka.
+ */
+.glow-card {
+  position: relative;
+  isolation: isolate;
+}
+.glow-card:is(:hover, :focus-within) {
+  z-index: 1;
+}
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.glow-card:hover > .glow {
+  opacity: 1;
+}
+.glow::before {
+  content: "";
+  position: absolute;
+  top: -260px;
+  left: -260px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.4), transparent 70%);
+  transform: translate(var(--x, -520px), var(--y, -520px));
+}
+.glass-accent > .glow::before {
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.13), transparent);
+}
+
 .night {
   background: radial-gradient(60% 60% at 50% 45%, var(--night-a), var(--night-b));
 }
@@ -192,7 +243,93 @@
 .drop {
   animation: drop 0.3s var(--ease-soft);
 }
-[data-start="waiting"] :is(.rise, .word) {
+
+/*
+ * Ruch na Pulpicie. `--at` to opóźnienie grupy, `--i` numer elementu w grupie.
+ * Licznik: cyfra to pasek 0–9 powtórzony dwa razy, przesunięty do właściwej;
+ * przy wejściu przejeżdża cały obrót, a po zmianie kwoty dojeżdża do nowej.
+ */
+.reels {
+  display: inline-flex;
+  height: 1.16em;
+  overflow: hidden;
+  line-height: 1.16;
+  mask-image: linear-gradient(transparent, #000 14% 86%, transparent);
+}
+.reel {
+  font-variant-numeric: tabular-nums;
+  transform: translateY(calc((10 + var(--n)) * -1.16em));
+  transition: transform 0.9s cubic-bezier(0.16, 0.84, 0.2, 1);
+  animation: reel calc(1.5s + var(--i) * 0.13s) cubic-bezier(0.16, 0.84, 0.2, 1) 0.38s backwards;
+}
+.reel::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  display: block;
+  white-space: pre;
+}
+@keyframes reel {
+  from {
+    transform: none;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+.pop {
+  animation: pop 0.56s var(--ease-soft) backwards;
+  animation-delay: calc(0.8s + var(--i, 0) * 0.15s);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bar {
+  transform-origin: bottom;
+  animation: grow 0.9s var(--ease-soft) backwards;
+  animation-delay: calc(var(--at, 0s) + var(--i, 0) * 45ms);
+}
+/*
+ * Pierścień i linia trendu rysują się wzdłuż kreski (jej długość = `pathLength`).
+ * Wyjątek od zasady „tylko `transform` i `opacity`”: odmalowują się na małym polu
+ * i nie gubią klatek, także bez akceleracji graficznej (pomiar 2026-12-23).
+ */
+@keyframes arc {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+.arc {
+  transition: stroke-dasharray 0.9s var(--ease-soft);
+  animation: arc 1.7s var(--ease-soft) 0.42s backwards;
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.trace {
+  stroke-dasharray: 1;
+  animation: trace 1.3s var(--ease-soft) 0.9s backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.trace-end {
+  animation: appear 0.25s 1.9s backwards;
+}
+
+[data-start="waiting"]
+  :is(.rise, .word, .reel, .pop, .bar, .arc, .trace, .trace-end) {
   animation-play-state: paused;
 }
 

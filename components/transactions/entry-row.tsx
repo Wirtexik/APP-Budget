@@ -5,7 +5,7 @@ import { ChevronDown, Pencil, Repeat } from "lucide-react";
 
 import { useEntryEditor } from "@/components/entry/entry-provider";
 import { money, signedMoney } from "@/lib/money";
-import { formatDate, pluralEntries, toGrosze, type Category } from "@/lib/budget";
+import { pluralEntries, toGrosze, type Category } from "@/lib/budget";
 import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
 import { groupDescription, signedTotal, type EntryGroup } from "@/lib/entry-groups";
 import { savedLabel } from "@/lib/today";
@@ -16,12 +16,12 @@ import { cn } from "@/lib/utils";
 export function EntryRow({
   group,
   category,
-  showDate,
+  when,
 }: {
   group: EntryGroup;
   category: Category | undefined;
-  /** Data w wierszu, gdy lista nie ma nagłówków dni (sortowanie po kwocie). */
-  showDate: boolean;
+  /** Dzień w wierszu, gdy lista nie ma nagłówków dni (sortowanie po kwocie, Pulpit). */
+  when?: string;
 }) {
   const { openEdit } = useEntryEditor();
   const [open, setOpen] = useState(false);
@@ -33,10 +33,7 @@ export function EntryRow({
   const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
   const description = groupDescription(group);
   const title = description || category?.name || "Bez opisu";
-  const subtitle = [
-    description && (category?.name ?? "Bez kategorii"),
-    showDate && formatDate(group.date),
-  ].filter(Boolean);
+  const subtitle = [description && (category?.name ?? "Bez kategorii"), when].filter(Boolean);
   const recurring = group.entries.some((t) => t.recurring_rule_id !== null);
 
   const content = (

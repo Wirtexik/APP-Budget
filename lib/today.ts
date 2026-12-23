@@ -11,9 +11,21 @@ const TIME = new Intl.DateTimeFormat("pl-PL", {
   minute: "2-digit",
 });
 
+const HOUR = new Intl.DateTimeFormat("pl-PL", {
+  timeZone: ZONE,
+  hour: "numeric",
+  hourCycle: "h23",
+});
+
 export const warsawDay = (moment: Date) => DAY.format(moment);
 
 export const warsawToday = () => warsawDay(new Date());
+
+/** „Dzień dobry” od 5 do 18, poza tym „Dobry wieczór”. */
+export function greeting(moment = new Date()) {
+  const hour = Number(HOUR.format(moment));
+  return hour >= 5 && hour < 18 ? "Dzień dobry" : "Dobry wieczór";
+}
 
 // Kiedy zapisano wpis: godzina, gdy zapisano go tego samego dnia, którego
 // dotyczy; w przeciwnym razie data zapisu (dopisany później albo z góry).

@@ -8,7 +8,8 @@ na telefonie da się ją zainstalować jak aplikację (PWA). Zbudowana w Next.js
 
 > Na gałęzi `v2` powstaje wersja 2.0 z nowym interfejsem, kontami, transferami
 > i budżetami. Plan: [DO_ZROBIENIA.md](DO_ZROBIENIA.md), prototyp:
-> [design/v2/index.html](design/v2/index.html). Poniżej opis wersji działającej dziś.
+> [design/v2/index.html](design/v2/index.html). Co już w niej działa, opisuje
+> „Wersja 2.0”; „Funkcje” dotyczą obecnego interfejsu pod adresem `/`.
 
 ## Funkcje
 
@@ -41,6 +42,22 @@ na telefonie da się ją zainstalować jak aplikację (PWA). Zbudowana w Next.js
 - **Motyw:** systemowy (wg urządzenia), jasny albo ciemny.
 - **Instalacja na telefonie (PWA):** Android – Chrome, „Zainstaluj aplikację”;
   iOS – Safari, „Udostępnij” → „Do ekranu początkowego”. Bez trybu offline.
+
+## Wersja 2.0 (w budowie)
+
+Nowy interfejs działa na tych samych danych, pod własnymi adresami. Na razie jest
+dopracowany na komputer.
+
+- **Pulpit** (`/pulpit`): ile zostaje do końca miesiąca i ile to na dzień,
+  najbliższe płatności, porównanie z poprzednim miesiącem, przychody i wydatki
+  z 3, 6 albo 12 miesięcy, wydatki według kategorii i ostatnie wpisy. Elementy
+  z napisem „etap N” zaczną działać w kolejnych etapach.
+- **Transakcje** (`/transakcje`): cała historia z wyszukiwarką, filtrami
+  i łączeniem takich samych wpisów z jednego dnia („Kawa ×3”).
+- **Wpisy z każdego widoku:** dodawanie, edycja (także zmiana Wydatek/Przychód)
+  i usuwanie. Kategoria podpowiada się z opisu na podstawie wcześniejszych wpisów.
+- **Ctrl K:** wpis zwykłym tekstem („kawa 14,50 wczoraj”), przejście do widoku
+  albo szukanie w Transakcjach.
 
 ## Stos technologiczny
 
@@ -98,7 +115,9 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
+  (app)/              widoki wersji 2.0: Pulpit, Transakcje, zapis wpisów
 components/
+  dashboard/, transactions/, entry/, glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
   mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)

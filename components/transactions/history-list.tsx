@@ -8,6 +8,7 @@ import { signedMoney } from "@/lib/money";
 import {
   MONTH_NAMES,
   categoryOf,
+  formatDate,
   parseDateKey,
   type Category,
   type Id,
@@ -128,7 +129,7 @@ export function HistoryList({
       key={group.key}
       group={group}
       category={categoryOf(group.entries[0], categoryById)}
-      showDate={byAmount}
+      when={byAmount ? formatDate(group.date) : undefined}
     />
   );
 

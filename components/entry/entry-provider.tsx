@@ -28,7 +28,7 @@ import { thrownMessage } from "@/lib/errors";
 import { warsawToday } from "@/lib/today";
 
 interface EntryEditor {
-  /** Nowy wpis, opcjonalnie z wypełnionymi polami. */
+  /** Nowy wpis, opcjonalnie z wypełnionymi polami; podany typ jest już wybrany. */
   openNew: (prefill?: Partial<EntryFormValues>) => void;
   openEdit: (entry: Transaction) => void;
   openPalette: () => void;
@@ -43,7 +43,7 @@ export function useEntryEditor(): EntryEditor {
 }
 
 type Target =
-  | { kind: "new"; prefill: Partial<EntryFormValues> }
+  | { kind: "new"; prefill: Partial<EntryFormValues>; typeChosen?: boolean }
   | { kind: "edit"; entry: Transaction };
 
 const blank = (today: string): EntryFormValues => ({
@@ -124,7 +124,8 @@ export function EntryProvider({ children }: { children: ReactNode }) {
 
   const editor = useMemo<EntryEditor>(
     () => ({
-      openNew: (prefill = {}) => openForm({ kind: "new", prefill }),
+      openNew: (prefill = {}) =>
+        openForm({ kind: "new", prefill, typeChosen: prefill.type !== undefined }),
       openEdit: (entry) => openForm({ kind: "edit", entry }),
       openPalette,
     }),
@@ -204,6 +205,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
             <EntryForm
               key={form.key}
               editing={target.kind === "edit"}
+              typeChosen={target.kind === "edit" || target.typeChosen === true}
               initial={initialValues(target, dictionary, today)}
               dictionary={dictionary}
               today={today}
