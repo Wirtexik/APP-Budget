@@ -61,6 +61,14 @@ export function groupEntries(
   return [...groups.values()];
 }
 
+// Opis wiersza. Połączone wpisy mogą różnić się pisownią („Kawa”, „kawa”);
+// wygrywa zapis z wielkiej litery, żeby nazwa nie zmieniała się po dodaniu
+// kolejnego. Pusty tekst, gdy opisu nie ma.
+export function groupDescription(group: EntryGroup) {
+  const texts = group.entries.map((t) => t.description?.trim() ?? "");
+  return texts.find((text) => /^\p{Lu}/u.test(text)) ?? texts[0];
+}
+
 /** Kwota ze znakiem, w groszach: wydatek ujemny, wpis bez kategorii 0. */
 export const signedTotal = (group: EntryGroup) =>
   group.type === "przychod" ? group.total : group.type === "wydatek" ? -group.total : 0;

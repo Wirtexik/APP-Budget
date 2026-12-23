@@ -9,6 +9,9 @@ export const glassButton = cva(
         dark: "bg-ink text-white shadow-[0_14px_26px_-14px_rgb(0_0_0/0.8)]",
         light:
           "bg-white/50 text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.5)] hover:bg-white/70",
+        /** Drugorzędny przycisk w oknie, na jednolitym tle. */
+        quiet: "bg-ink/7 text-ink hover:bg-ink/12",
+        danger: "bg-danger text-white shadow-[0_14px_26px_-14px_rgb(120_20_10/0.8)]",
       },
       size: {
         md: "h-11 px-[18px] text-[15px]",

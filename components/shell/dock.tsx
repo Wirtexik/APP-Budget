@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { Fragment, useRef } from "react";
 import Link from "next/link";
-import { Ellipsis, LogOut } from "lucide-react";
+import { Ellipsis, LogOut, Plus } from "lucide-react";
 
+import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glass } from "@/components/glass/glass";
 import { ViewIcon } from "@/components/shell/view-icon";
 import { VIEWS, viewHref, type AppView } from "@/lib/navigation";
@@ -16,12 +17,15 @@ const MENU_ID = "wiecej";
 
 const TILE =
   "flex h-[52px] flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[18px] text-[11px] font-medium transition-colors [&_svg]:size-5";
+/** Aktywny widok: przygaszone tło, bo pełna biel jest zarezerwowana dla „+”. */
+const ACTIVE = "bg-white/18 text-white";
 const MENU_ROW =
   "flex h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 text-base text-ink hover:bg-ink/5 [&_svg]:size-[18px]";
 
-// Dolny pasek na telefonie: cztery widoki i „Więcej” z resztą. Menu to
+// Dolny pasek na telefonie: „+” na środku, trzy widoki i „Więcej” z resztą. Menu to
 // natywny `popover`, więc dotknięcie obok i „Wstecz”/Esc zamykają je same.
 export function Dock({ login, active }: { login: string; active: AppView | undefined }) {
+  const { openNew } = useEntryEditor();
   const menu = useRef<HTMLDivElement>(null);
   const inMore = active !== undefined && !active.dock;
 
@@ -29,24 +33,37 @@ export function Dock({ login, active }: { login: string; active: AppView | undef
     <div className="relative isolate shrink-0 rounded-[26px] text-white shadow-[0_30px_60px_-34px_rgb(0_0_0/0.7)] md:hidden">
       <Glass anchor="dock" />
       <nav aria-label="Główne menu" data-tone="dark" className="flex gap-1 p-1.5">
-        {DOCK.map((view) => {
+        {DOCK.map((view, i) => {
           const current = view.id === active?.id;
           return (
-            <Link
-              key={view.id}
-              href={viewHref(view)}
-              aria-current={current ? "page" : undefined}
-              className={cn(TILE, current ? "bg-white text-ink" : "text-white/90")}
-            >
-              <ViewIcon id={view.id} />
-              {view.id === "budzety" ? "Budżety" : view.label}
-            </Link>
+            <Fragment key={view.id}>
+              {i === 2 && (
+                <button
+                  type="button"
+                  onClick={() => openNew()}
+                  aria-label="Dodaj wpis"
+                  className="grid h-[52px] flex-1 cursor-pointer place-items-center"
+                >
+                  <span className="grid size-[50px] place-items-center rounded-full bg-white text-ink shadow-[0_10px_22px_-8px_rgb(0_0_0/0.7)]">
+                    <Plus aria-hidden className="size-6" />
+                  </span>
+                </button>
+              )}
+              <Link
+                href={viewHref(view)}
+                aria-current={current ? "page" : undefined}
+                className={cn(TILE, current ? ACTIVE : "text-white/85")}
+              >
+                <ViewIcon id={view.id} />
+                {view.label}
+              </Link>
+            </Fragment>
           );
         })}
         <button
           type="button"
           popoverTarget={MENU_ID}
-          className={cn(TILE, inMore ? "bg-white text-ink" : "text-white/90")}
+          className={cn(TILE, inMore ? ACTIVE : "text-white/85")}
         >
           <Ellipsis aria-hidden />
           Więcej

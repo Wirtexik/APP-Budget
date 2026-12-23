@@ -53,6 +53,10 @@
 [data-ui="glass"] [data-tone="dark"]:focus-visible {
   outline-color: #fff;
 }
+/* Pole bez własnej ramki: fokus widać po kursorze i linii pod polem. */
+[data-ui="glass"] [data-bare]:focus-visible {
+  outline: none;
+}
 
 .scene {
   background: var(--scene-base) url("./tlo/scena.jpg") center / cover;
@@ -190,6 +194,69 @@
 }
 [data-start="waiting"] :is(.rise, .word) {
   animation-play-state: paused;
+}
+
+/*
+ * Okno (<dialog>). `allow-discrete` pozwala dograć także zamykanie, zanim
+ * przeglądarka schowa element; bez wsparcia okno po prostu znika od razu.
+ */
+.sheet {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: #f8f6f3;
+  box-shadow: 0 50px 100px -30px rgb(0 0 0 / 0.65);
+  opacity: 0;
+  transform: translateY(22px) scale(0.97);
+  transition:
+    opacity 0.26s var(--ease-soft),
+    transform 0.26s var(--ease-soft),
+    display 0.26s allow-discrete,
+    overlay 0.26s allow-discrete;
+}
+.sheet[open] {
+  opacity: 1;
+  transform: none;
+}
+.sheet::backdrop {
+  background: rgb(18 18 21 / 0);
+  transition:
+    background 0.26s,
+    display 0.26s allow-discrete,
+    overlay 0.26s allow-discrete;
+}
+.sheet[open]::backdrop {
+  background: rgb(18 18 21 / 0.4);
+}
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+  .sheet[open]::backdrop {
+    background: rgb(18 18 21 / 0);
+  }
+}
+
+/*
+ * Komunikaty (Sonner stoi w głównym układzie, poza [data-ui="glass"], i bierze
+ * kolory ze starego motywu). W wersji 2.0 są zawsze ciemne, błędy czerwone.
+ */
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] {
+  color: #fff;
+  background: #17181c;
+  border-color: transparent;
+  border-radius: 20px;
+  font-size: 14px;
+}
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  background: #a3271c;
+}
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-description] {
+  color: rgb(255 255 255 / 0.85);
 }
 
 @media (prefers-reduced-motion: reduce) {

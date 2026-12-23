@@ -86,7 +86,7 @@ export const NAV_SECTIONS: NavSection[] = [
         id: "budzety",
         label: "Budżety i cele",
         description: "Limity na kategorie i odkładanie na konkretny cel.",
-        dock: true,
+        dock: false,
         stage: 5,
         legacyHref: null,
       },

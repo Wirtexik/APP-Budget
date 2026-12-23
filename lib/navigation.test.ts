@@ -17,8 +17,8 @@ describe("nawigacja", () => {
     expect(findView("login")).toBeUndefined();
   });
 
-  it("mieści się w dolnym pasku telefonu (4 widoki i „Więcej”)", () => {
-    expect(VIEWS.filter((v) => v.dock)).toHaveLength(4);
+  it("mieści się w dolnym pasku telefonu (3 widoki, „+” i „Więcej”)", () => {
+    expect(VIEWS.filter((v) => v.dock)).toHaveLength(3);
   });
 });
 

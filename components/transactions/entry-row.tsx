@@ -1,17 +1,18 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown, Repeat } from "lucide-react";
+import { ChevronDown, Pencil, Repeat } from "lucide-react";
 
+import { useEntryEditor } from "@/components/entry/entry-provider";
 import { money, signedMoney } from "@/lib/money";
 import { formatDate, pluralEntries, toGrosze, type Category } from "@/lib/budget";
 import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
-import { signedTotal, type EntryGroup } from "@/lib/entry-groups";
+import { groupDescription, signedTotal, type EntryGroup } from "@/lib/entry-groups";
 import { savedLabel } from "@/lib/today";
 import { cn } from "@/lib/utils";
 
-// Wiersz listy. Kilka takich samych wpisów to jeden wiersz z sumą i „×3”,
-// a po kliknięciu lista pojedynczych.
+// Wiersz listy; kliknięcie otwiera edycję. Kilka takich samych wpisów to jeden
+// wiersz z sumą i „×3”: kliknięcie rozwija listę, a w niej każdy edytuje się osobno.
 export function EntryRow({
   group,
   category,
@@ -22,6 +23,7 @@ export function EntryRow({
   /** Data w wierszu, gdy lista nie ma nagłówków dni (sortowanie po kwocie). */
   showDate: boolean;
 }) {
+  const { openEdit } = useEntryEditor();
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const count = group.entries.length;
@@ -29,7 +31,7 @@ export function EntryRow({
   const [first] = group.entries;
 
   const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
-  const description = first.description?.trim();
+  const description = groupDescription(group);
   const title = description || category?.name || "Bez opisu";
   const subtitle = [
     description && (category?.name ?? "Bez kategorii"),
@@ -80,7 +82,28 @@ export function EntryRow({
   // ginąłby nad ciemniejszymi fragmentami tła.
   const item = "rounded-2xl bg-white/50";
   const row = "flex min-h-[58px] w-full items-center gap-3 px-3.5 py-2.5 text-left";
-  if (!many) return <li className={cn(item, row)}>{content}</li>;
+  const button = "cursor-pointer rounded-2xl transition-colors hover:bg-white/50";
+  // Ołówek zajmuje to samo miejsce co strzałka, więc kwoty stoją w jednej kolumnie.
+  const pencil =
+    "size-4 shrink-0 text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100";
+
+  if (!many) {
+    return (
+      <li className={item}>
+        <button
+          type="button"
+          onClick={() => openEdit(first)}
+          className={cn("group", row, button)}
+        >
+          {content}
+          <span className="-ml-1 grid size-[18px] place-items-center">
+            <Pencil aria-hidden className={pencil} />
+            <span className="sr-only">Edytuj</span>
+          </span>
+        </button>
+      </li>
+    );
+  }
 
   return (
     <li className={item}>
@@ -89,7 +112,7 @@ export function EntryRow({
         aria-expanded={open}
         aria-controls={detailsId}
         onClick={() => setOpen(!open)}
-        className={cn(row, "cursor-pointer rounded-2xl transition-colors hover:bg-white/50")}
+        className={cn(row, button)}
       >
         {content}
         <ChevronDown
@@ -103,14 +126,22 @@ export function EntryRow({
       {open && (
         <ul id={detailsId} className="drop border-t border-ink-line pr-3.5 pb-1 pl-4 text-sm sm:ml-[62px] sm:pl-0">
           {group.entries.map((entry, i) => (
-            <li key={entry.id} className="flex items-baseline gap-3 border-b border-ink-line py-2">
-              <span className="w-14 shrink-0">Wpis {count - i}</span>
-              <span className="min-w-0 flex-1 truncate text-ink-soft">
-                {savedLabel(entry.created_at, entry.date)}
-              </span>
-              <span className="font-medium whitespace-nowrap tabular-nums">
-                {money(toGrosze(entry.amount))}
-              </span>
+            <li key={entry.id} className="border-b border-ink-line">
+              <button
+                type="button"
+                onClick={() => openEdit(entry)}
+                className="group -mx-2 flex min-h-11 w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-xl px-2 text-left hover:bg-white/50"
+              >
+                <span className="w-14 shrink-0">Wpis {count - i}</span>
+                <span className="min-w-0 flex-1 truncate text-ink-soft">
+                  {savedLabel(entry.created_at, entry.date)}
+                </span>
+                <Pencil aria-hidden className={pencil} />
+                <span className="font-medium whitespace-nowrap tabular-nums">
+                  {money(toGrosze(entry.amount))}
+                </span>
+                <span className="sr-only">Edytuj</span>
+              </button>
             </li>
           ))}
           <li className="flex items-baseline gap-3 py-2 text-ink-soft">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Category, Transaction } from "@/lib/budget";
-import { daySections, groupEntries, signedTotal } from "@/lib/entry-groups";
+import { daySections, groupDescription, groupEntries, signedTotal } from "@/lib/entry-groups";
 
 const categories: Category[] = [
   { id: "food", name: "Jedzenie", type: "wydatek" },
@@ -32,6 +32,12 @@ describe("groupEntries", () => {
     const groups = groupEntries(list, byId, true);
     expect(groups.map((g) => [g.entries.length, g.total])).toEqual([[3, 4510], [1, 18640]]);
     expect(groups[0].entries.map((t) => t.id)).toEqual([list[0].id, list[2].id, list[3].id]);
+  });
+
+  it("nazwa wiersza woli zapis z wielkiej litery, bez względu na kolejność", () => {
+    const name = (...texts: (string | null)[]) =>
+      groupDescription(groupEntries(texts.map((t) => entry("2026-12-23", 1, t)), byId, true)[0]);
+    expect([name("kawa ", "Kawa"), name("Kawa", "kawa"), name("kawa", "kawa"), name(null)]).toEqual(["Kawa", "Kawa", "kawa", ""]);
   });
 
   it("nie łączy innych dni, kategorii ani opisów", () => {

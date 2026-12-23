@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { glassButton } from "@/components/glass/button";
 import { EntryRow } from "@/components/transactions/entry-row";
@@ -21,7 +21,25 @@ interface Loaded {
   /** Pierwsza strona, do której należą dociągnięte starsze wpisy. */
   first: HistoryPage;
   older: EntryGroup[];
+  /** Ile stron dociągnięto. */
+  pages: number;
   next: string | null;
+}
+
+const start = (page: HistoryPage): Loaded => ({
+  first: page,
+  older: [],
+  pages: 0,
+  next: page.next,
+});
+
+async function fetchPage(search: string, cursor: string): Promise<HistoryPage> {
+  const params = new URLSearchParams(search);
+  params.set("kursor", cursor);
+  const response = await fetch(`/transakcje/strona?${params}`);
+  const page = (await response.json()) as HistoryPage;
+  if (page.error) throw new Error(page.error);
+  return page;
 }
 
 const monthOf = (date: string) => date.slice(0, 7);
@@ -31,6 +49,8 @@ function monthLabel(date: string) {
   return `${MONTH_NAMES[day.getMonth()]} ${day.getFullYear()}`;
 }
 
+// Rodzic daje nowy `key` przy zmianie filtrów, więc nowa `page` w tym samym
+// komponencie oznacza odświeżone dane (dodany, zmieniony albo usunięty wpis).
 export function HistoryList({
   page,
   query,
@@ -42,28 +62,53 @@ export function HistoryList({
   categoryById: Map<Id, Category>;
   today: string;
 }) {
-  const [loaded, setLoaded] = useState<Loaded>({ first: page, older: [], next: page.next });
+  const [loaded, setLoaded] = useState<Loaded>(() => start(page));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Nowa pierwsza strona (inne filtry, nowy wpis) unieważnia dociągnięte strony.
-  if (loaded.first !== page) {
-    setLoaded({ first: page, older: [], next: page.next });
-    setError(null);
-  }
+  const search = historyParams(query).toString();
+
+  if (loaded.first !== page && loaded.pages === 0) setLoaded(start(page));
+
+  // Odświeżone dane przy dociągniętych stronach: pobieramy tyle samo stron od
+  // nowa, a do tego czasu zostaje stara lista. Inaczej po edycji wpisu sprzed
+  // roku lista skróciłaby się i uciekła spod palca.
+  const { first, pages } = loaded;
+  useEffect(() => {
+    if (first === page || pages === 0) return;
+    let cancelled = false;
+    void (async () => {
+      const fresh = start(page);
+      try {
+        while (fresh.pages < pages && fresh.next) {
+          const next = await fetchPage(search, fresh.next);
+          fresh.older.push(...next.groups);
+          fresh.next = next.next;
+          fresh.pages++;
+        }
+      } catch {
+        // Bez sieci pokazujemy to, co się udało; resztę dociągnie przycisk.
+      }
+      if (!cancelled) setLoaded(fresh);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [first, page, pages, search]);
 
   async function loadOlder(cursor: string) {
     setLoading(true);
     setError(null);
     try {
-      const params = historyParams(query);
-      params.set("kursor", cursor);
-      const response = await fetch(`/transakcje/strona?${params}`);
-      const next = (await response.json()) as HistoryPage;
-      if (next.error) throw new Error(next.error);
+      const next = await fetchPage(search, cursor);
       setLoaded((prev) =>
         prev.first === page
-          ? { first: page, older: [...prev.older, ...next.groups], next: next.next }
+          ? {
+              first: page,
+              older: [...prev.older, ...next.groups],
+              pages: prev.pages + 1,
+              next: next.next,
+            }
           : prev
       );
     } catch {
@@ -73,7 +118,7 @@ export function HistoryList({
     }
   }
 
-  const groups = useMemo(() => [...page.groups, ...loaded.older], [page.groups, loaded.older]);
+  const groups = useMemo(() => [...first.groups, ...loaded.older], [first.groups, loaded.older]);
   const sections = useMemo(() => daySections(groups), [groups]);
   const byAmount = query.sort === "amount_asc" || query.sort === "amount_desc";
   const now = useMemo(() => parseDateKey(today), [today]);

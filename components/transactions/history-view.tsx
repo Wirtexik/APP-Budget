@@ -100,7 +100,13 @@ export function HistoryView({
             {page.error}
           </Notice>
         ) : page.groups.length > 0 ? (
-          <HistoryList page={page} query={query} categoryById={categoryById} today={today} />
+          <HistoryList
+            key={`${historyParams(query)}|${merge}`}
+            page={page}
+            query={query}
+            categoryById={categoryById}
+            today={today}
+          />
         ) : isNarrowed(query) ? (
           <Notice
             title="Nic nie pasuje do filtrów"

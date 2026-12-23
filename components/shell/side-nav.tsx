@@ -2,8 +2,9 @@
 
 import { useLayoutEffect, useRef, type Ref } from "react";
 import Link from "next/link";
-import { ChevronLeft, LogOut } from "lucide-react";
+import { ChevronLeft, LogOut, Search } from "lucide-react";
 
+import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glass } from "@/components/glass/glass";
 import { LogoMark } from "@/components/glass/logo-mark";
 import { ViewIcon } from "@/components/shell/view-icon";
@@ -31,6 +32,7 @@ export function SideNav({
   open: boolean;
   onToggle: () => void;
 }) {
+  const { openPalette } = useEntryEditor();
   const list = useRef<HTMLElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
 
@@ -79,6 +81,24 @@ export function SideNav({
           </span>
           <span className={cn("text-[17px] font-semibold", label)}>Budżet</span>
         </div>
+
+        <button
+          type="button"
+          onClick={openPalette}
+          aria-keyshortcuts="Control+K"
+          title={open ? undefined : "Szukaj albo dodaj wpis (Ctrl K)"}
+          data-nav-item
+          className={cn(ROW, "mb-2 bg-white/12 text-white/90 hover:bg-white/20")}
+        >
+          <Search aria-hidden />
+          <span className={label}>Szukaj, dodaj…</span>
+          <kbd
+            aria-hidden
+            className={cn("ml-auto rounded-[7px] bg-white/16 px-1.5 py-0.5 font-sans text-xs font-medium", label)}
+          >
+            Ctrl K
+          </kbd>
+        </button>
 
         <nav ref={list} aria-label="Główne menu" className="relative flex flex-col gap-0.5">
           <span

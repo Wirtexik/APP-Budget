@@ -83,6 +83,11 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 
 **Wygląd** (`app/glass.css`): tokeny pod `[data-ui="glass"]`, bez wpływu na stare interfejsy i niezależnie od ich motywu. Szkło (`.glass`, komponent `Glass`) to obraz tła rozmyty raz (`app/tlo/szklo.jpg`) i ustawiony dokładnie nad ostrym (`scena.jpg`). Zasady płynności: bez `backdrop-filter`, bez animowanego `filter: blur`, animujemy tylko `transform` i `opacity`; pomiary zawsze na czystym profilu przeglądarki, bo za drugim razem efekty są już przygotowane.
 
+**Transakcje** (`app/(app)/transakcje/`, `components/transactions/`): cała historia, nie jeden miesiąc. Filtry są w adresie (`q`, `typ`, `cat`, `stale`, `od`, `do`, `min`, `max`, `sort`), a wyniki liczy serwer (`lib/server/history.ts`); kontrolki pokazują wybór od razu (`useOptimistic`).
+- *Dwa tryby pobierania.* Pełna historia bez filtrów idzie porcjami po 200 wpisów, zawsze uciętymi na pełnym dniu, żeby suma dnia się zgadzała. Gdy jest filtr albo inne sortowanie, serwer pobiera wszystkie pasujące wpisy (partiami, limit PostgREST), liczy podsumowanie i oddaje po 100 wierszy. Kolejne strony: `GET /transakcje/strona` z `kursor`.
+- *Łączenie takich samych wpisów* (`lib/entry-groups.ts`): ten sam dzień, kategoria (typ i nazwa) i opis, bez wielkości liter i polskich znaków. Tylko w widoku – w bazie wpisy zostają osobne. Zakres kwot i sortowanie po kwocie dotyczą sumy wiersza. Wyłącza je przełącznik (ciasteczko `laczenie`).
+- „Dziś” i godziny są zawsze w strefie `Europe/Warsaw` (`lib/today.ts`), bo serwer działa zwykle w UTC.
+
 **Bezpieczeństwo:** nagłówki w `next.config.ts` (tylko produkcja: strony nie da się osadzić w cudzej), publiczna rejestracja w Supabase wyłączona.
 
 ## Wersja mobilna
@@ -195,6 +200,10 @@ lib/
   ui-cookies.ts         ustawienia widoku w ciasteczkach (menu, łączenie wpisów)
   session-cookies.ts    opcje ciasteczek sesji; supabase-env.ts – zmienne środowiskowe
   paging.ts             pobieranie długich list partiami (fetchAllPages)
+  history-query.ts      Transakcje 2.0: zapytanie w adresie, filtry, strony (czysta logika)
+  entry-groups.ts       łączenie takich samych wpisów i sumy dni (czysta logika)
+  money.ts, today.ts    kwoty z groszy („7 400,00 zł”) i „dziś” w polskiej strefie
+  server/history.ts     pobieranie historii i kategorii po stronie serwera
   server/session.ts     sesja po stronie serwera: requireSession, readSession
   supabase.ts           klient Supabase dla przeglądarki (tworzony leniwie – rzuca wyjątek przy pustym .env),
                         signOut() dla obu wersji

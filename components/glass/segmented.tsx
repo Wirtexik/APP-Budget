@@ -8,14 +8,17 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  solid = false,
 }: {
   label: string;
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** Na jednolitym tle okna zamiast na szkle. */
+  solid?: boolean;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex w-full rounded-full bg-white/50 p-1 sm:w-fit">
+    <div role="group" aria-label={label} className={cn("flex w-full rounded-full p-1", solid ? "bg-ink/7" : "bg-white/50 sm:w-fit")}>
       {options.map((option) => {
         const active = option.value === value;
         return (
