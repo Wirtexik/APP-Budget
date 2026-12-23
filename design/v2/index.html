@@ -216,6 +216,85 @@ dialog[open]{animation:pop .45s var(--soft)}@keyframes pop{from{opacity:0;transf
   .pill{width:48px;inset:0 auto auto 0}
 }
 @media (prefers-reduced-motion:reduce){*,::before,::after,dialog[open]{animation:none!important;transition:none!important}}
+/* ---------- etap 6: wspólne ---------- */
+.acts .seg{align-items:center}.seg button.sq{width:36px;padding:0;display:grid;place-items:center}.seg button.sq svg{width:16px;height:16px}.seg .mid{padding-inline:8px;font-size:14px;font-weight:600;min-width:128px;text-align:center}
+.next svg{rotate:180deg}
+.pick{height:44px;border-radius:22px;border:0;padding-inline:16px;font:inherit;font-weight:500;color:var(--ink);background:rgb(255 255 255/.5);box-shadow:inset 0 0 0 1px rgb(255 255 255/.5)}
+.up{color:var(--bad)}.dn{color:var(--good)}
+.tag{font-size:13px;font-weight:600;padding:3px 9px;border-radius:12px;background:rgb(255 255 255/.75);white-space:nowrap}
+.hint{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.hint .t{flex:1;min-width:240px}.hint b{font-weight:600}
+
+/* ---------- stałe płatności ---------- */
+.yearly{--c:8;display:flex;flex-direction:column;justify-content:center;padding:28px;min-height:270px}
+.yearly .big{font-size:clamp(38px,5cqi,60px);font-weight:600;letter-spacing:-.04em;line-height:1.1;margin:4px 0 2px}
+.yearly .split{margin:22px 0 14px}.yearly .split i{min-width:4px}
+.yearly ul{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:rgb(255 255 255/.82)}.yearly li b{color:#fff;font-weight:600}
+.pays{margin-top:12px;display:grid}
+.two{display:flex;justify-content:flex-end}.pays li{display:grid;grid-template-columns:38px minmax(0,1fr) 128px 104px 112px 84px;gap:14px;align-items:center;padding:10px 8px;border-top:1px solid var(--line)}
+.pays li:first-child{border-top:0}.pays li:not(.th):hover{background:rgb(255 255 255/.5);border-radius:12px}
+.pays .th{font-size:13px;color:var(--ink2);padding-block:0 6px}.pays .r{text-align:right}
+.pays b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pays small{font-size:13px;color:var(--ink2);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pays .stop{opacity:.62}
+.round{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}.round:hover{background:#fff;color:var(--ink)}
+.grp{font-size:15px;font-weight:600;margin-top:20px;padding-inline:8px}
+
+/* ---------- kalendarz ---------- */
+.calgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.calgrid>.card{grid-column:auto}.month{padding:14px}
+.dow,.cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dow{font-size:13px;color:var(--ink2);padding:2px 0 7px}.dow span{padding-inline:9px}
+.cell{min-height:122px;border-radius:15px;padding:7px 6px 6px;background:rgb(255 255 255/.5);display:flex;flex-direction:column;gap:3px;cursor:pointer;transition:background .2s}
+.cell:hover{background:rgb(255 255 255/.72)}
+.cell.later{background:rgb(255 255 255/.24)}.cell.off{opacity:.55}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--ink)}.cell.over{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+.cell .ln{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:0 3px 3px;font-size:13px}
+.cell .no{font-weight:600;font-size:15px}.cell.now .no{background:var(--ink);color:#fff;border-radius:9px;padding:0 7px;margin-left:-3px}
+.cell .bal{color:var(--ink2)}.cell .neg{color:var(--bad);font-weight:600}
+.ev{display:flex;align-items:center;gap:5px;font-size:13px;line-height:1.25;padding:3px 7px;border-radius:8px;background:rgb(255 255 255/.85);width:100%;user-select:none}
+.ev span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev i{font-style:normal;font-variant-numeric:tabular-nums}
+.ev.plus i{color:var(--good);font-weight:600}
+.ev[data-move]{cursor:grab;touch-action:none}.ev[data-move]:hover{background:#fff}
+.ev.plan{background:none;box-shadow:inset 0 0 0 1px rgb(23 24 28/.3)}.ev.plan svg{width:12px;height:12px}
+.cell .more{font-size:13px;color:var(--ink2);padding-left:7px}
+.ghost{position:fixed;z-index:80;left:0;top:0;pointer-events:none;width:auto;max-width:220px;background:#fff;box-shadow:0 14px 30px -10px rgb(0 0 0/.5);rotate:-2deg;font-size:14px;padding:7px 12px;border-radius:12px;gap:10px}
+.moving{opacity:.35}
+.dayp{display:grid;gap:14px}.dayp .big{font-size:27px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+.dayp .row{padding:8px 11px}.dayp .row[data-move]{cursor:grab;touch-action:none}.dayp .btn{justify-content:center}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;padding-inline:9px;font-size:13px;color:var(--ink2)}.legend .ev{width:auto;color:var(--ink)}
+
+/* ---------- analityka ---------- */
+.plot.wk,.plot.yr{height:216px;margin-top:34px}.plot.wk .mon i{width:min(46px,34%);position:relative}.plot.wk .mon b{position:absolute;left:50%;bottom:calc(100% + 5px);translate:-50%;font-size:13px;font-weight:600;font-style:normal;white-space:nowrap}
+.plot.yr .mon{padding:0}.plot.yr .mon small{display:block;font-size:13px;font-weight:600;line-height:1.5}.plot.wk .mon:last-child span,.plot.yr .mon:last-child span{font-weight:400;color:var(--ink2)}.plot .mon span.cur{font-weight:600!important;color:var(--ink)!important}
+.plot.yr .none span{opacity:.6}.warn{margin-top:10px;padding:8px 12px;border-radius:12px;background:#ffd9d3;color:var(--bad);font-size:14px;font-weight:500}
+.share{height:10px;border-radius:6px;background:rgb(23 24 28/.1);overflow:hidden}.share i{display:block;height:100%;width:var(--w);border-radius:6px;background:var(--ink);transform-origin:left}
+.catt.shares{margin-top:12px}.catt.shares li{grid-template-columns:38px 110px minmax(0,1fr) 90px 46px;padding-block:12px}
+.soon{margin:auto;padding:34px 18px;text-align:center;text-wrap:balance;color:var(--ink2);max-width:36ch}
+.row[data-say]{cursor:pointer}.row[data-say]:hover{background:rgb(255 255 255/.72)}.row .times{vertical-align:1px}
+.demo{position:fixed;z-index:65;left:50%;bottom:26px;translate:-50%;display:flex;align-items:center;gap:6px;padding:6px 7px 6px 17px;border-radius:24px;background:var(--ink);color:rgb(255 255 255/.8);font-size:14px;white-space:nowrap;box-shadow:0 18px 40px -14px rgb(0 0 0/.7)}.demo[hidden]{display:none}
+.demo button{height:34px;padding-inline:13px;border-radius:17px;color:#fff;font-weight:500}.demo button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#toast{bottom:84px}
+.rep{--c:8;padding:28px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:26px;align-items:center;min-height:330px}
+.rep h2{font-size:clamp(26px,3.2cqi,38px);line-height:1.08;letter-spacing:-.03em;margin:14px 0 10px;text-wrap:balance}
+.rep p{max-width:46ch;color:rgb(255 255 255/.82)}
+.top3{display:grid;gap:8px}.top3 h3{font-size:14px;font-weight:500;color:rgb(255 255 255/.78);margin-bottom:2px}
+.top3 .row{background:rgb(255 255 255/.1)}.top3 small{color:rgb(255 255 255/.72)}
+.fore{--c:4;display:flex;flex-direction:column}.fore .big{font-size:clamp(28px,3.4cqi,38px);font-weight:600;letter-spacing:-.035em;line-height:1.15;margin-top:8px}
+.fore svg.line{display:block;width:100%;height:96px;margin:12px 0 4px;overflow:visible}
+.days3{position:relative;height:20px;font-size:13px;color:var(--ink2);margin-bottom:14px}.days3 span{position:absolute;top:0;white-space:nowrap}.days3 span:nth-child(2){left:73.3%;translate:-50%}.days3 span:last-child{right:0}
+.fore dl{display:grid;gap:7px;font-size:14px;margin-top:auto}.fore dl div{display:flex;justify-content:space-between;gap:10px}.fore dt{color:var(--ink2)}.fore dd{font-weight:500;white-space:nowrap}
+.fore .sum{border-top:1px solid var(--line);padding-top:7px}
+.catt{margin-top:6px;display:grid}
+.catt li{display:grid;grid-template-columns:38px minmax(0,1fr) 172px 84px 84px 62px;gap:14px;align-items:center;padding:9px 8px;border-top:1px solid var(--line)}
+.catt li:first-child{border-top:0}.catt li[data-say]{cursor:pointer}.catt li[data-say]:hover{background:rgb(255 255 255/.5);border-radius:12px}
+.catt .th{font-size:13px;color:var(--ink2);padding-block:0 6px}.catt b{font-weight:500}.catt .r{text-align:right;white-space:nowrap}.catt .all{font-weight:600}.catt .all b{font-weight:600}
+.mbars{display:flex;align-items:flex-end;gap:3px;height:34px}.mbars i{flex:1;border-radius:3px 3px 0 0;background:rgb(23 24 28/.2);min-height:2px;height:var(--h)}.mbars i:last-child{background:var(--ink)}
+.odd li{padding:11px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:4px 12px;align-items:center}.odd li:first-child{border-top:0}.odd b{font-weight:500}.odd small{font-size:13px;color:var(--ink2);display:block}
+.heat{display:grid;gap:3px;margin-top:14px}
+.heat span{font-size:13px;color:var(--ink2);line-height:1;align-self:center;white-space:nowrap;overflow:visible}
+.heat button,.heat i{aspect-ratio:1;border-radius:4px;background:var(--k,rgb(23 24 28/.035))}.heat button:hover{outline:2px solid var(--ink);outline-offset:1px}
+.scale{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--ink2)}.scale i{width:14px;height:14px;border-radius:4px;background:var(--k)}
+@container (max-width:1120px){.calgrid{grid-template-columns:minmax(0,1fr) 262px}.dayp{padding:16px}}
+@container (max-width:900px){.calgrid{grid-template-columns:1fr}.yearly,.rep,.fore{--c:12}.rep{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -330,9 +409,6 @@ const NAV = [["Główne"], ["pulpit", "Pulpit", "home"], ["transakcje", "Transak
   ["Pieniądze"], ["budzety", "Budżety i cele", "target"], ["konta", "Konta", "wallet"], ["stale", "Stałe płatności", "repeat"],
   ["System"], ["import", "Import i eksport", "upload"], ["ustawienia", "Ustawienia", "gear"]];
 const PLAN = {
-  analityka: ["Analityka", "Odpowiedź na pytanie, gdzie znikają pieniądze.", ["Trendy kategorii i porównanie miesięcy oraz lat", "Prognoza salda na koniec miesiąca", "Mapa dni z największymi wydatkami", "Wykrywanie nietypowych wydatków"], "W całości z obecnych wpisów, bez zmian w bazie."],
-  kalendarz: ["Kalendarz", "Miesiąc z płatnościami, wpływami i saldem dzień po dniu.", ["Zlecenia stałe i wpisy w jednej siatce", "Przewidywane saldo na każdy dzień", "Przeciągnięcie wpisu na inny dzień"], "Korzysta z obecnych wpisów i zleceń stałych."],
-  stale: ["Stałe płatności", "Zlecenia stałe i abonamenty z kosztem w skali roku.", ["Wstrzymanie, edycja i podgląd terminów jak dziś", "Koszt roczny każdego abonamentu", "Podpowiedź, że płatność się powtarza i warto dodać zlecenie"], "Korzysta z obecnych zleceń stałych."],
   import: ["Import i eksport", "Koniec z przepisywaniem wyciągu.", ["Import CSV z banku z podglądem przed zapisem", "Reguły, np. „LIDL” zawsze trafia do Jedzenia", "Wykrywanie duplikatów", "Eksport wszystkich danych do CSV jako kopia zapasowa"], "Nowa tabela: reguły kategorii."],
   ustawienia: ["Ustawienia", "Konto, wygląd i kategorie w jednym miejscu.", ["Kategorie z własną ikoną i kolorem", "Zmiana hasła", "Motyw, tło i animacja startowa: zawsze, raz dziennie albo wcale"], "Nowe, opcjonalne kolumny w kategoriach."]
 };
@@ -416,6 +492,191 @@ const VIEWS = {
   </div><p class="note">Dane przykładowe. Kolory tymczasowe.</p>`
 };
 for (const [id, [t, s, items, db]] of Object.entries(PLAN)) VIEWS[id] = () => `<header class="top" data-in><div><h1>${words(t)}</h1><p>${s}</p></div></header><section class="card plan" data-in><h2>Co tu będzie</h2><ul>${items.map((x) => `<li>${ic("check")}<span>${x}</span></li>`).join("")}</ul><p class="sub">${db}</p></section>`;
+
+/* ---------- etap 6: dane Kalendarza, Stałych płatności i Analityki ---------- */
+const G = "Konto główne", R = "Revolut";
+const E = (d, n, c, a, k = G, r = 0) => ({ d, n, c, a, k, r });
+/* Dzień 0 = 30 listopada, 32 = 1 stycznia. r = ze zlecenia stałego. */
+const DEC = [
+  E(1, "Czynsz", "Rachunki", -1200, G, 1), E(1, "Biedronka", "Jedzenie", -84.3), E(2, "Bilet miesięczny", "Transport", -49, G, 1),
+  E(3, "Obiad", "Jedzenie", -38, R), E(4, "Zakupy w Lidlu", "Jedzenie", -142.7), E(5, "Telefon", "Rachunki", -45, G, 1), E(5, "Kawa", "Jedzenie", -14.5, R),
+  E(6, "Gra", "Rozrywka", -97.01, R), E(6, "Pizza", "Jedzenie", -56, R), E(7, "Biedronka", "Jedzenie", -63.2), E(8, "Rata za telefon", "Rachunki", -163, G, 1),
+  E(9, "Paliwo", "Transport", -142.2), E(9, "Obiad", "Jedzenie", -32, R), E(10, "Wypłata", "Wynagrodzenie", 7400, G, 1), E(10, "Kawa", "Jedzenie", -14.5, R),
+  E(11, "Zakupy w Lidlu", "Jedzenie", -168.9), E(12, "Koncert", "Rozrywka", -189), E(12, "Kolacja", "Jedzenie", -124, R), E(13, "Biedronka", "Jedzenie", -71.4),
+  E(14, "Spotify", "Rozrywka", -23.99), E(14, "Kawa", "Jedzenie", -14.5, R), E(15, "Prąd", "Rachunki", -232), E(16, "Obiad", "Jedzenie", -36, R),
+  E(17, "Zakupy w Lidlu", "Jedzenie", -133.6), E(18, "Dentysta", "Zdrowie", -125.1), E(18, "Kawa", "Jedzenie", -14.5, R), E(18, "Kawa", "Jedzenie", -14.5, "Gotówka"),
+  E(19, "Apteka", "Zdrowie", -64.9), E(19, "Biedronka", "Jedzenie", -92), E(20, "Kino", "Rozrywka", -58, R), E(20, "Kolacja", "Jedzenie", -87, R),
+  E(21, "Premia świąteczna", "Premia", 800), E(21, "Ciasto", "Jedzenie", -53), E(22, "Paliwo", "Transport", -212), E(22, "Bilet autobusowy", "Transport", -4.4, R), E(22, "Bilet autobusowy", "Transport", -4.4, R),
+  E(23, "Kawa", "Jedzenie", -14.5, R), E(23, "Kawa", "Jedzenie", -14.5, R), E(23, "Kawa", "Jedzenie", -16, "Gotówka"), E(23, "Zakupy w Lidlu", "Jedzenie", -186.4),
+  E(24, "Internet", "Rachunki", -79, G, 1), E(27, "Siłownia", "Zdrowie", -129, G, 1), E(28, "Netflix", "Rozrywka", -67, G, 1), E(32, "Czynsz", "Rachunki", -1200, G, 1), E(33, "Bilet miesięczny", "Transport", -49, G, 1)];
+const NOWD = 23, TOTAL = ACC.reduce((s, x) => s + x.v, 0);
+const START = TOTAL - sum(DEC.filter((e) => e.d <= NOWD));
+const balance = (d) => START + sum(DEC.filter((e) => e.d <= d));
+const at = (d) => new Date(2026, 11, d);
+const inWords = (d, o = { day: "numeric", month: "long" }) => at(d).toLocaleDateString("pl-PL", o);
+const icon6 = { Internet: "wifi", Siłownia: "gym", Netflix: "tv", Wypłata: "in", Dom: "home" };
+const icOf = (e) => icon6[e.n] ?? catIcon(e.c);
+const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+const delta = (p) => p === null ? `<span class="tag">nowe</span>` : `<span class="tag ${p > 0 ? "up" : p < 0 ? "dn" : ""}">${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p)}%</span>`;
+const stepper = (name) => `<div class="seg" role="group" aria-label="Miesiąc"><button class="sq" aria-label="Poprzedni" data-say="Makieta ma dane tylko dla grudnia.">${ic("left")}</button><span class="mid">${name}</span><button class="sq next" aria-label="Następny" data-say="Makieta ma dane tylko dla grudnia.">${ic("left")}</button></div>`;
+
+/* ---------- Stałe płatności ---------- */
+const RULES = [
+  ["Czynsz", "bill", 1200, 12, "Co miesiąc, 1. dnia", "Konto główne", "1 stycznia"], ["Siłownia", "gym", 129, 12, "Co miesiąc, 27. dnia", "Konto główne", "27 grudnia"],
+  ["Ubezpieczenie auta", "car", 1140, 1, "Co rok, 14 marca", "Konto główne", "14 marca"], ["Internet", "wifi", 79, 12, "Co miesiąc, 24. dnia", "Konto główne", "jutro"],
+  ["Netflix", "tv", 67, 12, "Co miesiąc, 28. dnia", "Revolut", "28 grudnia"], ["Rata za telefon", "card", 163, 4, "Co miesiąc, 8. dnia, zostały 4 raty", "Konto główne", "8 stycznia"],
+  ["Bilet miesięczny", "car", 49, 12, "Co miesiąc, 2. dnia", "Konto główne", "2 stycznia"], ["Telefon", "bill", 45, 12, "Co miesiąc, 5. dnia", "Konto główne", "5 stycznia"]]
+  .map(([n, i, a, k, s, acc, next]) => ({ n, i, a, y: a * k, s, acc, next })).sort((a, b) => b.y - a.y);
+const YEAR = RULES.reduce((s, r) => s + r.y, 0);
+ICONS.pause = '<path d="M9 4H6v16h3zM18 4h-3v16h3z"/>';
+const ruleRow = (r, sign = "−", o = {}) => `<li class="${o.stop ? "stop" : ""}"><span class="ico">${ic(r.i)}</span><span><b>${r.n}</b><small>${r.s} · ${r.acc}</small></span><span class="sub">${r.next}</span><span class="r amt num">${sign}${zl(r.a)} zł</span><span class="r num">${r.y ? zl(r.y) + " zł" : ""}</span><span class="two">${o.stop ? "" : `<button class="round" aria-label="Zapłacone: ${r.n}" data-tip="${sign === "+" ? "Wpłynęło" : "Zapłacone"}" data-say="${r.n}: otworzy się okno z kwotą i dniem. Zapis odhaczy najbliższy termin.">${ic("check")}</button>`}<button class="round" aria-label="${o.stop ? "Wznów" : "Wstrzymaj"}: ${r.n}" data-tip="${o.stop ? "Wznów" : "Wstrzymaj"}" data-say="${o.stop ? "Wznowiono" : "Wstrzymano"}: ${r.n}">${ic(o.stop ? "play" : "pause")}</button></span></li>`;
+VIEWS.stale = () => `
+  <header class="top" data-in><div><h1>${words("Stałe płatności")}</h1><p>${RULES.length} płatności i 1 wpływ · najbliższa jutro: Internet, 79 zł</p></div><div class="acts"><button class="btn dark" data-say="Okno jak przy wpisie: kwota, rodzaj, opis, kategoria, konto, a do tego jak często, od kiedy i do kiedy.">${ic("plus")}Nowa płatność</button></div></header>
+  <div class="grid">
+    <section class="card acc yearly" data-in><span class="sub">W ciągu 12 miesięcy zapłacisz</span><p class="big">${odo(zl(YEAR))} zł</p><span class="sub">średnio ${zl(YEAR / 12)} zł miesięcznie</span>
+      <div class="split" aria-hidden="true">${RULES.map((r, n) => `<i style="flex:${r.y};opacity:${Math.max(.25, 1 - n * .13)}"></i>`).join("")}</div>
+      <ul>${RULES.slice(0, 4).map((r) => `<li>${r.n} <b class="num">${zl(r.y)} zł</b></li>`).join("")}<li>pozostałe <b class="num">${zl(RULES.slice(4).reduce((s, r) => s + r.y, 0))} zł</b></li></ul></section>
+    <section class="card nar" data-in><div class="ln" style="display:flex;justify-content:space-between;align-items:baseline"><h2>Najbliższe 30 dni</h2><span class="sub num">1 732 zł</span></div>
+      <ul class="rows" style="margin-top:14px">${[["Internet", "wifi", "jutro", 79], ["Siłownia", "gym", "27 grudnia", 129], ["Netflix", "tv", "28 grudnia", 67], ["Czynsz", "bill", "1 stycznia", 1200]].map(([n, i, w, a]) => `<li class="row"><span class="ico">${ic(i)}</span><span class="t"><b>${n}</b><small>${w}</small></span><span class="amt num">−${zl(a)} zł</span></li>`).join("")}</ul><p class="sub" style="margin-top:10px">i jeszcze 4 pozycje</p></section>
+    <section class="card hint" data-in><span class="ico">${ic("repeat")}</span><span class="t"><b>Spotify wygląda na stałą płatność</b><br><span class="sub">23,99 zł co miesiąc, od września. Rocznie to 288 zł.</span></span><button class="btn dark" data-say="Otworzy się wypełniona nowa płatność: Spotify, 23,99 zł, co miesiąc od 14 stycznia.">Dodaj</button><button class="btn" data-say="Spotify nie będzie już podpowiadane.">Nie podpowiadaj</button></section>
+    <section class="card" data-in><h2>Wszystkie</h2>
+      <ul class="pays"><li class="th"><span></span><span>Płatność</span><span>Następna</span><span class="r">Kwota</span><span class="r">Przez 12 mies.</span><span></span></li>${RULES.map((r) => ruleRow(r)).join("")}</ul>
+      <h3 class="grp">Wpływy</h3><ul class="pays">${ruleRow({ n: "Wypłata", i: "in", a: 7400, y: 88800, s: "Co miesiąc, 10. dnia", acc: "Konto główne", next: "10 stycznia" }, "+")}</ul>
+      <h3 class="grp">Wstrzymane i zakończone</h3><ul class="pays">${ruleRow({ n: "HBO Max", i: "tv", a: 37, y: 0, s: "Co miesiąc, 19. dnia", acc: "Revolut", next: "wstrzymane" }, "−", { stop: 1 })}</ul></section>
+  </div><p class="note">Dane przykładowe. Kliknięcie płatności otworzy edycję.</p>`;
+
+/* ---------- Kalendarz ---------- */
+let picked = NOWD;
+const chip6 = (g) => { const [e] = g.items, k = g.items.length, plan = e.d > NOWD, move = !(plan && e.r); return `<div class="ev ${e.a > 0 ? "plus" : ""} ${plan ? "plan" : ""}" ${move ? `data-move="${g.items.map((x) => DEC.indexOf(x)).join()}"` : ""}>${plan && e.r ? ic("repeat") : ""}<span>${e.n}${k > 1 ? " ×" + k : ""}</span><i>${e.a > 0 ? "+" : ""}${zl(Math.abs(sum(g.items)))}</i></div>`; };
+const cell = (d) => { const l = groups(DEC.filter((e) => e.d === d)).sort((a, b) => Math.abs(sum(b.items)) - Math.abs(sum(a.items))), show = l.length > 3 ? l.slice(0, 2) : l, b = balance(d), off = d < 1 || d > 31;
+  return `<div class="cell${d > NOWD ? " later" : ""}${off ? " off" : ""}${d === NOWD ? " now" : ""}${d === picked ? " sel" : ""}" data-day="${d}" tabindex="0" role="button" aria-label="${inWords(d)}, saldo ${zl(b)} zł"><div class="ln"><span class="no">${at(d).getDate()}</span><span class="bal num${b < 0 ? " neg" : ""}">${zl(b)}</span></div>${show.map(chip6).join("")}${l.length > show.length ? `<span class="more">i jeszcze ${l.length - show.length}</span>` : ""}</div>`; };
+const dayRow = (g) => { const [e] = g.items, k = g.items.length, plan = e.d > NOWD, move = !(plan && e.r); return `<li class="row" ${move ? `data-move="${g.items.map((x) => DEC.indexOf(x)).join()}"` : ""}><span class="ico">${ic(icOf(e))}</span><span class="t"><b>${e.n}${k > 1 ? ` <i class="times" style="margin:0">×${k}</i>` : ""}</b><small>${plan && e.r ? "stała płatność" : [...new Set(g.items.map((x) => x.k))].join(", ")}</small></span><span class="amt num">${cash(sum(g.items))}</span></li>`; };
+function dayPanel() {
+  const d = picked, l = groups(DEC.filter((e) => e.d === d)), wd = inWords(d, { weekday: "long" }), moves = MOVES.filter(([x]) => x === `${d}.12`);
+  return `<div class="day"><b class="num">${at(d).getDate()}</b><div><h2>${wd[0].toUpperCase() + wd.slice(1)}</h2><span class="sub">${inWords(d, { month: "long", year: "numeric" })}</span></div></div>
+    <div><span class="sub">${d > NOWD ? "Przewidywane saldo" : d === NOWD ? "Saldo dziś" : "Saldo na koniec dnia"}</span><p class="big num">${zl(balance(d))} zł</p></div>
+    ${l.length + moves.length ? `<ul class="rows">${l.map(dayRow).join("")}${moves.map(move).join("")}</ul>` : `<p class="sub">Tego dnia nic nie ma.</p>`}
+    <button class="btn" data-say="Otworzy się nowy wpis z datą ${inWords(d)}.">${ic("plus")}Dodaj wpis tego dnia</button>`;
+}
+VIEWS.kalendarz = () => `
+  <header class="top" data-in><div><h1>${words("Kalendarz")}</h1><p>Przed Tobą 3 płatności na 275 zł do końca miesiąca</p></div><div class="acts">${stepper("Grudzień 2026")}<select class="pick" aria-label="Konto"><option>Wszystkie konta</option>${ACC.map((x) => `<option>${x.n}</option>`).join("")}</select><button class="btn dark" data-cmd>${ic("plus")}Dodaj wpis</button></div></header>
+  <div class="calgrid"><section class="card month" data-in><div class="dow">${["Pon.", "Wt.", "Śr.", "Czw.", "Pt.", "Sob.", "Niedz."].map((x) => `<span>${x}</span>`).join("")}</div><div class="cells">${Array.from({ length: 35 }, (_, d) => cell(d)).join("")}</div>
+    <p class="legend"><span>Liczba w rogu to saldo na koniec dnia, od jutra przewidywane po zaplanowanych płatnościach.</span><span class="ev plan">${ic("repeat")}<span>zaplanowane</span></span></p></section>
+  <aside class="card dayp" data-in>${dayPanel()}</aside></div><p class="note">Dane przykładowe. Wpis można chwycić i przenieść na inny dzień. Płatność ze zlecenia zmienia się w Stałych płatnościach.</p>`;
+
+/* ---------- Analityka ---------- */
+let fresh = true, yearly = false; // fresh: pierwszy miesiąc z aplikacją, bez żadnej historii
+const M12 = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+/* Kategoria, ikona, 11 zamkniętych miesięcy, poprzedni miesiąc do 23. dnia. */
+const TREND = [
+  ["Rachunki", "bill", [1980, 1890, 1820, 1760, 1700, 1640, 1620, 1650, 1680, 1760, 1720], 1720], ["Jedzenie", "food", [1720, 1610, 1690, 1740, 1660, 1580, 1530, 1490, 1640, 1700, 1590], 1402],
+  ["Transport", "car", [460, 380, 520, 610, 480, 430, 690, 820, 440, 470, 455], 455], ["Rozrywka", "fun", [310, 290, 350, 420, 380, 460, 610, 790, 340, 320, 262], 262],
+  ["Zdrowie", "health", [240, 180, 420, 310, 260, 210, 190, 150, 260, 380, 215], 215], ["Dom", "home", [580, 260, 330, 580, 400, 430, 380, 680, 280, 280, 154], 154]];
+/* Wydatki listopada narastająco, dzień po dniu. */
+const NOV = [1262, 1311, 1402, 1590, 1704, 1812, 2010, 2190, 2245, 2498, 2630, 2874, 2960, 3010, 3204, 3288, 3410, 3702, 3790, 3905, 3990, 4120, 4208, 4215, 4230, 4244, 4310, 4372, 4380, 4396];
+const LIMIT = CATS.filter((c) => c.n !== "Skarbonka").reduce((s, c) => s + c.l, 0), LEFTD = 31 - NOWD;
+const spentIn = (f) => 0 - sum(DEC.filter((e) => e.d >= 1 && e.d <= NOWD && e.a < 0 && f(e)));
+const ahead = (d) => 0 - sum(DEC.filter((e) => e.d > NOWD && e.d <= d && e.a < 0));
+const bars12 = (v) => { const max = Math.max(...v); return `<span class="mbars" role="img" aria-label="${M12.map((m, i) => `${m} ${zl(v[i])} zł`).join(", ")}" data-tip="${M12.map((m, i) => `${m}: ${zl(v[i])} zł`).join("\n")}">${v.map((x) => `<i style="--h:${x / max * 100}%"></i>`).join("")}</span>`; };
+const tens = (v) => zl(Math.round(v / 10) * 10);
+
+/* Mapa całego roku kalendarzowego: dni, których jeszcze nie było, są ledwo widoczne. */
+const RAMP = ["#e38a55", "#cd682f", "#ad4a19", "#83340f", "#571f06"];
+const key6 = (t) => `${t.getMonth()}-${t.getDate()}`;
+const PAST = (() => { let s = 77; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, out = new Map();
+  for (let m = 0; m < 11; m++) { const n = new Date(2026, m + 1, 0).getDate(), w = Array.from({ length: n }, (_, i) => { const day = new Date(2026, m, i + 1).getDay(); return rnd() < .24 ? 0 : (day % 6 ? .5 : 1.4) * (.3 + rnd()) * (rnd() < .06 ? 3 : 1); }), all = w.reduce((a, b) => a + b, 0), month = TREND.reduce((x, t) => x + t[2][m], 0);
+    w.forEach((x, i) => out.set(`${m}-${i + 1}`, Math.round(x / all * (month - 1400)))); }
+  return out; })();
+function heat() {
+  const year = fresh ? 2027 : 2026, month = fresh ? 0 : 11, days = new Map(fresh ? [] : PAST);
+  for (let d = 1; d <= NOWD; d++) days.set(`${month}-${d}`, spentIn((e) => e.d === d && !e.r));
+  const some = [...days.values()].filter(Boolean).sort((a, b) => a - b), steps = [.5, .75, .9, .97].map((q) => some[Math.floor(q * some.length)]);
+  const start = new Date(year, 0, 1), first = new Date(year, 0, 1 - (start.getDay() + 6) % 7), col = (t) => Math.floor((t - first) / 6048e5 + .01) + 2, cells = [];
+  for (let t = new Date(start); t.getFullYear() === year; t = new Date(year, t.getMonth(), t.getDate() + 1)) {
+    const v = days.get(key6(t)), place = `grid-column:${col(t)};grid-row:${(t.getDay() + 6) % 7 + 2}`;
+    if (v === undefined) { cells.push(`<i style="${place}"></i>`); continue; }
+    const label = t.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+    cells.push(`<button style="--k:${v <= 0 ? "rgb(23 24 28/.1)" : RAMP[steps.filter((x) => v > x).length]};${place}" aria-label="${label}: ${zl(v)} zł" data-tip="${label}\n${v ? zl(v) + " zł" : "bez wydatków"}" data-say="Otworzy Transakcje z tego dnia: ${label}"></button>`);
+  }
+  return `<div class="heat" style="grid-template-columns:28px repeat(${col(new Date(year, 11, 31)) - 1},minmax(0,1fr))">${M12.map((m, i) => { const t = new Date(year, i, 1); return `<span style="grid-row:1;grid-column:${col(t) + (i && t.getDay() !== 1 ? 1 : 0)}">${m}</span>`; }).join("")}${["pon.", "", "śr.", "", "pt.", "", "nd."].map((x, i) => `<span style="grid-column:1;grid-row:${i + 2}">${x}</span>`).join("")}${cells.join("")}</div>`;
+}
+
+function foreLine(daily) { const past = Array.from({ length: NOWD }, (_, i) => [i + 1, balance(i + 1)]), next = Array.from({ length: LEFTD + 1 }, (_, i) => [NOWD + i, balance(NOWD + i) - daily * i]), all = [...past, ...next].map((p) => p[1]), lo = Math.min(...all), hi = Math.max(...all);
+  const xy = ([d, v]) => [((d - 1) / 30 * 300).toFixed(1), (84 - (v - lo) / (hi - lo) * 74).toFixed(1)], path = (l) => "M" + l.map((p) => xy(p).join(" ")).join("L"), [nx] = xy(past.at(-1));
+  return `<svg class="line" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Saldo od początku miesiąca, od jutra prognoza"><path d="${path(past)}" fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><path d="${path(next)}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 5" vector-effect="non-scaling-stroke" stroke-linecap="round"/><line x1="${nx}" x2="${nx}" y1="0" y2="96" stroke="var(--line)" vector-effect="non-scaling-stroke"/></svg>`; }
+
+/* Miesiąc: wydatki tydzień po tygodniu, obok szary poprzedni miesiąc (gdy już jest). */
+const WEEKS = [[1, 7], [8, 14], [15, 21], [22, 28], [29, 31]];
+const plotOf = (ticks, cols) => `${ticks.map((v, i) => `<div class="tick" style="bottom:${(i + 1) / ticks.length * 100}%"><span>${zl(v)}</span></div>`).join("")}${cols}`;
+function weeks(gen) {
+  const until = (d) => NOV[Math.min(d, 30) - 1], ticks = [800, 1600, 2400], h = (v) => v / 2400 * 100;
+  const rows = WEEKS.map(([a, b]) => ({ a, b, now: spentIn((e) => e.d >= a && e.d <= b), old: until(b) - (a > 1 ? until(a - 1) : 0), left: a > NOWD, part: a <= NOWD && b > NOWD }));
+  const top = [...rows].sort((x, y) => y.now - x.now)[0], [big] = DEC.filter((e) => e.d >= top.a && e.d <= top.b && e.a < 0).sort((x, y) => x.a - y.a);
+  return `<h2>Wydatki tydzień po tygodniu</h2><p class="sub">Najwięcej w dniach ${top.a}–${top.b}: ${zl(top.now)}&nbsp;zł, w tym ${big.n} ${zl(-big.a)}&nbsp;zł.${fresh ? " Od lutego obok stanie poprzedni miesiąc." : ""}</p>
+    ${fresh ? "" : '<div class="key" style="margin:12px 0 0"><span style="--k:rgb(23 24 28/.24)">listopad</span><span style="--k:var(--out)">grudzień</span></div>'}
+    <div class="plot wk">${plotOf(ticks, rows.map((r) => `<div class="mon" tabindex="0" role="img" aria-label="${r.a}–${r.b} ${gen}: ${zl(r.now)} zł" data-tip="${r.a}–${r.b} ${gen}${r.part ? ", do dziś" : ""}: ${r.left ? "jeszcze nic" : zl(r.now) + " zł"}${fresh ? "" : `\nlistopad: ${zl(r.old)} zł`}">${fresh ? "" : `<i style="--h:${h(r.old)}%;--k:rgb(23 24 28/.24)"></i>`}${r.left ? '<i style="--h:0%;--k:none"></i>' : `<i style="--h:${h(r.now)}%;--k:var(--out)"><b>${zl(r.now)} zł</b></i>`}<span class="${r.part ? "cur" : ""}">${r.a}–${r.b}</span></div>`).join(""))}</div>
+    <details><summary>Pokaż jako tabelę</summary><table class="num"><thead><tr><th>Dni</th>${fresh ? "" : "<th>Listopad</th>"}<th>${fresh ? "Styczeń" : "Grudzień"}</th></tr></thead><tbody>${rows.map((r) => `<tr><th>${r.a}–${r.b}</th>${fresh ? "" : `<td>${zl(r.old)}</td>`}<td>${r.left ? "–" : zl(r.now)}</td></tr>`).join("")}</tbody></table></details>`;
+}
+/* Rok: przychody i wydatki miesiąc po miesiącu, pod spodem ile zostało. */
+const EARNED = [7100, 7100, 7100, 7300, 7300, 7400, 7400, 7400, 7900, 7400, 7450, 8200], LONG = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
+const yearRows = () => M12.map((m, i) => fresh ? (i ? null : { m, i, a: 8200, b: spentIn(() => true) }) : { m, i, a: EARNED[i], b: i < 11 ? TREND.reduce((s, x) => s + x[2][i], 0) : spentIn(() => true) });
+function monthsBars() {
+  const year = fresh ? 2027 : 2026, rows = yearRows(), h = (v) => v / 9000 * 100, net = (r) => `${r.a >= r.b ? "+" : "−"}${zl(Math.abs(r.a - r.b))}`;
+  return `<h2>Przychody i wydatki ${year}</h2><p class="sub">Pod miesiącem jest kwota, która została. Kliknięcie otwiera raport tego miesiąca.</p>
+    <div class="key" style="margin:12px 0 0"><span style="--k:var(--in)">Przychody</span><span style="--k:var(--out)">Wydatki</span></div>
+    <div class="plot yr">${plotOf([3000, 6000, 9000], rows.map((r, i) => r ? `<button class="mon" data-say="Otworzy raport: ${LONG[i]} ${year}" data-tip="${LONG[i]} ${year}\nPrzychody: ${zl(r.a)} zł\nWydatki: ${zl(r.b)} zł\nZostało: ${net(r)} zł"><i style="--h:${h(r.a)}%;--k:var(--in)"></i><i style="--h:${h(r.b)}%;--k:var(--out)"></i><span class="${i === (fresh ? 0 : 11) ? "cur" : ""}">${r.m}<small class="${r.a >= r.b ? "dn" : "up"}">${net(r)}</small></span></button>` : `<div class="mon none"><span>${M12[i]}</span></div>`).join(""))}</div>
+    <details style="margin-top:62px"><summary>Pokaż jako tabelę</summary><table class="num"><thead><tr><th>Miesiąc</th><th>Przychody</th><th>Wydatki</th><th>Zostało</th></tr></thead><tbody>${rows.filter(Boolean).map((r) => `<tr><th>${LONG[r.i]}</th><td>${zl(r.a)}</td><td>${zl(r.b)}</td><td>${net(r)}</td></tr>`).join("")}</tbody></table></details>`;
+}
+/* Często kupowane: ta sama zasada co „Łącz takie same”, ale w całym miesiącu. */
+const often = () => { const m = new Map(); for (const e of DEC) { if (e.d < 1 || e.d > NOWD || e.a > 0 || e.r) continue; const k = same({ ...e, d: 0 }); m.set(k, [...(m.get(k) ?? []), e]); } return [...m.values()].filter((l) => l.length > 2).sort((a, b) => sum(a) - sum(b)); };
+
+VIEWS.analityka = () => {
+  if (yearly) return yearView();
+  const gen = fresh ? "stycznia" : "grudnia", name = fresh ? "Styczeń 2027" : "Grudzień 2026", prev = fresh ? null : TREND.reduce((s, t) => s + t[3], 0);
+  const cats = TREND.map(([n, i, past, before]) => ({ n, i, past, before, now: spentIn((e) => e.c === n) })), total = spentIn(() => true), p = prev && pct(total, prev), daily = fresh ? Math.round(spentIn((e) => !e.r) / NOWD) : 96, planned = ahead(31);
+  const grow = [...cats].sort((a, b) => b.now - b.before - (a.now - a.before))[0], big = [...cats].sort((a, b) => b.now - a.now), today = balance(NOWD);
+  const soon = (text) => `<p class="soon">${text}</p>`;
+  return `
+  <header class="top" data-in><div><h1>${words("Analityka")}</h1><p>Odpowiedź na pytanie, gdzie znikają pieniądze</p></div><div class="acts">${range()}${stepper(name)}</div></header>
+  <div class="grid">
+    <section class="card acc rep" data-in><div><span class="chip">${ic("report")}Raport ${gen}, do dziś</span>
+      ${fresh ? `<h2>${words("Najwięcej poszło <em>na Rachunki</em>")}</h2><p>To ${zl(big[0].now)}&nbsp;zł z ${zl(total)}&nbsp;zł, czyli ${Math.round(big[0].now / total * 100)}% wydatków. Zaraz za nimi jest ${big[1].n}: ${zl(big[1].now)}&nbsp;zł. Od lutego raport porówna też miesiąc z poprzednim.</p>`
+      : `<h2>${words(`Grudzień jest <em>o ${Math.abs(p)}% ${p > 0 ? "droższy" : "tańszy"}</em> niż listopad`)}</h2><p>Wydane ${zl(total)}&nbsp;zł, a do 23. dnia listopada było ${zl(prev)}&nbsp;zł. Najwięcej poszło na Rachunki: ${zl(big[0].now)}&nbsp;zł, czyli ${Math.round(big[0].now / total * 100)}% wydatków. Najbardziej wzrosła ${grow.n}, o ${zl(grow.now - grow.before)}&nbsp;zł.</p>`}
+      <dl class="mini"><div><dt>przychody</dt><dd>${odo("8 200")} zł</dd></div><div><dt>wydatki</dt><dd>${odo(zl(total))} zł</dd></div><div><dt>odłożone</dt><dd>${odo("600")} zł</dd></div><div><dt>zostało</dt><dd>${odo(zl(7600 - total))} zł</dd></div></dl></div>
+      <div class="top3"><h3>Największe wydatki</h3>${[["Czynsz", "bill", 1, 1200], ["Prąd", "bill", 15, 232], ["Paliwo", "car", 22, 212]].map(([n, i, w, a]) => `<div class="row"><span class="ico">${ic(i)}</span><span class="t"><b>${n}</b><small>${w} ${gen}</small></span><span class="amt num">${zl(a)} zł</span></div>`).join("")}</div></section>
+    <section class="card fore" data-in><h2>Prognoza na 31 ${gen}</h2><span class="sub">Tyle będzie na kontach</span><p class="big">ok. ${odo(tens(today - planned - daily * LEFTD))} zł</p>${foreLine(daily)}<p class="days3" aria-hidden="true"><span>1 ${fresh ? "sty" : "gru"}</span><span>dziś</span><span>31 ${fresh ? "sty" : "gru"}</span></p>
+      <dl><div><dt>dziś na kontach</dt><dd class="num">${zl(today)} zł</dd></div><div><dt>zaplanowane płatności</dt><dd class="num">−${zl(planned)} zł</dd></div><div><dt>zwykłe wydatki, ok. ${daily} zł dziennie</dt><dd class="num">−${zl(daily * LEFTD)} zł</dd></div></dl>${total + planned + daily * LEFTD > LIMIT ? `<p class="warn">Wydatki przekroczą limity o ok. ${tens(total + planned + daily * LEFTD - LIMIT)}&nbsp;zł.</p>` : ""}${fresh ? `<p class="sub" style="font-size:13px;margin-top:9px">Zwykłe wydatki liczone na razie z tego miesiąca.</p>` : ""}</section>
+    <section class="card wide" data-in><h2>Kategorie</h2><span class="sub">Kliknięcie otwiera wpisy z tej kategorii</span>
+      ${fresh ? `<ul class="catt shares">${big.filter((c) => c.now > 0).map((c) => `<li data-say="Otworzy Transakcje: ${c.n}, ${name}"><span class="ico">${ic(c.i)}</span><b>${c.n}</b><span class="share"><i data-grow style="--w:${c.now / big[0].now * 100}%"></i></span><span class="r num">${zl(c.now)} zł</span><span class="r num sub">${Math.round(c.now / total * 100)}%</span></li>`).join("")}<li class="all"><span></span><b>Razem</b><span></span><span class="r num">${zl(total)} zł</span><span></span></li></ul>`
+      : `<ul class="catt"><li class="th" style="margin-top:12px"><span></span><span></span><span>ostatnie 12 miesięcy</span><span class="r">do dziś</span><span class="r">do 23.11</span><span class="r">zmiana</span></li>${cats.map((c) => `<li data-say="Otworzy Transakcje: ${c.n}, ${name}"><span class="ico">${ic(c.i)}</span><b>${c.n}</b>${bars12([...c.past, c.now])}<span class="r num">${zl(c.now)} zł</span><span class="r num sub">${zl(c.before)} zł</span><span class="r">${delta(pct(c.now, c.before))}</span></li>`).join("")}<li class="all"><span></span><b>Razem</b>${bars12([...M12.slice(0, 11).map((_, m) => TREND.reduce((s, t) => s + t[2][m], 0)), total])}<span class="r num">${zl(total)} zł</span><span class="r num sub">${zl(prev)} zł</span><span class="r">${delta(p)}</span></li></ul>`}</section>
+    <section class="card nar" data-in><h2>Nietypowe wydatki</h2><span class="sub">Dużo większe niż zwykle</span>
+      ${fresh ? soon("Aplikacja uczy się jeszcze, ile zwykle kosztują Twoje zakupy. Gdy coś będzie dużo droższe, zobaczysz to tutaj.") : `<ul class="odd" style="margin-top:8px">${[["Koncert", "fun", 189, "12 grudnia", "W Rozrywce to zwykle ok. 45 zł"], ["Kolacja", "food", 124, "12 grudnia", "W Jedzeniu to zwykle ok. 40 zł"], ["Prąd", "bill", 232, "15 grudnia", "Poprzednio 168 zł"]].map(([n, i, a, w, why]) => `<li data-say="Otworzy ten wpis: ${n}"><span class="ico">${ic(i)}</span><span><b>${n}</b><small>${w}</small></span><span class="amt num">${zl(a)} zł</span><small style="grid-column:2/-1">${why}</small></li>`).join("")}</ul>`}</section>
+    <section class="card wide" data-in>${weeks(gen)}</section>
+    <section class="card nar" data-in><h2>Często kupowane</h2><span class="sub">Co najmniej 3 razy w tym miesiącu</span>
+      <ul class="rows" style="margin-top:14px">${often().map((l) => `<li class="row" data-say="Otworzy Transakcje: ${l[0].n}, ${name}"><span class="ico">${ic(icOf(l[0]))}</span><span class="t"><b>${l[0].n}<i class="times">×${l.length}</i></b><small>średnio ${zl(-sum(l) / l.length, 2)} zł</small></span><span class="amt num">${zl(-sum(l), 2)} zł</span></li>`).join("")}</ul></section>
+    <section class="card" data-in><div class="head" style="margin:0"><div><h2>Mapa dni ${fresh ? 2027 : 2026}</h2><span class="sub">${fresh ? "Z każdym dniem przybywa tu jeden kwadrat, a im ciemniejszy, tym więcej wydane." : "Najwięcej wydaje się w soboty i niedziele."} Bez stałych płatności.</span></div><span class="scale">mniej ${RAMP.map((k) => `<i style="--k:${k}"></i>`).join("")} więcej</span></div>${heat()}</section>
+  </div><p class="note" style="margin-bottom:52px">Dane przykładowe.</p>`; };
+
+const range = () => `<div class="seg" role="group" aria-label="Okres"><button data-year="0" aria-pressed="${!yearly}">Miesiąc</button><button data-year="1" aria-pressed="${yearly}">Rok</button></div>`;
+const yearView = () => {
+  const year = fresh ? 2027 : 2026, rows = yearRows().filter(Boolean), closed = rows.slice(0, -1), spent = rows.reduce((s, r) => s + r.b, 0), got = rows.reduce((s, r) => s + r.a, 0), saved = 600 * rows.length;
+  const cats = TREND.map(([n, i, past]) => ({ n, i, all: [...(fresh ? [] : past), spentIn((e) => e.c === n)] })).map((c) => ({ ...c, sum: c.all.reduce((a, b) => a + b, 0) })).filter((c) => c.sum > 0).sort((a, b) => b.sum - a.sum), by = [...closed].sort((a, b) => b.b - a.b);
+  const top = fresh ? [["Czynsz", "bill", "1 stycznia", 1200], ["Prąd", "bill", "15 stycznia", 232], ["Paliwo", "car", "22 stycznia", 212]] : [["Hotel", "fun", "8 sierpnia", 610], ["Materac", "home", "21 sierpnia", 540], ["Opony", "car", "11 kwietnia", 420]];
+  const often12 = fresh ? often().map((l) => [l[0].n, l.length, -sum(l)]) : [["Zakupy w Lidlu", 48, 7380], ["Biedronka", 45, 3420], ["Obiad", 39, 1404], ["Kawa", 94, 1385]];
+  return `
+  <header class="top" data-in><div><h1>${words("Analityka")}</h1><p>Odpowiedź na pytanie, gdzie znikają pieniądze</p></div><div class="acts">${range()}${stepper("Rok " + year)}</div></header>
+  <div class="grid">
+    <section class="card acc rep" data-in><div><span class="chip">${ic("report")}Raport roku ${year}, do dziś</span>
+      ${fresh ? `<h2>${words("Rok dopiero <em>się zaczyna</em>")}</h2><p>Od stycznia wydane ${zl(spent)}&nbsp;zł, najwięcej na ${cats[0].n}. W marcu zobaczysz tu średnią i najdroższy miesiąc.</p>` : `<h2>${words(`Średnio <em>${zl(closed.reduce((s, r) => s + r.b, 0) / closed.length)} zł</em> miesięcznie`)}</h2><p>Od stycznia wydane ${zl(spent)}&nbsp;zł, najwięcej na ${cats[0].n}: ${zl(cats[0].sum)}&nbsp;zł. Najdroższy był ${LONG[by[0].i]} (${zl(by[0].b)}&nbsp;zł), a najtańszy ${LONG[by.at(-1).i]} (${zl(by.at(-1).b)}&nbsp;zł).</p>`}
+      <dl class="mini"><div><dt>przychody</dt><dd>${odo(zl(got))} zł</dd></div><div><dt>wydatki</dt><dd>${odo(zl(spent))} zł</dd></div><div><dt>odłożone</dt><dd>${odo(zl(saved))} zł</dd></div><div><dt>zostało</dt><dd>${odo(zl(got - spent - saved))} zł</dd></div></dl></div>
+      <div class="top3"><h3>Największe wydatki</h3>${top.map(([n, i, w, a]) => `<div class="row"><span class="ico">${ic(i)}</span><span class="t"><b>${n}</b><small>${w}</small></span><span class="amt num">${zl(a)} zł</span></div>`).join("")}</div></section>
+    <section class="card nar" data-in><h2>Często kupowane</h2><span class="sub">Od stycznia do dziś</span>
+      <ul class="rows" style="margin-top:14px">${often12.map(([n, k, a]) => `<li class="row"><span class="ico">${ic("food")}</span><span class="t"><b>${n}<i class="times">×${k}</i></b><small>średnio ${zl(a / k, 2)} zł</small></span><span class="amt num">${zl(a)} zł</span></li>`).join("")}</ul></section>
+    <section class="card" data-in>${monthsBars()}</section>
+    <section class="card" data-in><h2>Kategorie</h2><span class="sub">Kliknięcie otwiera wpisy z tej kategorii</span>
+      <ul class="catt shares">${cats.map((c) => `<li data-say="Otworzy Transakcje: ${c.n}, ${year}"><span class="ico">${ic(c.i)}</span><b>${c.n}</b><span class="share"><i data-grow style="--w:${c.sum / cats[0].sum * 100}%"></i></span><span class="r num">${zl(c.sum)} zł</span><span class="r num sub">${Math.round(c.sum / spent * 100)}%</span></li>`).join("")}</ul></section>
+    <section class="card" data-in><div class="head" style="margin:0"><div><h2>Mapa dni ${year}</h2><span class="sub">Im ciemniejszy kwadrat, tym więcej wydane tego dnia. Bez stałych płatności.</span></div><span class="scale">mniej ${RAMP.map((k) => `<i style="--k:${k}"></i>`).join("")} więcej</span></div>${heat()}</section>
+  </div><p class="note" style="margin-bottom:52px">Dane przykładowe.</p>`; };
 
 /* ---------- ruch ---------- */
 const view = $("#view"), panel = $("#panel"), side = $("#side");
@@ -530,6 +791,38 @@ function ask() { if ($("#cmd").open) return; $("#q").value = ""; results(); $("#
 $("#q").addEventListener("input", results);
 $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#res button")?.click(); } });
 $("#cmd").addEventListener("click", (e) => { if (e.target.id === "cmd") e.target.close(); });
+
+/* ---------- etap 6: wybór dnia, porównanie, przeciąganie wpisu ---------- */
+addEventListener("click", (e) => {
+  const y = e.target.closest("[data-year]"); if (y) { yearly = y.dataset.year === "1"; redraw(); return; }
+  const b = e.target.closest("[data-fresh]"); if (b) { fresh = b.dataset.fresh === "1"; demoState(); redraw(); panel.scrollTop = 0; return; }
+  const row = e.target.closest("li[data-say]"); if (row && !e.target.closest("button")) say(row.dataset.say);
+});
+let held = null, skipClick = false;
+const selectDay = (d) => { picked = d; redraw(); };
+addEventListener("keydown", (e) => { const c = e.target.closest?.(".cell"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); const d = +c.dataset.day; selectDay(d); $(`.cell[data-day="${d}"]`).focus(); } });
+addEventListener("click", (e) => { const c = e.target.closest(".cell"); if (c && !skipClick) selectDay(+c.dataset.day); skipClick = false; });
+addEventListener("pointerdown", (e) => { const el = e.target.closest("[data-move]"); if (!el || e.button) return; skipClick = false; held = { el, ids: el.dataset.move.split(",").map(Number), x: e.clientX, y: e.clientY, ghost: null, over: null }; });
+addEventListener("pointermove", (e) => {
+  if (!held) return;
+  if (!held.ghost) {
+    if (Math.hypot(e.clientX - held.x, e.clientY - held.y) < 6) return;
+    const l = held.ids.map((i) => DEC[i]), t = l[0]; held.ghost = document.createElement("div"); held.ghost.className = "ev ghost"; held.ghost.innerHTML = `<span></span><i>${cash(sum(l))}</i>`; $("span", held.ghost).textContent = t.n + (l.length > 1 ? ` ×${l.length}` : ""); document.body.append(held.ghost); held.el.classList.add("moving"); document.body.style.cursor = "grabbing"; hideTip();
+  }
+  held.ghost.style.transform = `translate(${e.clientX + 10}px,${e.clientY + 8}px)`;
+  const c = document.elementFromPoint(e.clientX, e.clientY)?.closest(".cell"); if (c !== held.over) { held.over?.classList.remove("over"); c?.classList.add("over"); held.over = c; }
+});
+const drop = (e) => {
+  if (!held) return; const { ids, ghost, over, el } = held; held = null; if (!ghost) return;
+  ghost.remove(); el.classList.remove("moving"); over?.classList.remove("over"); document.body.style.cursor = ""; skipClick = true; setTimeout(() => skipClick = false, 0);
+  const t = DEC[ids[0]], d = over ? +over.dataset.day : t.d; if (e.type !== "pointerup" || d === t.d) return;
+  ids.forEach((i) => DEC[i].d = d); picked = d; redraw(); say(`${t.n}${ids.length > 1 ? ` ×${ids.length}` : ""}: przeniesiono na ${inWords(d)} (w aplikacji z przyciskiem „Cofnij”).`);
+};
+addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
+
+const demo = document.createElement("div"); demo.className = "demo"; demo.innerHTML = 'Analityka: <button data-fresh="1">w pierwszym miesiącu</button><button data-fresh="0">po roku</button>'; document.body.append(demo);
+function demoState() { demo.hidden = location.hash.slice(1) !== "analityka"; $$("button", demo).forEach((x) => x.setAttribute("aria-pressed", (x.dataset.fresh === "1") === fresh)); }
+addEventListener("hashchange", demoState); demoState();
 
 /* Aktywna sesja (adres z nazwą widoku) otwiera aplikację od razu; bez niej: logowanie i animacja. */
 if (location.hash.length > 1) { $("#app").hidden = false; show(location.hash.slice(1)); } else login();

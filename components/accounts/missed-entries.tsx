@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { toast } from "sonner";
 
 import { missedEntryAction } from "@/app/(app)/konta/actions";
@@ -8,22 +8,18 @@ import { useAskBalance } from "@/components/accounts/balance-question";
 import { useStart } from "@/components/start/start-store";
 
 /**
- * Po otwarciu aplikacji pyta o wpisy dodane poza wersją 2.0 (stara aplikacja, zlecenie
- * stałe) z datą dnia, w którym ustawiono saldo. Bez odpowiedzi wróci następnym razem.
+ * Pyta po kolei o wpisy, o które nikt nie zapytał (stara aplikacja, zlecenie stałe), z datą
+ * dnia, w którym ustawiono saldo. Bez odpowiedzi wrócą następnym razem.
  */
-export function MissedEntries() {
+export function useAskMissed() {
   const ask = useAskBalance();
-  const starting = useStart() !== null;
-
-  useEffect(() => {
-    if (starting) return;
-    let cancelled = false;
-    void (async () => {
+  return useCallback(
+    async (isCancelled: () => boolean = () => false) => {
       try {
         let { next } = await missedEntryAction(null, null);
-        while (next && !cancelled) {
+        while (next && !isCancelled()) {
           const answer = await ask(next.question, { cancelLabel: "Zapytaj później" });
-          if (!answer || cancelled) return;
+          if (!answer || isCancelled()) return;
           const result = await missedEntryAction(next.id, answer);
           if (result.error) {
             toast.error("Nie udało się poprawić salda", { description: result.error });
@@ -34,11 +30,24 @@ export function MissedEntries() {
       } catch {
         // Bez sieci nie ma o co pytać; sprawdzimy przy następnym otwarciu.
       }
-    })();
+    },
+    [ask]
+  );
+}
+
+/** To samo od razu po otwarciu aplikacji. */
+export function MissedEntries() {
+  const askMissed = useAskMissed();
+  const starting = useStart() !== null;
+
+  useEffect(() => {
+    if (starting) return;
+    let cancelled = false;
+    void askMissed(() => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [ask, starting]);
+  }, [askMissed, starting]);
 
   return null;
 }

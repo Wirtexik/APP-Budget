@@ -66,7 +66,8 @@ export const paymentHorizon = (today: string) => shift(today, { days: PAYMENT_DA
 
 const dayNumber = (key: string) => Date.parse(`${key}T00:00:00Z`) / 86_400_000;
 
-const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
+/** Ile dni od `from` do `to`; ujemne, gdy `to` jest wcześniej. */
+export const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
 
 function add(flow: Flow, row: FlowRow, categoryById: Categories) {
   const type = flowType(categoryOf(row, categoryById));

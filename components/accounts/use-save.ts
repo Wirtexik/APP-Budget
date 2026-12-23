@@ -23,9 +23,12 @@ export interface SaveNotice {
 export function useSave({
   onBusyChange,
   onDone,
+  onError,
 }: {
   onBusyChange?: (busy: boolean) => void;
   onDone?: () => void;
+  /** Przycisk bez formularza nie ma gdzie pokazać błędu, więc pokazuje go sam. */
+  onError?: (text: string) => void;
 }) {
   const { reload } = useDictionary();
   const { reload: reloadNotifications } = useNotifications();
@@ -47,6 +50,7 @@ export function useSave({
       onBusyChange?.(false);
       if (!saved) return;
       const { error, message, note, confirm = false } = saved.result;
+      if (error !== null && onError) return onError(error);
       if (error !== null || confirm) {
         setNotice({ text: error ?? message, confirm });
         setAnswer(saved.answer);

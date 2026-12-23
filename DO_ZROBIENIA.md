@@ -12,20 +12,19 @@ Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w 
 - **Praca na gałęzi `v2`.** `main` ze starą aplikacją działa do dnia przełączenia. Nowe widoki mają własne adresy (`/pulpit`, `/transakcje`…), a pod `/` do przełączenia zostaje stary interfejs.
 - **Baza: tylko dokładamy.** Nowe tabele i opcjonalne kolumny; istniejących wierszy nie zmieniamy ani nie usuwamy, więc stara wersja działa na tej samej bazie. Przed każdą migracją kopia, po niej porównanie liczby i sumy wpisów. Schemat każdej migracji najpierw do akceptacji.
 - **Bezpieczeństwo na bieżąco.** Wykryte problemy naprawiamy od razu. Ciasteczka sesji tylko po HTTPS, nagłówki blokujące osadzanie strony (`next.config.ts`), `npm audit` bez podatności.
-- **Bez wyjątków do zapamiętania.** Gdy aplikacja nie wie, czy saldo konta już coś uwzględnia, pyta przed zapisem („Pytanie o saldo” w [ARCHITECTURE.md](ARCHITECTURE.md)). Każdy nowy sposób zapisu, który zmienia saldo, ma pytać tak samo: przeciąganie wpisów i zlecenia stałe (etap 6), import (etap 7).
+- **Bez wyjątków do zapamiętania.** Gdy aplikacja nie wie, czy saldo konta już coś uwzględnia, pyta przed zapisem („Pytanie o saldo” w [ARCHITECTURE.md](ARCHITECTURE.md)). Każdy nowy sposób zapisu, który zmienia saldo, ma pytać tak samo: przeciąganie wpisów (etap 6) i import (etap 7).
 
 ## Etapy
 
-Etapy 1–5 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
+Etapy 1–5 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele) oraz Stałe płatności z etapu 6 są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `build`) i akceptacja.
 
-### 6. Analityka, Kalendarz i Stałe płatności (bez zmian w bazie)
+### 6. Kalendarz i Analityka (bez zmian w bazie)
 
-- [ ] Analityka: trendy, porównanie miesięcy i lat, prognoza końca miesiąca, mapa dni z największymi wydatkami, wykrywanie nietypowych wydatków; kliknięcie kategorii otwiera Transakcje z filtrem.
+- [ ] Analityka (miesiąc albo rok): raport, prognoza końca miesiąca, kategorie z trendem i porównaniem z poprzednim miesiącem, nietypowe wydatki, często kupowane, mapa dni, słupki (w miesiącu wydatki tydzień po tygodniu, w roku przychody i wydatki miesiąc po miesiącu); kliknięcie kategorii otwiera Transakcje z filtrem. Każda karta ma być użyteczna od pierwszego miesiąca, bez historii.
 - [ ] Pulpit: „Raport” otwiera podsumowanie bieżącego miesiąca.
 - [ ] Kalendarz: płatności, wpisy i przewidywane saldo dzień po dniu; przeciągnięcie wpisu na inny dzień.
-- [ ] Stałe płatności: obecne zlecenia w nowym wyglądzie, także ze zmianą typu w edycji i z wyborem konta (kolumna `account_id` już jest), plus koszt roczny i podpowiedź, gdy płatność się powtarza, a nie ma zlecenia.
 
 ### 7. Import i Ustawienia
 
@@ -38,6 +37,13 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 - [ ] Przełączenie `/` na nowy interfejs i usunięcie `components/desktop`, `components/mobile` oraz nieużywanego kodu.
 - [ ] Usunięcie kopii tabel sprzed migracji wersji 2.0: `drop schema kopia cascade`.
 - [ ] Usunięcie liczenia salda od dnia, gdy każde konto było już raz wyrównane (nie ma `opening_at` = null): `lib/server/settlement.ts`, `corrections` w `lib/balance-question.ts` i warunek w `account_balances()`.
+
+### 9. Inwestycje (nie teraz)
+
+- [ ] Nowa zakładka „Inwestycje” z własną sekcją: portfel na wzór myFund, tylko minimalistyczny. Do ustalenia przed startem:
+  - co pokazuje i jakie inwestycje obejmuje,
+  - skąd biorą się ceny: wpisywane ręcznie czy pobierane,
+  - czy kupno to wydatek, czy przejście pieniędzy z konta do portfela, jak przy odkładaniu na cel. Dotyczy to też kupna co miesiąc, bo dziś stała płatność jest zawsze wydatkiem albo przychodem.
 
 ## Odłożone (bez terminu)
 

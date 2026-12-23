@@ -5,8 +5,8 @@
 //   categories(id, user_id, name, type, monthly_limit) – limit tylko w wersji 2.0,
 //   patrz lib/limits.ts
 //   transactions(id, user_id, amount, date, description, category_id, created_at,
-//                recurring_rule_id, account_id, transfer_id, friend_transfer_id, refunded,
-//                moment)
+//                recurring_rule_id, recurring_term, account_id, transfer_id,
+//                friend_transfer_id, refunded, moment)
 //   recurring_rules – zlecenia stałe, patrz lib/recurring.ts
 //   accounts, transfers – konta i transfery wersji 2.0, patrz lib/accounts.ts
 //   friendships, friend_transfers, refunds – znajomi, przelewy między nimi i zwroty,

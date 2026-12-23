@@ -35,6 +35,8 @@
 --   20261223230000_limits_goals.sql – limity (categories.monthly_limit), cele (goals)
 --   z wpłatami i wypłatami jako transfery z goal_id, przeczytane powiadomienia
 --   (seen_notices)
+--   20261223234500_recurring_pay.sql – stała płatność zapłacona wcześniej (pay_recurring),
+--   termin zlecenia we wpisie (transactions.recurring_term)
 
 create table if not exists public.categories (
   id         uuid primary key default gen_random_uuid(),

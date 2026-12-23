@@ -62,6 +62,10 @@ dopracowany na komputer.
 - **Skarbonka** jest wspólna dla obu wersji: w 2.0 to jeden z celów, z historią
   rozbitych skarbonek. Obecny interfejs nadal liczy wrzucenie jako wydatek, więc
   jego sumy za miesiąc są większe niż w 2.0.
+- **Stałe płatności** (`/stale`): rachunki, abonamenty i stałe wpływy z kosztem na
+  najbliższe 12 miesięcy. Wpis powstaje sam w dniu terminu, a gdy zapłacisz wcześniej,
+  „Zapłacone” zapisuje go z prawdziwym dniem i odhacza ten termin. Aplikacja podpowiada
+  też płatności, które się powtarzają, a nie ma ich na liście.
 - **Konta** (`/konta`): bank, oszczędności, portfele typu Revolut i gotówka
   z saldem każdego z nich i wspólną sumą. Każdy zaczyna z „Kontem głównym”
   i „Gotówką”, a kolejne dodaje sam. Nieużywane konto można schować.
@@ -118,9 +122,10 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
    Potem, w kolejności nazw, uruchom pliki z
    [`supabase/migrations/`](supabase/migrations/) (zlecenia stałe, `pg_cron`,
    ograniczenia, indeksy i optymalizacja RLS, konta i transfery, znajomi i zwroty,
-   sygnał na żywo, kody znajomych, saldo co do chwili, limity i cele).
-   Gdy Supabase ostrzeże o tabeli `stan_przed` albo `salda_przed` bez RLS,
-   wybierz *Run without RLS*: to tabele tymczasowe.
+   sygnał na żywo, kody znajomych, saldo co do chwili, limity i cele, stała
+   płatność zapłacona wcześniej). Gdy Supabase ostrzeże o tabeli `stan_przed`,
+   `wpisy_przed` albo `salda_przed` bez RLS, wybierz *Run without RLS*: to tabele
+   tymczasowe.
 
 4. Dodaj użytkownika w *Authentication → Users → Add user*. Adres e-mail musi
    mieć postać `login@budzet.local` (użytkownik wpisze w aplikacji tylko
@@ -149,10 +154,11 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
-  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, Budżety, Znajomi, zapis wpisów
+  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, Budżety, Stałe płatności, Znajomi,
+                      zapis wpisów
 components/
-  dashboard/, transactions/, entry/, accounts/, budgets/, friends/, notifications/,
-  glass/, shell/, start/, login/   wersja 2.0
+  dashboard/, transactions/, entry/, accounts/, budgets/, recurring/, friends/,
+  notifications/, glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
   mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)
@@ -166,7 +172,7 @@ design/ikony/         źródła ikon aplikacji i skrypt, który z nich robi PNG
 supabase/
   schema.sql          schemat bazy + RLS
   migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS, konta i transfery,
-                      znajomi i zwroty, saldo co do chwili, limity i cele
+                      znajomi i zwroty, saldo co do chwili, limity i cele, stałe płatności
 ```
 
 Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):

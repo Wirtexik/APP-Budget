@@ -5,6 +5,7 @@ import { errorMessage } from "@/lib/errors";
 import { monthSavings } from "@/lib/goals";
 import { limitStatuses } from "@/lib/limits";
 import { noticesOf, type UserNotice } from "@/lib/notices";
+import { HINT_PATTERN } from "@/lib/recurring-hints";
 import { loadCategories } from "@/lib/server/categories";
 import { loadFlows, loadPayments } from "@/lib/server/dashboard";
 import { loadGoals } from "@/lib/server/goals";
@@ -55,6 +56,12 @@ export async function markSeen({ supabase, user }: ServerSession, keys: string[]
         keys.map((key) => ({ user_id: user.id, key })),
         { onConflict: "user_id,key", ignoreDuplicates: true }
       ),
-    supabase.from("seen_notices").delete().eq("user_id", user.id).lt("seen_at", old),
+    // „Nie podpowiadaj” ze Stałych płatności zostaje na zawsze.
+    supabase
+      .from("seen_notices")
+      .delete()
+      .eq("user_id", user.id)
+      .lt("seen_at", old)
+      .not("key", "like", HINT_PATTERN),
   ]);
 }

@@ -6,22 +6,18 @@ import { HandCoins } from "lucide-react";
 import { AccountPicker } from "@/components/accounts/account-picker";
 import { CategoryPicker } from "@/components/entry/category-picker";
 import { EntryStory } from "@/components/entry/entry-story";
+import { TypeSwitch } from "@/components/entry/type-switch";
+import { useCategoryGuess } from "@/components/entry/use-category-guess";
 import { AmountField } from "@/components/glass/amount-field";
 import { glassButton } from "@/components/glass/button";
 import { DateField } from "@/components/glass/date-field";
 import { Field, SHEET_INPUT } from "@/components/glass/field";
-import { Segmented } from "@/components/glass/segmented";
 import { SheetForm } from "@/components/glass/sheet-form";
-import { toGrosze, type CategoryType, type Entry } from "@/lib/budget";
+import { toGrosze, type Entry } from "@/lib/budget";
 import { PIGGY_DEPOSIT, defaultValue } from "@/lib/categories";
 import { MAX_DESCRIPTION, type EntryFormValues } from "@/lib/entry-input";
-import { guessCategory, type EntryDictionary } from "@/lib/entry-memory";
+import type { EntryDictionary } from "@/lib/entry-memory";
 import { removalQuestion } from "@/lib/entry-message";
-
-const TYPES: { value: CategoryType; label: string }[] = [
-  { value: "wydatek", label: "Wydatek" },
-  { value: "przychod", label: "Przychód" },
-];
 
 // Formularz wpisu. Przy nowym wpisie kategoria podpowiada się z opisu, dopóki
 // użytkownik sam jej nie wybierze. Przy edycji zmiana typu czyści kategorię,
@@ -58,8 +54,7 @@ export function EntryForm({
   const fixedType =
     entry !== null && (entry.friend_transfer_id !== null || toGrosze(entry.refunded) > 0);
   const [values, setValues] = useState(initial);
-  const [picked, setPicked] = useState(editing || initial.categoryValue !== null);
-  const [typePicked, setTypePicked] = useState(typeChosen);
+  const guess = useCategoryGuess(initial, { editing, typeChosen, dictionary });
   const [error, setError] = useState<string | null>(null);
   const [busy, startTransition] = useTransition();
   const suggestionsId = useId();
@@ -68,31 +63,6 @@ export function EntryForm({
     setError(null);
     setValues((v) => ({ ...v, ...patch }));
   };
-
-  function changeType(type: CategoryType) {
-    if (type === values.type) return;
-    setTypePicked(true);
-    setPicked(false);
-    const guess = editing ? null : guessCategory(values.description, dictionary);
-    set({
-      type,
-      categoryValue:
-        editing && type === initial.type
-          ? initial.categoryValue
-          : guess?.type === type
-            ? guess.value
-            : null,
-    });
-  }
-
-  function changeDescription(description: string) {
-    if (picked) return set({ description });
-    const guess = guessCategory(description, dictionary);
-    if (!guess) return set({ description, categoryValue: null });
-    // Wybrany ręcznie typ zostaje; podpowiadamy tylko kategorię tego typu.
-    if (typePicked && guess.type !== values.type) return set({ description, categoryValue: null });
-    set({ description, type: guess.type, categoryValue: guess.value });
-  }
 
   function run(work: () => Promise<string | null>) {
     onBusyChange(true);
@@ -130,7 +100,11 @@ export function EntryForm({
       {entry && <EntryStory entry={entry} />}
 
       {!fixedType && (
-        <Segmented solid label="Rodzaj wpisu" options={TYPES} value={values.type} onChange={changeType} />
+        <TypeSwitch
+          label="Rodzaj wpisu"
+          value={values.type}
+          onChange={(type) => set(guess.changeType(values, type))}
+        />
       )}
 
       <Field
@@ -142,7 +116,7 @@ export function EntryForm({
         placeholder="np. Kawa"
         value={values.description}
         disabled={busy}
-        onChange={(e) => changeDescription(e.target.value)}
+        onChange={(e) => set(guess.changeDescription(values, e.target.value))}
       />
       <datalist id={suggestionsId}>
         {dictionary.memory.slice(0, 100).map(({ text }) => (
@@ -158,10 +132,7 @@ export function EntryForm({
           type={values.type}
           value={values.categoryValue}
           disabled={busy}
-          onChange={(categoryValue) => {
-            setPicked(categoryValue !== null);
-            set({ categoryValue });
-          }}
+          onChange={(categoryValue) => set(guess.pickCategory(categoryValue))}
         />
         {values.categoryValue === defaultValue(PIGGY_DEPOSIT) && (
           <p className="text-[13px] text-ink-soft">

@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 
+import { PaymentRow } from "@/components/dashboard/payment-row";
 import { SPAN } from "@/components/glass/grid";
 import { Glow } from "@/components/glass/glow";
 import { RetryButton } from "@/components/glass/retry-button";
 import { Tip } from "@/components/glass/tip";
 import { DAY_MONTH, MONTH_NAMES, WEEKDAY, parseDateKey } from "@/lib/budget";
-import { categoryStyle } from "@/lib/category-style";
 import { paymentsThisMonth, untilLabel, weekOf, type Payment } from "@/lib/dashboard";
 import { shortSignedMoney } from "@/lib/money";
 import type { PaymentsResult } from "@/lib/server/dashboard";
@@ -111,34 +111,12 @@ export function WeekCard({ today, result }: { today: string; result: PaymentsRes
           <h3 className="sr-only">Najbliższe płatności</h3>
           <ul className="grid grid-cols-1 gap-2">
             {shown.map((payment) => {
-              const Icon = categoryStyle(payment.category).icon;
               const [, month, date] = payment.date.split("-");
               return (
-                <li key={payment.key} className="flex items-center gap-3 rounded-2xl bg-white/50 px-[13px] py-[9px]">
-                  <span
-                    aria-hidden
-                    className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white"
-                  >
-                    <Icon className="size-[18px]" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span title={payment.title} className="block truncate font-medium">
-                      {payment.title}
-                    </span>
-                    <span className="block text-[13px] text-ink-soft">
-                      {date}.{month} ·{" "}
-                      <span className="whitespace-nowrap">{untilLabel(payment.date, today)}</span>
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "font-semibold whitespace-nowrap tabular-nums",
-                      payment.amount > 0 && "text-positive"
-                    )}
-                  >
-                    {shortSignedMoney(payment.amount)}
-                  </span>
-                </li>
+                <PaymentRow key={payment.key} payment={payment}>
+                  {date}.{month} ·{" "}
+                  <span className="whitespace-nowrap">{untilLabel(payment.date, today)}</span>
+                </PaymentRow>
               );
             })}
           </ul>
