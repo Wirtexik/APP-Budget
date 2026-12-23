@@ -4,8 +4,10 @@ import { useId, useState } from "react";
 import { ChevronDown, Pencil, Repeat } from "lucide-react";
 
 import { useEntryEditor } from "@/components/entry/entry-provider";
+import { ROW, ROW_BUTTON, ROW_ITEM, ROW_PENCIL } from "@/components/transactions/row-style";
+import { findAccount, type Account } from "@/lib/accounts";
 import { money, signedMoney } from "@/lib/money";
-import { pluralEntries, toGrosze, type Category } from "@/lib/budget";
+import { pluralEntries, toGrosze, type Category, type Id } from "@/lib/budget";
 import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
 import { groupDescription, signedTotal, type EntryGroup } from "@/lib/entry-groups";
 import { savedLabel } from "@/lib/today";
@@ -16,10 +18,12 @@ import { cn } from "@/lib/utils";
 export function EntryRow({
   group,
   category,
+  accounts,
   when,
 }: {
   group: EntryGroup;
   category: Category | undefined;
+  accounts: Account[];
   /** Dzień w wierszu, gdy lista nie ma nagłówków dni (sortowanie po kwocie, Pulpit). */
   when?: string;
 }) {
@@ -33,7 +37,12 @@ export function EntryRow({
   const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
   const description = groupDescription(group);
   const title = description || category?.name || "Bez opisu";
-  const subtitle = [description && (category?.name ?? "Bez kategorii"), when].filter(Boolean);
+  const accountOf = (id: Id | null) => findAccount(accounts, id)?.name;
+  // Takie same wpisy mogą być z różnych kont, np. „Revolut, Gotówka”.
+  const from = [...new Set(group.entries.map((entry) => accountOf(entry.account_id)))]
+    .filter(Boolean)
+    .join(", ");
+  const subtitle = [description && (category?.name ?? "Bez kategorii"), when, from].filter(Boolean);
   const recurring = group.entries.some((t) => t.recurring_rule_id !== null);
 
   const content = (
@@ -75,26 +84,18 @@ export function EntryRow({
     </>
   );
 
-  // Tło ma cały element listy, także szczegóły: szary tekst wprost na szkle
-  // ginąłby nad ciemniejszymi fragmentami tła.
-  const item = "rounded-2xl bg-white/50";
-  const row = "flex min-h-[58px] w-full items-center gap-3 px-3.5 py-2.5 text-left";
-  const button = "cursor-pointer rounded-2xl transition-colors hover:bg-white/50";
-  // Ołówek zajmuje to samo miejsce co strzałka, więc kwoty stoją w jednej kolumnie.
-  const pencil =
-    "size-4 shrink-0 text-ink-soft opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100";
-
   if (!many) {
     return (
-      <li className={item}>
+      <li className={ROW_ITEM}>
         <button
           type="button"
           onClick={() => openEdit(first)}
-          className={cn("group", row, button)}
+          className={cn("group", ROW, ROW_BUTTON)}
         >
           {content}
+          {/* Ołówek zajmuje to samo miejsce co strzałka, więc kwoty stoją w jednej kolumnie. */}
           <span className="-ml-1 grid size-[18px] place-items-center">
-            <Pencil aria-hidden className={pencil} />
+            <Pencil aria-hidden className={ROW_PENCIL} />
             <span className="sr-only">Edytuj</span>
           </span>
         </button>
@@ -103,13 +104,13 @@ export function EntryRow({
   }
 
   return (
-    <li className={item}>
+    <li className={ROW_ITEM}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={detailsId}
         onClick={() => setOpen(!open)}
-        className={cn(row, button)}
+        className={cn(ROW, ROW_BUTTON)}
       >
         {content}
         <ChevronDown
@@ -131,9 +132,11 @@ export function EntryRow({
               >
                 <span className="w-14 shrink-0">Wpis {count - i}</span>
                 <span className="min-w-0 flex-1 truncate text-ink-soft">
-                  {savedLabel(entry.created_at, entry.date)}
+                  {[accountOf(entry.account_id), savedLabel(entry.created_at, entry.date)]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
-                <Pencil aria-hidden className={pencil} />
+                <Pencil aria-hidden className={ROW_PENCIL} />
                 <span className="font-medium whitespace-nowrap tabular-nums">
                   {money(toGrosze(entry.amount))}
                 </span>

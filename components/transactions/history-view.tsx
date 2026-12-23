@@ -7,8 +7,9 @@ import { glassButton } from "@/components/glass/button";
 import { Notice } from "@/components/glass/notice";
 import { HistoryList } from "@/components/transactions/history-list";
 import { HistoryToolbar } from "@/components/transactions/history-toolbar";
+import type { Account } from "@/lib/accounts";
 import { money } from "@/lib/money";
-import { pluralEntries, type Category } from "@/lib/budget";
+import { plural, pluralEntries, type Category } from "@/lib/budget";
 import { EMPTY_QUERY, historyParams, isNarrowed, type HistoryQuery } from "@/lib/history-query";
 import type { HistoryPage } from "@/lib/server/history";
 import { MERGE_COOKIE, saveUiCookie } from "@/lib/ui-cookies";
@@ -21,12 +22,14 @@ const PATH = "/transakcje";
 export function HistoryView({
   query,
   categories,
+  accounts,
   page,
   merge,
   today,
 }: {
   query: HistoryQuery;
   categories: Category[];
+  accounts: Account[];
   page: HistoryPage;
   merge: boolean;
   today: string;
@@ -63,18 +66,22 @@ export function HistoryView({
           onChange={changeQuery}
           categories={categories}
           categoryById={categoryById}
+          accounts={accounts}
           merging={merging}
           onMergingChange={changeMerging}
           today={today}
         />
         <p role="status" className={cn("px-3.5 text-[15px]", summary && "mt-4")}>
-          {summary && (
-            <>
-              {summary.entries} {pluralEntries(summary.entries)}
-              {summary.expenses > 0 && ` · wydatki ${money(summary.expenses)}`}
-              {summary.income > 0 && ` · przychody ${money(summary.income)}`}
-            </>
-          )}
+          {summary &&
+            [
+              !query.transfersOnly && `${summary.entries} ${pluralEntries(summary.entries)}`,
+              summary.expenses > 0 && `wydatki ${money(summary.expenses)}`,
+              summary.income > 0 && `przychody ${money(summary.income)}`,
+              (query.transfersOnly || summary.transfers > 0) &&
+                `${summary.transfers} ${plural(summary.transfers, "transfer", "transfery", "transferów")}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
         </p>
       </div>
 
@@ -99,12 +106,13 @@ export function HistoryView({
           >
             {page.error}
           </Notice>
-        ) : page.groups.length > 0 ? (
+        ) : page.rows.length > 0 ? (
           <HistoryList
             key={`${historyParams(query)}|${merge}`}
             page={page}
             query={query}
             categoryById={categoryById}
+            accounts={accounts}
             today={today}
           />
         ) : isNarrowed(query) ? (

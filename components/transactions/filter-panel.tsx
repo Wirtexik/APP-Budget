@@ -4,12 +4,15 @@ import { useState, type ReactNode } from "react";
 
 import { Segmented } from "@/components/glass/segmented";
 import { Switch } from "@/components/glass/switch";
+import { accountStyle } from "@/lib/account-style";
+import { accountChoices, type Account } from "@/lib/accounts";
 import { parseAmount, toGrosze, type Category, type CategoryType, type Id } from "@/lib/budget";
 import { categoryStyle } from "@/lib/category-style";
 import { categoryGroups, toggleCategory, withType } from "@/lib/filters";
 import {
   formatGrosze,
   isDateKey,
+  onlyTransfers,
   periodPresets,
   type HistoryQuery,
 } from "@/lib/history-query";
@@ -20,10 +23,16 @@ const INPUT =
 const CHIP =
   "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors [&_svg]:size-4";
 
-const TYPE_OPTIONS: { value: CategoryType | "wszystko"; label: string }[] = [
+const chipColor = (active: boolean) =>
+  active ? "bg-ink text-white" : "bg-white/50 hover:bg-white/75";
+
+type Kind = CategoryType | "wszystko" | "transfer";
+
+const KIND_OPTIONS: { value: Kind; label: string }[] = [
   { value: "wszystko", label: "Wszystko" },
   { value: "wydatek", label: "Wydatki" },
   { value: "przychod", label: "Przychody" },
+  { value: "transfer", label: "Transfery" },
 ];
 
 function Group({ label, children }: { label: string; children: ReactNode }) {
@@ -85,6 +94,7 @@ export function FilterPanel({
   onChange,
   categories,
   categoryById,
+  accounts,
   today,
 }: {
   id: string;
@@ -92,30 +102,38 @@ export function FilterPanel({
   onChange: (query: HistoryQuery) => void;
   categories: Category[];
   categoryById: Map<Id, Category>;
+  accounts: Account[];
   today: string;
 }) {
   const setDate = (key: "from" | "to") => (value: string) =>
     onChange({ ...query, [key]: isDateKey(value) ? value : null });
+
+  function setKind(kind: Kind) {
+    if (kind === "transfer") return onChange(onlyTransfers(query));
+    const type = kind === "wszystko" ? null : kind;
+    onChange({ ...query, ...withType(query, type, categoryById), transfersOnly: false });
+  }
+
+  const choices = accountChoices(accounts, query.accountId);
+  // Transfery nie mają kategorii ani zleceń.
+  const groups = query.transfersOnly ? [] : categoryGroups(categories, query.type);
 
   return (
     <div id={id} className="drop mt-4 grid gap-5 border-t border-ink-line pt-4 @3xl:grid-cols-2">
       <Group label="Rodzaj">
         <Segmented
           label="Rodzaj wpisów"
-          options={TYPE_OPTIONS}
-          value={query.type ?? "wszystko"}
-          onChange={(value) =>
-            onChange({
-              ...query,
-              ...withType(query, value === "wszystko" ? null : value, categoryById),
-            })
-          }
+          options={KIND_OPTIONS}
+          value={query.transfersOnly ? "transfer" : (query.type ?? "wszystko")}
+          onChange={setKind}
         />
-        <Switch
-          label="Tylko ze zleceń stałych"
-          checked={query.recurring}
-          onChange={(recurring) => onChange({ ...query, recurring })}
-        />
+        {!query.transfersOnly && (
+          <Switch
+            label="Tylko ze zleceń stałych"
+            checked={query.recurring}
+            onChange={(recurring) => onChange({ ...query, recurring })}
+          />
+        )}
       </Group>
 
       <Group label="Kwota w zł">
@@ -137,7 +155,7 @@ export function FilterPanel({
                 onClick={() =>
                   onChange({ ...query, from: active ? null : from, to: active ? null : to })
                 }
-                className={cn(CHIP, active ? "bg-ink text-white" : "bg-white/50 hover:bg-white/75")}
+                className={cn(CHIP, chipColor(active))}
               >
                 {label}
               </button>
@@ -158,7 +176,30 @@ export function FilterPanel({
         </div>
       </Group>
 
-      {categoryGroups(categories, query.type).map((group) => (
+      {choices.length > 1 && (
+        <Group label="Konto">
+          <div className="flex flex-wrap gap-2">
+            {choices.map((account) => {
+              const active = query.accountId === account.id;
+              const { icon: Icon } = accountStyle(account);
+              return (
+                <button
+                  key={account.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ ...query, accountId: active ? null : account.id })}
+                  className={cn(CHIP, chipColor(active))}
+                >
+                  <Icon aria-hidden />
+                  {account.name}
+                </button>
+              );
+            })}
+          </div>
+        </Group>
+      )}
+
+      {groups.map((group) => (
         <Group key={group.type} label={group.label}>
           <div className="flex flex-wrap gap-2">
             {group.categories.map((category) => {
@@ -175,7 +216,7 @@ export function FilterPanel({
                       categoryIds: toggleCategory(query.categoryIds, category.id),
                     })
                   }
-                  className={cn(CHIP, active ? "bg-ink text-white" : "bg-white/50 hover:bg-white/75")}
+                  className={cn(CHIP, chipColor(active))}
                 >
                   <Icon aria-hidden />
                   {category.name}

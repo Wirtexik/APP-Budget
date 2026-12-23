@@ -6,6 +6,7 @@ import { ChevronDown, ListFilter, Search, X } from "lucide-react";
 import { glassButton } from "@/components/glass/button";
 import { Switch } from "@/components/glass/switch";
 import { FilterPanel } from "@/components/transactions/filter-panel";
+import { findAccount, type Account } from "@/lib/accounts";
 import { formatDate, type Category, type Id } from "@/lib/budget";
 import { SORT_OPTIONS, type SortKey } from "@/lib/filters";
 import {
@@ -30,12 +31,20 @@ interface ActiveFilter {
 function activeFilters(
   query: HistoryQuery,
   categoryById: Map<Id, Category>,
+  accounts: Account[],
   today: string
 ): ActiveFilter[] {
   const list: ActiveFilter[] = [];
   if (query.type) {
     const label = query.type === "wydatek" ? "Wydatki" : "Przychody";
     list.push({ key: "typ", label, without: { ...query, type: null } });
+  }
+  if (query.transfersOnly) {
+    list.push({ key: "typ", label: "Transfery", without: { ...query, transfersOnly: false } });
+  }
+  const account = query.accountId && findAccount(accounts, query.accountId);
+  if (account) {
+    list.push({ key: "konto", label: account.name, without: { ...query, accountId: null } });
   }
   if (query.recurring) {
     list.push({ key: "stale", label: "Zlecenia stałe", without: { ...query, recurring: false } });
@@ -75,6 +84,7 @@ export function HistoryToolbar({
   onChange,
   categories,
   categoryById,
+  accounts,
   merging,
   onMergingChange,
   today,
@@ -83,6 +93,7 @@ export function HistoryToolbar({
   onChange: (query: HistoryQuery) => void;
   categories: Category[];
   categoryById: Map<Id, Category>;
+  accounts: Account[];
   merging: boolean;
   onMergingChange: (merging: boolean) => void;
   today: string;
@@ -133,7 +144,7 @@ export function HistoryToolbar({
   }
 
   const count = filterCount(query);
-  const active = activeFilters(query, categoryById, today);
+  const active = activeFilters(query, categoryById, accounts, today);
 
   return (
     <section
@@ -220,6 +231,7 @@ export function HistoryToolbar({
           onChange={onChange}
           categories={categories}
           categoryById={categoryById}
+          accounts={accounts}
           today={today}
         />
       )}

@@ -4,8 +4,9 @@
 // Schemat bazy używany przez aplikację (SQL: supabase/schema.sql):
 //   categories(id, user_id, name, type)
 //   transactions(id, user_id, amount, date, description, category_id, created_at,
-//                recurring_rule_id)
+//                recurring_rule_id, account_id, transfer_id)
 //   recurring_rules – zlecenia stałe, patrz lib/recurring.ts
+//   accounts, transfers – konta i transfery wersji 2.0, patrz lib/accounts.ts
 // `amount` zawsze jest dodatnie; czy to wydatek, czy przychód, wynika z `categories.type`.
 // `created_at` musi być ustawiane automatycznie przez bazę (default now()) – aplikacja
 // używa go jako drugiego kryterium sortowania przy równych datach.
@@ -45,6 +46,17 @@ export interface Transaction {
 /** Kolumny `transactions` odpowiadające typowi Transaction. */
 export const TRANSACTION_COLUMNS =
   "id, amount, date, description, category_id, created_at, recurring_rule_id";
+
+/** Wpis w wersji 2.0: należy do konta, a opłata za transfer także do transferu. */
+export interface Entry extends Transaction {
+  /** null = konto główne (wszystkie wpisy sprzed kont i te ze starej wersji). */
+  account_id: Id | null;
+  transfer_id: Id | null;
+}
+
+/** Kolumny `transactions` odpowiadające typowi Entry. */
+export const ENTRY_COLUMNS =
+  "id, amount, date, description, category_id, created_at, recurring_rule_id, account_id, transfer_id";
 
 // Kategoria wpisu; `undefined`, gdy wpis nie ma kategorii albo nie ma jej na liście.
 export const categoryOf = (
@@ -88,6 +100,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 // Data w strefie lokalnej (toISOString przesunęłoby ją o strefę czasową).
 export function dateKey(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Dzień przesunięty o podaną liczbę dni (ujemna = wstecz). */
+export function shiftDay(key: string, days: number) {
+  const day = parseDateKey(key);
+  return dateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() + days));
 }
 
 // Zakres miesiąca (`month` liczony od 0): od pierwszego dnia włącznie do początku

@@ -1,0 +1,61 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+
+import { useAnsweredSave } from "@/components/accounts/balance-question";
+import { useDictionary } from "@/components/entry/dictionary-provider";
+import type { ActionResult } from "@/lib/action-result";
+import type { BalanceAnswer } from "@/lib/balance-question";
+
+export interface SaveNotice {
+  text: string;
+  /** To ostrzeżenie, nie błąd: kolejny zapis ma przejść z potwierdzeniem. */
+  confirm: boolean;
+}
+
+/**
+ * Zapis konta albo transferu: w trakcie formularz jest zablokowany, błąd zostaje
+ * w formularzu, a po sukcesie jest komunikat i świeża lista kont do wyboru. Widok
+ * odświeża sama akcja serwera.
+ */
+export function useSave({
+  onBusyChange,
+  onDone,
+}: {
+  onBusyChange?: (busy: boolean) => void;
+  onDone?: () => void;
+}) {
+  const { reload } = useDictionary();
+  const save = useAnsweredSave();
+  const [notice, setNotice] = useState<SaveNotice | null>(null);
+  // Odpowiedź o saldzie sprzed ostrzeżenia: potwierdzony zapis nie pyta drugi raz.
+  const [answer, setAnswer] = useState<BalanceAnswer | null>(null);
+  const [busy, startTransition] = useTransition();
+
+  function clear() {
+    setNotice(null);
+    setAnswer(null);
+  }
+
+  function run(action: (answer: BalanceAnswer | null) => Promise<ActionResult>) {
+    onBusyChange?.(true);
+    startTransition(async () => {
+      const saved = await save(action, answer);
+      onBusyChange?.(false);
+      if (!saved) return;
+      const { error, message, note, confirm = false } = saved.result;
+      if (error !== null || confirm) {
+        setNotice({ text: error ?? message, confirm });
+        setAnswer(saved.answer);
+        return;
+      }
+      clear();
+      toast.success(message, { description: note });
+      void reload();
+      onDone?.();
+    });
+  }
+
+  return { busy, notice, clearNotice: clear, run };
+}

@@ -5,8 +5,18 @@ import type { PostgrestError } from "@supabase/supabase-js";
 /** Komunikaty zastępujące domyślne dla wybranych kodów (np. błędy zleceń stałych). */
 export type ErrorOverrides = Partial<Record<string, string>>;
 
+const MIGRATION_NEEDED =
+  "Baza nie ma jeszcze nowych tabel albo kolumn. Uruchom najnowszą migrację z supabase/migrations.";
+
 // Kody PostgreSQL (5 znaków) i PostgREST (PGRST…).
 const MESSAGES: Record<string, string> = {
+  // Nieznana kolumna, tabela albo funkcja.
+  "42703": MIGRATION_NEEDED,
+  "42P01": MIGRATION_NEEDED,
+  "42883": MIGRATION_NEEDED,
+  PGRST202: MIGRATION_NEEDED,
+  PGRST204: MIGRATION_NEEDED,
+  PGRST205: MIGRATION_NEEDED,
   "23503": "Powiązany wpis nie istnieje albo nie należy do Ciebie.",
   "23505": "Taki wpis już istnieje.",
   "23514": "Niepoprawne dane – sprawdź wpisane wartości.",

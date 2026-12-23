@@ -10,6 +10,7 @@ import {
   expensesByCategory,
   flowStart,
   flowUntil,
+  monthEnds,
   monthFlows,
   monthGenitive,
   monthOutlook,
@@ -50,6 +51,10 @@ describe("zakresy dat", () => {
   it("obejmują 12 miesięcy z bieżącym, także przez granicę roku", () => {
     expect(flowStart(TODAY)).toBe("2026-01-01");
     expect(flowStart("2027-02-28")).toBe("2026-03-01");
+  });
+
+  it("końce miesięcy uwzględniają ich długość, a bieżący kończy się dziś", () => {
+    expect(monthEnds("2027-03-05", 4)).toEqual(["2026-12-31", "2027-01-31", "2027-02-28", "2027-03-05"]);
   });
 
   it("horyzont płatności zawsze sięga końca miesiąca i tygodnia", () => {

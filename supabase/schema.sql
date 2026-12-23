@@ -22,6 +22,8 @@
 --   20261109120000_rls_indexes_hardening.sql – polityki RLS z (select auth.uid()),
 --   indeksy po category_id, limit kwoty zlecenia, trigger: transakcja tylko
 --   z własną kategorią
+--   20261223120000_accounts_transfers.sql – konta i transfery (accounts, transfers),
+--   account_id we wpisach i zleceniach, salda, kopia tabel w schemacie `kopia`
 
 create table if not exists public.categories (
   id         uuid primary key default gen_random_uuid(),

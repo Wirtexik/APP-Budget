@@ -1,19 +1,28 @@
 import "server-only";
 
+import { findAccount, type Account } from "@/lib/accounts";
+import type { SaveResult } from "@/lib/action-result";
 import {
-  TRANSACTION_COLUMNS,
+  entryMovement,
+  settle,
+  type BalanceAnswer,
+  type BalanceQuestion,
+  type Movement,
+} from "@/lib/balance-question";
+import {
+  ENTRY_COLUMNS,
   categoryOf,
   toGrosze,
   type Category,
-  type CategoryRef,
+  type Entry,
   type Id,
-  type Transaction,
 } from "@/lib/budget";
 import {
   DEFAULT_CATEGORIES,
   defaultValue,
   existingCategoryValue,
   isPiggyBreak,
+  labelForValue,
   reservedCategoryMessage,
   sameCategory,
   userValue,
@@ -22,30 +31,37 @@ import {
 import { groupEntries } from "@/lib/entry-groups";
 import { newCategoryName, type EntryInput } from "@/lib/entry-input";
 import { buildMemory, type EntryDictionary } from "@/lib/entry-memory";
-import type { SavedEntry } from "@/lib/entry-message";
-import { errorMessage } from "@/lib/errors";
-import { loadCategories } from "@/lib/server/history";
+import { savedMessage, unchangedNote, type SavedEntry } from "@/lib/entry-message";
+import { errorMessage, type ErrorOverrides } from "@/lib/errors";
+import { signedMoney } from "@/lib/money";
+import { loadAccounts, loadBalances } from "@/lib/server/accounts";
+import { createCategory, loadCategories } from "@/lib/server/categories";
+import { done, fail, type Outcome } from "@/lib/server/outcome";
 import type { ServerSession } from "@/lib/server/session";
-
-type Outcome<T> = { error: string; value: null } | { error: null; value: T };
-const fail = (error: string) => ({ error, value: null });
-const done = <T>(value: T) => ({ error: null, value });
+import { correctBalances } from "@/lib/server/settlement";
+import { warsawToday } from "@/lib/today";
 
 const NOT_FOUND = "Tego wpisu już nie ma – mógł zostać usunięty w innej karcie.";
 const PICK_CATEGORY = "Wybierz kategorię.";
+const SAVE_ERRORS: ErrorOverrides = {
+  "23503": "Wybrane konto albo kategoria już nie istnieje. Odśwież stronę i wybierz ponownie.",
+};
 
 /** Ile ostatnich wpisów przeglądamy, budując pamięć opisów. */
 const MEMORY_ROWS = 1000;
 
-// Kategorie i pamięć opisów dla okna wpisu i Ctrl K.
+// Kategorie, konta i pamięć opisów dla okna wpisu, transferu i Ctrl K.
 export async function loadDictionary(session: ServerSession): Promise<Outcome<EntryDictionary>> {
-  const [{ error, categories }, rows] = await Promise.all([
+  const [{ error, categories }, { accounts }, rows] = await Promise.all([
     loadCategories(session),
+    loadAccounts(session),
     session.supabase
       .from("transactions")
       .select("description, category_id")
       .eq("user_id", session.user.id)
       .not("description", "is", null)
+      // Opłaty za transfer mają stały opis, którego nikt nie wpisuje.
+      .is("transfer_id", null)
       .order("date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(MEMORY_ROWS),
@@ -53,19 +69,7 @@ export async function loadDictionary(session: ServerSession): Promise<Outcome<En
   if (error) return fail(error);
   if (rows.error) return fail(errorMessage(rows.error));
   const byId = new Map(categories.map((c) => [c.id, c]));
-  return done({ categories, memory: buildMemory(rows.data ?? [], byId) });
-}
-
-async function createCategory(
-  { supabase, user }: ServerSession,
-  { name, type }: CategoryRef
-): Promise<Outcome<Category>> {
-  const { data, error } = await supabase
-    .from("categories")
-    .insert({ user_id: user.id, name, type })
-    .select("id, name, type")
-    .single();
-  return error ? fail(errorMessage(error)) : done(data as Category);
+  return done({ categories, accounts, memory: buildMemory(rows.data ?? [], byId) });
 }
 
 // Kategoria wybrana w formularzu. Domyślna powstaje w bazie przy pierwszym
@@ -103,11 +107,11 @@ async function describeSaved(
 ): Promise<SavedEntry | null> {
   const { data } = await supabase
     .from("transactions")
-    .select(TRANSACTION_COLUMNS)
+    .select(ENTRY_COLUMNS)
     .eq("user_id", user.id)
     .eq("date", date);
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const group = groupEntries((data ?? []) as Transaction[], byId, true).find((g) =>
+  const group = groupEntries((data ?? []) as Entry[], byId, true).find((g) =>
     g.entries.some((t) => t.id === id)
   );
   const entry = group?.entries.find((t) => t.id === id);
@@ -123,12 +127,45 @@ async function describeSaved(
   };
 }
 
+// Konto zapisujemy zawsze wprost, także główne. Puste zostaje więc tylko we
+// wpisach spoza wersji 2.0, a po tym poznaje je lib/server/missed.ts.
+const accountColumn = (account: Account | undefined) =>
+  account ? { account_id: account.id } : {};
+
+const inputMovement = ({ amount, date, accountId, type }: EntryInput) =>
+  entryMovement({ amount, date, account_id: accountId }, type);
+
+/** „Kawa, −14,50 zł” – o czym mówi pytanie o saldo. */
+const subjectOf = (title: string, movement: Movement | null) =>
+  `${title || "Wpis bez opisu"}, ${signedMoney(movement?.changes[0].amount ?? 0)}`;
+
+const ask = (
+  kind: BalanceQuestion["kind"],
+  subject: string,
+  choices: BalanceQuestion["choices"]
+) => done<SaveResult>({ state: "question", question: { kind, subject, choices } });
+
 export async function addEntry(
   session: ServerSession,
-  input: EntryInput
-): Promise<Outcome<SavedEntry | null>> {
-  const { error, categories } = await loadCategories(session);
-  if (error) return fail(error);
+  input: EntryInput,
+  answer: BalanceAnswer
+): Promise<Outcome<SaveResult>> {
+  const [{ error, categories }, balances] = await Promise.all([
+    loadCategories(session),
+    loadBalances(session),
+  ]);
+  const unavailable = error ?? balances.error;
+  if (unavailable) return fail(unavailable);
+
+  const { accounts } = balances;
+  const today = warsawToday();
+  const after = inputMovement(input);
+  const { open, outcomes, corrections } = settle({ accounts, before: null, after, today, answer });
+  if (open.length > 0) {
+    const label = newCategoryName(input.categoryValue) ?? labelForValue(input.categoryValue, categories);
+    return ask("new", subjectOf(input.description ?? label, after), open);
+  }
+
   const category = await resolveCategory(session, categories, input);
   if (category.error !== null) return category;
 
@@ -140,34 +177,67 @@ export async function addEntry(
       date: input.date,
       description: input.description,
       category_id: category.value.id,
+      ...accountColumn(findAccount(accounts, input.accountId)),
     })
     .select("id")
     .single();
-  if (saved.error) return fail(errorMessage(saved.error));
+  if (saved.error) return fail(errorMessage(saved.error, SAVE_ERRORS));
 
   const known = categories.some((c) => c.id === category.value.id)
     ? categories
     : [...categories, category.value];
-  return done(await describeSaved(session, saved.data.id as Id, input.date, known));
+  const [warning, entry] = await Promise.all([
+    correctBalances(session, corrections),
+    describeSaved(session, saved.data.id as Id, input.date, known),
+  ]);
+  return done({
+    state: "saved",
+    message: entry ? savedMessage(entry, today) : "Dodano wpis",
+    note: warning ?? unchangedNote(outcomes, { before: null, after }, today),
+  });
+}
+
+// Wpis przed zmianą albo usunięciem, razem z tym, co potrzebne do policzenia sald.
+async function loadCurrent(session: ServerSession, id: Id) {
+  const { supabase, user } = session;
+  const [{ error, categories }, balances, current] = await Promise.all([
+    loadCategories(session),
+    loadBalances(session),
+    supabase
+      .from("transactions")
+      .select(ENTRY_COLUMNS)
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+  const unavailable = error ?? balances.error;
+  if (unavailable) return fail(unavailable);
+  if (current.error) return fail(errorMessage(current.error));
+  if (!current.data) return fail(NOT_FOUND);
+  const entry = current.data as Entry;
+  const category = categories.find((c) => c.id === entry.category_id);
+  return done({ entry, category, categories, accounts: balances.accounts });
 }
 
 export async function updateEntry(
   session: ServerSession,
   id: Id,
-  input: EntryInput
-): Promise<Outcome<null>> {
+  input: EntryInput,
+  answer: BalanceAnswer
+): Promise<Outcome<SaveResult>> {
   const { supabase, user } = session;
-  const [{ error, categories }, current] = await Promise.all([
-    loadCategories(session),
-    supabase.from("transactions").select("category_id").eq("id", id).eq("user_id", user.id).maybeSingle(),
-  ]);
-  if (error) return fail(error);
-  if (current.error) return fail(errorMessage(current.error));
-  if (!current.data) return fail(NOT_FOUND);
-
-  const beforeId = current.data.category_id as Id | null;
-  const before = categories.find((c) => c.id === beforeId);
+  const current = await loadCurrent(session, id);
+  if (current.error !== null) return current;
+  const { entry, category: before, categories, accounts } = current.value;
   if (isPiggyBreak(before)) return fail("Rozbicie skarbonki można tylko usunąć.");
+
+  const today = warsawToday();
+  const movement = { before: entryMovement(entry, before?.type), after: inputMovement(input) };
+  const { open, outcomes, corrections } = settle({ accounts, ...movement, today, answer });
+  if (open.length > 0) {
+    const label = newCategoryName(input.categoryValue) ?? labelForValue(input.categoryValue, categories);
+    return ask("change", subjectOf(input.description ?? label, movement.after), open);
+  }
 
   // Niezmieniona kategoria zostaje przy swoim wierszu: w bazie mogą być stare
   // duplikaty, a nazwa domyślnej mogłaby wskazać inny.
@@ -184,19 +254,39 @@ export async function updateEntry(
       date: input.date,
       description: input.description,
       category_id: category.value.id,
+      ...accountColumn(findAccount(accounts, input.accountId)),
     })
     .eq("id", id)
     .eq("user_id", user.id)
     .select("id");
-  if (saved.error) return fail(errorMessage(saved.error));
+  if (saved.error) return fail(errorMessage(saved.error, SAVE_ERRORS));
   // Przy braku uprawnień (RLS) baza nie zgłasza błędu, tylko zmienia 0 wierszy.
-  return saved.data.length ? done(null) : fail(NOT_FOUND);
+  if (!saved.data.length) return fail(NOT_FOUND);
+  return done({
+    state: "saved",
+    message: "Zapisano zmiany",
+    note: (await correctBalances(session, corrections)) ?? unchangedNote(outcomes, movement, today),
+  });
 }
 
 export async function removeEntry(
-  { supabase, user }: ServerSession,
-  id: Id
-): Promise<Outcome<null>> {
+  session: ServerSession,
+  id: Id,
+  answer: BalanceAnswer
+): Promise<Outcome<SaveResult>> {
+  const { supabase, user } = session;
+  const current = await loadCurrent(session, id);
+  if (current.error !== null) return current;
+  const { entry, category, accounts } = current.value;
+
+  const today = warsawToday();
+  const movement = { before: entryMovement(entry, category?.type), after: null };
+  const { open, outcomes, corrections } = settle({ accounts, ...movement, today, answer });
+  if (open.length > 0) {
+    const title = entry.description ?? category?.name ?? "";
+    return ask("change", subjectOf(title, movement.before), open);
+  }
+
   const { data, error } = await supabase
     .from("transactions")
     .delete()
@@ -204,5 +294,10 @@ export async function removeEntry(
     .eq("user_id", user.id)
     .select("id");
   if (error) return fail(errorMessage(error));
-  return data.length ? done(null) : fail(NOT_FOUND);
+  if (!data.length) return fail(NOT_FOUND);
+  return done({
+    state: "saved",
+    message: "Usunięto wpis",
+    note: (await correctBalances(session, corrections)) ?? unchangedNote(outcomes, movement, today),
+  });
 }

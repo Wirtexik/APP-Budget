@@ -2,10 +2,11 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-import { SPAN } from "@/components/dashboard/grid";
+import { SPAN } from "@/components/glass/grid";
 import { glassButton } from "@/components/glass/button";
 import { RetryButton } from "@/components/glass/retry-button";
 import { EntryRow } from "@/components/transactions/entry-row";
+import type { Account } from "@/lib/accounts";
 import { categoryOf, type Category, type Id } from "@/lib/budget";
 import { pastDayLabel } from "@/lib/dashboard";
 import type { RecentResult } from "@/lib/server/dashboard";
@@ -16,11 +17,13 @@ export function RecentEntries({
   index,
   result,
   categoryById,
+  accounts,
   today,
 }: {
   index: number;
   result: RecentResult;
   categoryById: Map<Id, Category>;
+  accounts: Account[];
   today: string;
 }) {
   const { error, groups } = result;
@@ -48,6 +51,7 @@ export function RecentEntries({
               key={group.key}
               group={group}
               category={categoryOf(group.entries[0], categoryById)}
+              accounts={accounts}
               when={pastDayLabel(group.date, today)}
             />
           ))}

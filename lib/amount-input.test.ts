@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sanitizeAmountInput } from "@/lib/amount-input";
+import { sanitizeAmountInput, sanitizeBalanceInput } from "@/lib/amount-input";
 
 describe("sanitizeAmountInput", () => {
   it("zostawia poprawną kwotę bez zmian", () => {
@@ -41,5 +41,14 @@ describe("sanitizeAmountInput", () => {
     expect(sanitizeAmountInput("007")).toBe("7");
     expect(sanitizeAmountInput("00,5")).toBe("0,5");
     expect(sanitizeAmountInput("00")).toBe("0");
+  });
+});
+
+describe("sanitizeBalanceInput", () => {
+  it("zostawia minus tylko na początku", () => {
+    expect(sanitizeBalanceInput("-12.5")).toBe("−12,5");
+    expect(sanitizeBalanceInput("−1 200,509")).toBe("−1200,50");
+    expect(sanitizeBalanceInput("12-5")).toBe("125");
+    expect(sanitizeBalanceInput("-")).toBe("−");
   });
 });

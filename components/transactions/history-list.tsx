@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { glassButton } from "@/components/glass/button";
 import { EntryRow } from "@/components/transactions/entry-row";
+import { TransferRow } from "@/components/transactions/transfer-row";
+import type { Account } from "@/lib/accounts";
 import { signedMoney } from "@/lib/money";
 import {
   MONTH_NAMES,
@@ -13,15 +15,15 @@ import {
   type Category,
   type Id,
 } from "@/lib/budget";
-import { daySections, type EntryGroup } from "@/lib/entry-groups";
 import { historyParams, type HistoryQuery } from "@/lib/history-query";
+import { daySections, isTransferRow, type HistoryRow } from "@/lib/history-rows";
 import type { HistoryPage } from "@/lib/server/history";
 import { dayLabel } from "@/lib/transaction-groups";
 
 interface Loaded {
   /** Pierwsza strona, do której należą dociągnięte starsze wpisy. */
   first: HistoryPage;
-  older: EntryGroup[];
+  older: HistoryRow[];
   /** Ile stron dociągnięto. */
   pages: number;
   next: string | null;
@@ -56,11 +58,13 @@ export function HistoryList({
   page,
   query,
   categoryById,
+  accounts,
   today,
 }: {
   page: HistoryPage;
   query: HistoryQuery;
   categoryById: Map<Id, Category>;
+  accounts: Account[];
   today: string;
 }) {
   const [loaded, setLoaded] = useState<Loaded>(() => start(page));
@@ -83,7 +87,7 @@ export function HistoryList({
       try {
         while (fresh.pages < pages && fresh.next) {
           const next = await fetchPage(search, fresh.next);
-          fresh.older.push(...next.groups);
+          fresh.older.push(...next.rows);
           fresh.next = next.next;
           fresh.pages++;
         }
@@ -106,7 +110,7 @@ export function HistoryList({
         prev.first === page
           ? {
               first: page,
-              older: [...prev.older, ...next.groups],
+              older: [...prev.older, ...next.rows],
               pages: prev.pages + 1,
               next: next.next,
             }
@@ -119,24 +123,30 @@ export function HistoryList({
     }
   }
 
-  const groups = useMemo(() => [...first.groups, ...loaded.older], [first.groups, loaded.older]);
-  const sections = useMemo(() => daySections(groups), [groups]);
+  const rows = useMemo(() => [...first.rows, ...loaded.older], [first.rows, loaded.older]);
+  const sections = useMemo(() => daySections(rows), [rows]);
   const byAmount = query.sort === "amount_asc" || query.sort === "amount_desc";
   const now = useMemo(() => parseDateKey(today), [today]);
 
-  const row = (group: EntryGroup) => (
-    <EntryRow
-      key={group.key}
-      group={group}
-      category={categoryOf(group.entries[0], categoryById)}
-      when={byAmount ? formatDate(group.date) : undefined}
-    />
-  );
+  const show = (row: HistoryRow) => {
+    const when = byAmount ? formatDate(row.date) : undefined;
+    return isTransferRow(row) ? (
+      <TransferRow key={row.key} transfer={row.transfer} accounts={accounts} when={when} />
+    ) : (
+      <EntryRow
+        key={row.key}
+        group={row}
+        category={categoryOf(row.entries[0], categoryById)}
+        accounts={accounts}
+        when={when}
+      />
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 gap-5">
       {byAmount ? (
-        <ul className="grid grid-cols-1 gap-2">{groups.map(row)}</ul>
+        <ul className="grid grid-cols-1 gap-2">{rows.map(show)}</ul>
       ) : (
         sections.map((section, i) => (
           <section key={section.date}>
@@ -149,12 +159,14 @@ export function HistoryList({
               <h3 className="text-[15px] font-medium first-letter:uppercase">
                 {dayLabel(section.date, now)}
               </h3>
-              <span className="text-sm whitespace-nowrap tabular-nums">
-                <span className="sr-only">Razem </span>
-                {signedMoney(section.total)}
-              </span>
+              {section.total !== null && (
+                <span className="text-sm whitespace-nowrap tabular-nums">
+                  <span className="sr-only">Razem </span>
+                  {signedMoney(section.total)}
+                </span>
+              )}
             </div>
-            <ul className="grid grid-cols-1 gap-2">{section.groups.map(row)}</ul>
+            <ul className="grid grid-cols-1 gap-2">{section.rows.map(show)}</ul>
           </section>
         ))
       )}

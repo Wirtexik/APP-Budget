@@ -2,12 +2,12 @@ import "server-only";
 
 import { cache } from "react";
 
-import { TRANSACTION_COLUMNS, type Transaction } from "@/lib/budget";
+import type { AccountWithBalance, EntryFlow } from "@/lib/accounts";
+import { ENTRY_COLUMNS, type Entry } from "@/lib/budget";
 import {
   flowStart,
   paymentHorizon,
   upcomingPayments,
-  type FlowRow,
   type Payment,
   type PlannedRow,
 } from "@/lib/dashboard";
@@ -16,8 +16,11 @@ import { errorMessage } from "@/lib/errors";
 import { wholeDays } from "@/lib/history-query";
 import { fetchAllPages } from "@/lib/paging";
 import type { UpcomingOccurrence } from "@/lib/recurring";
-import { loadCategories } from "@/lib/server/history";
+import { loadBalances } from "@/lib/server/accounts";
+import { loadCategories } from "@/lib/server/categories";
 import type { ServerSession } from "@/lib/server/session";
+import { loadTransfers } from "@/lib/server/transfers";
+import type { Transfer } from "@/lib/transfers";
 
 // Dane Pulpitu. Każda część ma własny błąd, więc jedno nieudane zapytanie nie
 // zabiera całego widoku.
@@ -28,10 +31,10 @@ const RECENT_GROUPS = 5;
 
 /** Wpisy z ostatnich 12 miesięcy do dziś, tylko kolumny potrzebne do sum. */
 export const loadFlows = ({ supabase, user }: ServerSession, today: string) =>
-  fetchAllPages<FlowRow>((from, to) =>
+  fetchAllPages<EntryFlow>((from, to) =>
     supabase
       .from("transactions")
-      .select("amount, date, category_id")
+      .select("amount, date, category_id, account_id")
       .eq("user_id", user.id)
       .gte("date", flowStart(today))
       .lte("date", today)
@@ -39,6 +42,24 @@ export const loadFlows = ({ supabase, user }: ServerSession, today: string) =>
       .order("id")
       .range(from, to)
   );
+
+export interface TotalResult {
+  error: string | null;
+  accounts: AccountWithBalance[];
+  /** Potrzebne do linii trendu; puste, gdy żaden transfer nie mógł zmienić sumy. */
+  transfers: Transfer[];
+}
+
+/** Salda na kafel „Na kontach”. */
+export async function loadTotal(session: ServerSession, today: string): Promise<TotalResult> {
+  const { error, accounts } = await loadBalances(session);
+  // Suma obejmuje widoczne konta, więc zmienia ją tylko transfer z kontem schowanym.
+  if (error || !accounts.some((account) => account.is_hidden)) {
+    return { error, accounts, transfers: [] };
+  }
+  const moved = await loadTransfers(session, { from: flowStart(today), to: today });
+  return { error: moved.error, accounts, transfers: moved.transfers };
+}
 
 export interface PaymentsResult {
   error: string | null;
@@ -95,7 +116,7 @@ export async function loadRecent(
     loadCategories(session),
     supabase
       .from("transactions")
-      .select(TRANSACTION_COLUMNS)
+      .select(ENTRY_COLUMNS)
       .eq("user_id", user.id)
       .lte("date", today)
       .order("date", { ascending: false })
@@ -107,7 +128,7 @@ export async function loadRecent(
   if (latest.error) return { error: errorMessage(latest.error), groups: [] };
 
   // Ostatni dzień porcji bywa niepełny, a wtedy „×3” byłoby zaniżone.
-  const rows = (latest.data ?? []) as Transaction[];
+  const rows = (latest.data ?? []) as Entry[];
   const complete = wholeDays(rows, RECENT_ROWS)?.items ?? rows;
   const groups = groupEntries(complete, new Map(categories.map((c) => [c.id, c])), merge);
   return { error: null, groups: groups.slice(0, RECENT_GROUPS) };

@@ -50,6 +50,12 @@ const monthStart = (key: string) => `${key.slice(0, 7)}-01`;
 
 const monthEnd = (key: string) => shift(shift(monthStart(key), { months: 1 }), { days: -1 });
 
+/** Końce ostatnich miesięcy, od najstarszego; bieżący kończy się dziś. */
+export const monthEnds = (today: string, count: number) =>
+  Array.from({ length: count }, (_, i) =>
+    i === count - 1 ? today : monthEnd(shift(monthStart(today), { months: i + 1 - count }))
+  );
+
 /** Od kiedy potrzebne są wpisy. */
 export const flowStart = (today: string) => shift(monthStart(today), { months: 1 - MONTHS });
 

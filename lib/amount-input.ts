@@ -23,3 +23,7 @@ export function sanitizeAmountInput(raw: string): string {
     .slice(0, MAX_FRACTION_DIGITS);
   return `${integer || "0"},${fraction}`;
 }
+
+/** To samo dla salda konta, które może być ujemne. */
+export const sanitizeBalanceInput = (raw: string) =>
+  (/^\s*[-−]/.test(raw) ? "−" : "") + sanitizeAmountInput(raw);

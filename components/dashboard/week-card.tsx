@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { SPAN } from "@/components/dashboard/grid";
+import { SPAN } from "@/components/glass/grid";
 import { Glow } from "@/components/glass/glow";
 import { RetryButton } from "@/components/glass/retry-button";
 import { Tip } from "@/components/glass/tip";

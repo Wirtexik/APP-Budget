@@ -49,15 +49,26 @@ Nowy interfejs działa na tych samych danych, pod własnymi adresami. Na razie j
 dopracowany na komputer.
 
 - **Pulpit** (`/pulpit`): ile zostaje do końca miesiąca i ile to na dzień,
-  najbliższe płatności, porównanie z poprzednim miesiącem, przychody i wydatki
-  z 3, 6 albo 12 miesięcy, wydatki według kategorii i ostatnie wpisy. Elementy
-  z napisem „etap N” zaczną działać w kolejnych etapach.
-- **Transakcje** (`/transakcje`): cała historia z wyszukiwarką, filtrami
-  i łączeniem takich samych wpisów z jednego dnia („Kawa ×3”).
-- **Wpisy z każdego widoku:** dodawanie, edycja (także zmiana Wydatek/Przychód)
-  i usuwanie. Kategoria podpowiada się z opisu na podstawie wcześniejszych wpisów.
-- **Ctrl K:** wpis zwykłym tekstem („kawa 14,50 wczoraj”), przejście do widoku
-  albo szukanie w Transakcjach.
+  suma na kontach, najbliższe płatności, porównanie z poprzednim miesiącem,
+  przychody i wydatki z 3, 6 albo 12 miesięcy, wydatki według kategorii
+  i ostatnie wpisy. Elementy z napisem „etap N” zaczną działać w kolejnych
+  etapach.
+- **Konta** (`/konta`): bank, oszczędności, portfele typu Revolut i gotówka
+  z saldem każdego z nich i wspólną sumą. Każdy zaczyna z „Kontem głównym”
+  i „Gotówką”, a kolejne dodaje sam. Nieużywane konto można schować.
+- **Wyrównanie salda:** podajesz, ile naprawdę masz, i od tego dnia saldo liczy
+  się od tej kwoty. Gdy aplikacja nie może wiedzieć, czy saldo już coś uwzględnia,
+  pyta o to przed zapisem.
+- **Transfery między kontami:** nie są wydatkiem ani przychodem, więc nie zmieniają
+  raportów. Wydatkiem jest tylko opłata, jeśli ją podasz.
+- **Transakcje** (`/transakcje`): cała historia z transferami, wyszukiwarką,
+  filtrami (także jednego konta) i łączeniem takich samych wpisów z jednego dnia
+  („Kawa ×3”).
+- **Wpisy z każdego widoku:** dodawanie z wyborem konta, edycja (także zmiana
+  Wydatek/Przychód) i usuwanie. Kategoria podpowiada się z opisu na podstawie
+  wcześniejszych wpisów.
+- **Ctrl K:** wpis zwykłym tekstem („kawa 14,50 wczoraj”, „obiad 38 gotówką”),
+  przejście do widoku albo szukanie w Transakcjach.
 
 ## Stos technologiczny
 
@@ -86,7 +97,10 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 3. Utwórz tabele i reguły RLS: wklej zawartość
    [`supabase/schema.sql`](supabase/schema.sql) w *SQL Editor* i uruchom.
    Potem, w kolejności nazw, uruchom pliki z
-   [`supabase/migrations/`](supabase/migrations/) (zlecenia stałe, `pg_cron`, ograniczenia, indeksy i optymalizacja RLS).
+   [`supabase/migrations/`](supabase/migrations/) (zlecenia stałe, `pg_cron`,
+   ograniczenia, indeksy i optymalizacja RLS, konta i transfery). Przy ostatniej
+   Supabase ostrzeże o tabeli `stan_przed` bez RLS: to tabela tymczasowa, więc
+   wybierz *Run without RLS*.
 
 4. Dodaj użytkownika w *Authentication → Users → Add user*. Adres e-mail musi
    mieć postać `login@budzet.local` (użytkownik wpisze w aplikacji tylko
@@ -115,9 +129,9 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
-  (app)/              widoki wersji 2.0: Pulpit, Transakcje, zapis wpisów
+  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, zapis wpisów
 components/
-  dashboard/, transactions/, entry/, glass/, shell/, start/, login/   wersja 2.0
+  dashboard/, transactions/, entry/, accounts/, glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
   mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)
@@ -130,7 +144,7 @@ design/v2/            prototyp wersji 2.0 (poza aplikacją)
 design/ikony/         źródła ikon aplikacji i skrypt, który z nich robi PNG
 supabase/
   schema.sql          schemat bazy + RLS
-  migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS
+  migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS, konta i transfery
 ```
 
 Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):

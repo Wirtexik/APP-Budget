@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 
-import { SPAN } from "@/components/dashboard/grid";
+import { SPAN } from "@/components/glass/grid";
 import { Glow } from "@/components/glass/glow";
 import { money, wholeZloty } from "@/lib/money";
 import { cn } from "@/lib/utils";

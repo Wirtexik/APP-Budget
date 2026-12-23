@@ -3,6 +3,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
+import { BalanceQuestionProvider } from "@/components/accounts/balance-question";
+import { MissedEntries } from "@/components/accounts/missed-entries";
+import { TransferProvider } from "@/components/accounts/transfer-provider";
+import { DictionaryProvider } from "@/components/entry/dictionary-provider";
 import { EntryProvider } from "@/components/entry/entry-provider";
 import { Glass } from "@/components/glass/glass";
 import { Scene } from "@/components/glass/scene";
@@ -55,28 +59,35 @@ export function Shell({
   return (
     <div ref={root} data-ui="glass" className="fixed inset-0 overflow-hidden">
       <Scene />
-      <EntryProvider>
-        <div className="absolute inset-0 flex flex-col-reverse gap-2.5 pt-(--shell-top) pr-(--shell-right) pb-(--shell-bottom) pl-(--shell-left) md:flex-row md:gap-4">
-          <SideNav
-            ref={side}
-            logoRef={logo}
-            login={login}
-            active={active}
-            open={open}
-            onToggle={toggleMenu}
-          />
-          <Dock login={login} active={active} />
-          <main className="relative isolate min-h-0 min-w-0 flex-1 rounded-[28px] shadow-[0_40px_80px_-40px_rgb(20_18_15/0.55)] md:rounded-[34px]">
-            <Glass anchor="panel" />
-            <div
-              ref={scroller}
-              className="@container scroll-thin h-full overflow-x-hidden overflow-y-auto rounded-[inherit]"
-            >
-              <div className="p-[clamp(18px,2.6cqi,34px)]">{children}</div>
-            </div>
-          </main>
-        </div>
-      </EntryProvider>
+      <DictionaryProvider>
+        <BalanceQuestionProvider>
+          <MissedEntries />
+          <EntryProvider>
+            <TransferProvider>
+              <div className="absolute inset-0 flex flex-col-reverse gap-2.5 pt-(--shell-top) pr-(--shell-right) pb-(--shell-bottom) pl-(--shell-left) md:flex-row md:gap-4">
+                <SideNav
+                  ref={side}
+                  logoRef={logo}
+                  login={login}
+                  active={active}
+                  open={open}
+                  onToggle={toggleMenu}
+                />
+                <Dock login={login} active={active} />
+                <main className="relative isolate min-h-0 min-w-0 flex-1 rounded-[28px] shadow-[0_40px_80px_-40px_rgb(20_18_15/0.55)] md:rounded-[34px]">
+                  <Glass anchor="panel" />
+                  <div
+                    ref={scroller}
+                    className="@container scroll-thin h-full overflow-x-hidden overflow-y-auto rounded-[inherit]"
+                  >
+                    <div className="p-[clamp(18px,2.6cqi,34px)]">{children}</div>
+                  </div>
+                </main>
+              </div>
+            </TransferProvider>
+          </EntryProvider>
+        </BalanceQuestionProvider>
+      </DictionaryProvider>
     </div>
   );
 }

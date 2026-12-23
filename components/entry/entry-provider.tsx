@@ -14,23 +14,25 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import { deleteEntryAction, saveEntryAction, type ActionResult } from "@/app/(app)/wpisy/actions";
+import { deleteEntryAction, saveEntryAction } from "@/app/(app)/wpisy/actions";
+import { useAnsweredSave } from "@/components/accounts/balance-question";
 import { CommandPalette } from "@/components/entry/command-palette";
+import { DictionaryStatus, useDictionary } from "@/components/entry/dictionary-provider";
 import { EntryForm } from "@/components/entry/entry-form";
 import { PiggyBreak } from "@/components/entry/piggy-break";
-import { glassButton } from "@/components/glass/button";
 import { GlassDialog } from "@/components/glass/dialog";
-import { categoryOf, type Transaction } from "@/lib/budget";
+import { FORM_SHEET } from "@/components/glass/sheet-form";
+import type { ActionResult } from "@/lib/action-result";
+import { categoryOf, type Entry } from "@/lib/budget";
 import { isPiggyBreak, valueForCategory } from "@/lib/categories";
 import type { EntryFormValues } from "@/lib/entry-input";
 import type { EntryDictionary } from "@/lib/entry-memory";
-import { thrownMessage } from "@/lib/errors";
 import { warsawToday } from "@/lib/today";
 
 interface EntryEditor {
   /** Nowy wpis, opcjonalnie z wypełnionymi polami; podany typ jest już wybrany. */
   openNew: (prefill?: Partial<EntryFormValues>) => void;
-  openEdit: (entry: Transaction) => void;
+  openEdit: (entry: Entry) => void;
   openPalette: () => void;
 }
 
@@ -44,12 +46,15 @@ export function useEntryEditor(): EntryEditor {
 
 type Target =
   | { kind: "new"; prefill: Partial<EntryFormValues>; typeChosen?: boolean }
-  | { kind: "edit"; entry: Transaction };
+  | { kind: "edit"; entry: Entry };
+
+const NO_DICTIONARY: EntryDictionary = { categories: [], memory: [], accounts: [] };
 
 const blank = (today: string): EntryFormValues => ({
   amount: "",
   type: "wydatek",
   categoryValue: null,
+  accountId: null,
   date: today,
   description: "",
 });
@@ -62,32 +67,15 @@ function initialValues(target: Target, dictionary: EntryDictionary, today: strin
     amount: String(entry.amount).replace(".", ","),
     type: category?.type ?? "wydatek",
     categoryValue: category ? valueForCategory(category) : null,
+    accountId: entry.account_id,
     date: entry.date.slice(0, 10),
     description: entry.description ?? "",
   };
 }
 
-// Zerwane połączenie rzuca wyjątek zamiast zwrócić błąd.
-async function attempt(action: () => Promise<ActionResult>): Promise<ActionResult> {
-  try {
-    return await action();
-  } catch (thrown) {
-    return { error: thrownMessage(thrown), message: "" };
-  }
-}
-
-async function fetchDictionary(): Promise<EntryDictionary | null> {
-  try {
-    const response = await fetch("/wpisy/slownik");
-    return response.ok ? ((await response.json()) as EntryDictionary) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function EntryProvider({ children }: { children: ReactNode }) {
-  const [dictionary, setDictionary] = useState<EntryDictionary | null>(null);
-  const [dictionaryFailed, setDictionaryFailed] = useState(false);
+  const { dictionary, reload } = useDictionary();
+  const save = useAnsweredSave();
   // `key` wymusza świeży formularz i pustą paletę przy każdym otwarciu.
   const [form, setForm] = useState<{ key: number; open: boolean; target: Target }>({
     key: 0,
@@ -97,18 +85,6 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   const [palette, setPalette] = useState({ key: 0, open: false });
   const [today, setToday] = useState("");
   const [busy, setBusy] = useState(false);
-
-  const loadDictionary = useCallback(
-    () =>
-      fetchDictionary().then((loaded) => {
-        setDictionaryFailed(loaded === null);
-        if (loaded) setDictionary(loaded);
-      }),
-    []
-  );
-  useEffect(() => {
-    void loadDictionary();
-  }, [loadDictionary]);
 
   const openForm = useCallback((target: Target) => {
     setToday(warsawToday());
@@ -146,14 +122,14 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   // Po zapisie: komunikat, zamknięcie okna i świeża pamięć opisów. Widok
   // odświeża sama akcja serwera.
   const finish = useCallback(
-    ({ error, message }: ActionResult) => {
+    ({ error, message, note }: ActionResult) => {
       if (error) return error;
       closeForm();
-      toast.success(message);
-      void loadDictionary();
+      toast.success(message, { description: note });
+      void reload();
       return null;
     },
-    [closeForm, loadDictionary]
+    [closeForm, reload]
   );
 
   const { target } = form;
@@ -162,13 +138,14 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   const saveFromPalette = useCallback(
     async (values: EntryFormValues) => {
       closePalette();
-      const error = finish(await attempt(() => saveEntryAction(null, values)));
-      if (!error) return;
-      // Nieudany zapis nie może zgubić wpisanego tekstu.
-      toast.error("Nie zapisano wpisu", { description: error });
+      const saved = await save((answer) => saveEntryAction(null, values, answer));
+      const error = saved && finish(saved.result);
+      if (saved && !error) return;
+      // Nieudany zapis albo „Wróć” nie mogą zgubić wpisanego tekstu.
+      if (error) toast.error("Nie zapisano wpisu", { description: error });
       openForm({ kind: "new", prefill: values });
     },
-    [closePalette, finish, openForm]
+    [closePalette, finish, openForm, save]
   );
   const editFromPalette = useCallback(
     (values: EntryFormValues) => openForm({ kind: "new", prefill: values }),
@@ -180,7 +157,15 @@ export function EntryProvider({ children }: { children: ReactNode }) {
       ? dictionary.categories.find((c) => c.id === target.entry.category_id)
       : undefined;
 
-  const remove = async () => finish(await attempt(() => deleteEntryAction(entryId)));
+  // „Wróć” z pytania o saldo zostawia formularz taki, jaki był.
+  const submit = async (values: EntryFormValues) => {
+    const saved = await save((answer) => saveEntryAction(entryId, values, answer));
+    return saved && finish(saved.result);
+  };
+  const remove = async () => {
+    const saved = await save((answer) => deleteEntryAction(entryId, answer));
+    return saved && finish(saved.result);
+  };
 
   return (
     <EntryContext.Provider value={editor}>
@@ -191,7 +176,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
         onClose={closeForm}
         locked={busy}
         label={target.kind === "edit" ? "Edytuj wpis" : "Nowy wpis"}
-        className="m-0 h-dvh w-screen sm:m-auto sm:h-fit sm:w-[min(540px,calc(100vw-32px))] sm:rounded-[30px]"
+        className={FORM_SHEET}
       >
         {form.key > 0 &&
           (dictionary && isPiggyBreak(editedCategory) ? (
@@ -211,27 +196,11 @@ export function EntryProvider({ children }: { children: ReactNode }) {
               today={today}
               onClose={closeForm}
               onBusyChange={setBusy}
-              onSubmit={async (values) =>
-                finish(await attempt(() => saveEntryAction(entryId, values)))
-              }
+              onSubmit={submit}
               onDelete={remove}
             />
           ) : (
-            <div role="status" className="grid justify-items-center gap-4 px-6 py-16 text-center">
-              <p className="text-[15px]">
-                {dictionaryFailed ? "Nie udało się wczytać kategorii." : "Wczytywanie…"}
-              </p>
-              <div className="flex gap-2">
-                {dictionaryFailed && (
-                  <button type="button" onClick={() => void loadDictionary()} className={glassButton()}>
-                    Spróbuj ponownie
-                  </button>
-                )}
-                <button type="button" onClick={closeForm} className={glassButton({ tone: "quiet" })}>
-                  Zamknij
-                </button>
-              </div>
-            </div>
+            <DictionaryStatus onClose={closeForm} />
           ))}
       </GlassDialog>
 
@@ -244,7 +213,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
         {palette.key > 0 && (
           <CommandPalette
             key={palette.key}
-            dictionary={dictionary ?? { categories: [], memory: [] }}
+            dictionary={dictionary ?? NO_DICTIONARY}
             today={today}
             onSave={(values) => void saveFromPalette(values)}
             onEdit={editFromPalette}

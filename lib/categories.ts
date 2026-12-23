@@ -60,6 +60,12 @@ export function buildCategoryOptions(
   };
 }
 
+/** Nazwa kategorii z wartości selecta; pusty tekst, gdy takiej nie ma. */
+export const labelForValue = (value: string, categories: Category[]) =>
+  DEFAULT_CATEGORIES.find((c) => defaultValue(c) === value)?.name ??
+  categories.find((c) => userValue(c) === value)?.name ??
+  "";
+
 // Wartość selecta odpowiadająca kategorii z bazy.
 export function valueForCategory(category: Category) {
   const preset = DEFAULT_CATEGORIES.find((d) => sameCategory(category, d));

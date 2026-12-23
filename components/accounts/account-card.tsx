@@ -1,0 +1,46 @@
+"use client";
+
+import type { CSSProperties } from "react";
+
+import { useAccountEditor } from "@/components/accounts/account-editor";
+import { AccountIcon } from "@/components/accounts/account-icon";
+import { Glow } from "@/components/glass/glow";
+import { SPAN } from "@/components/glass/grid";
+import { RollingNumber } from "@/components/glass/rolling-number";
+import { kindLabel } from "@/lib/accounts";
+import type { AccountToAlign } from "@/lib/alignment";
+import { money } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+/** Konto z saldem; kliknięcie otwiera wyrównanie salda i edycję. */
+export function AccountCard({ index, account }: { index: number; account: AccountToAlign }) {
+  const { openAccount } = useAccountEditor();
+  return (
+    <button
+      type="button"
+      onClick={() => openAccount(account)}
+      className={cn(
+        SPAN.third,
+        "rise glow-card glass-card flex min-h-24 cursor-pointer items-center gap-[13px] rounded-[26px] p-5 text-left transition-transform duration-[450ms] ease-spring hover:-translate-y-1"
+      )}
+      style={{ "--i": index } as CSSProperties}
+    >
+      <Glow />
+      <AccountIcon account={account} />
+      <span className="min-w-0 flex-1">
+        <span title={account.name} className="block truncate font-medium">
+          {account.name}
+        </span>
+        <span className="block truncate text-sm text-ink-soft">{kindLabel(account.kind)}</span>
+      </span>
+      <span
+        className={cn(
+          "text-[19px] font-semibold tracking-[-0.02em] whitespace-nowrap",
+          account.balance < 0 && "text-danger"
+        )}
+      >
+        <RollingNumber value={money(account.balance)} />
+      </span>
+    </button>
+  );
+}

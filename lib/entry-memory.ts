@@ -1,6 +1,7 @@
 // Pamięć opisów: „kawa” była ostatnio w Jedzeniu, więc następna też tam trafi
 // (czysta logika). Dane: ostatnie wpisy użytkownika, app/(app)/wpisy/slownik.
 
+import type { Account } from "@/lib/accounts";
 import type { Category, CategoryType, Id, Transaction } from "@/lib/budget";
 import {
   DEFAULT_CATEGORIES,
@@ -21,6 +22,8 @@ export interface RememberedEntry {
 export interface EntryDictionary {
   categories: Category[];
   memory: RememberedEntry[];
+  /** Pusta lista, gdy kont nie udało się wczytać; wpis trafia wtedy na główne. */
+  accounts: Account[];
 }
 
 const words = (text: string) =>
@@ -93,7 +96,7 @@ export interface CategoryGuess {
 
 export function guessCategory(
   text: string,
-  { categories, memory }: EntryDictionary
+  { categories, memory }: Pick<EntryDictionary, "categories" | "memory">
 ): CategoryGuess | null {
   const remembered = recallEntry(text, memory);
   const known = remembered && categories.find((c) => c.id === remembered.categoryId);

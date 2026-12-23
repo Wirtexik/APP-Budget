@@ -1,12 +1,15 @@
 // „kawa 14,50 wczoraj” → gotowy wpis (czysta logika, Ctrl K). Tekst rozkładamy
-// na wyrazy: z nich wyjmujemy datę i kwotę, a reszta to opis.
+// na wyrazy: z nich wyjmujemy datę, kwotę i konto, a reszta to opis.
 
+import { visibleAccounts, type Account } from "@/lib/accounts";
 import {
   dateKey,
   parseAmount,
   parseDateKey,
+  shiftDay,
   toGrosze,
   type CategoryType,
+  type Id,
 } from "@/lib/budget";
 import { guessCategory, type EntryDictionary } from "@/lib/entry-memory";
 import { normalizeText } from "@/lib/filters";
@@ -19,6 +22,8 @@ export interface QuickEntry {
   type: CategoryType;
   /** null, gdy nie da się zgadnąć – kategorię wybiera użytkownik. */
   categoryValue: string | null;
+  /** Konto nazwane w tekście; null = główne. */
+  accountId: Id | null;
 }
 
 const DAY_WORDS: Record<string, number> = {
@@ -58,10 +63,6 @@ const MONTHS = [
 const CURRENCY = /^(zl|zlotych|zlote|pln)$/;
 const AMOUNT = /^([+\-−]?)(\d+(?:[.,]\d{1,2})?)(zl|pln)?$/;
 
-const shiftDay = (today: string, days: number) => {
-  const day = parseDateKey(today);
-  return dateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() + days));
-};
 
 function calendarDay(year: number, month: number, day: number) {
   const date = new Date(year, month - 1, day);
@@ -166,6 +167,45 @@ function findAmount(tokens: string[]): FoundAmount | null {
   return best;
 }
 
+// Nazwy kont odmieniamy: „gotówką”, „z revoluta”, „w gotówce”. Krótkie nazwy
+// i inne końcówki muszą się zgadzać co do litery, inaczej „kartka” byłaby „Kartą”.
+const ENDING = /^(a|e|i|o|u|y|em|iem|ie|ej|ego|emu|ym|im|owi)?$/;
+
+function sameWord(token: string, word: string) {
+  if (token === word) return true;
+  if (word.length < 5) return false;
+  const stem = word.replace(/[aeiouy]$/, "");
+  return [stem, stem.replace(/[kt]$/, "c")].some(
+    (form) => token.startsWith(form) && ENDING.test(token.slice(form.length))
+  );
+}
+
+interface FoundAccount {
+  id: Id;
+  from: number;
+  count: number;
+}
+
+/** Konto nazwane w tekście, razem z przyimkiem przed nim; najdłuższa nazwa wygrywa. */
+function findNamedAccount(tokens: string[], accounts: Account[]): FoundAccount | null {
+  const plain = tokens.map((token) => token.replace(/[^\p{L}\p{N}]/gu, ""));
+  let best: (FoundAccount & { words: number }) | null = null;
+  for (const { id, name } of accounts) {
+    const words = normalizeText(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (words.length <= (best?.words ?? 0)) continue;
+    const at = plain.findIndex((_, i) => words.every((word, j) => sameWord(plain[i + j] ?? "", word)));
+    if (at === -1) continue;
+    const preposition = at > 0 && /^(z|ze|w|na|do|przez)$/.test(plain[at - 1]);
+    best = {
+      id,
+      from: preposition ? at - 1 : at,
+      count: words.length + (preposition ? 1 : 0),
+      words: words.length,
+    };
+  }
+  return best;
+}
+
 /** null, gdy w tekście nie ma kwoty. */
 export function parseQuickEntry(
   text: string,
@@ -183,6 +223,13 @@ export function parseQuickEntry(
   if (!found) return null;
   take(found.from, found.count);
 
+  // Znany opis z nazwą konta w środku („Doładowanie Revolut”) zostaje w całości.
+  const whole = normalizeText(original.join(" "));
+  const account = dictionary.memory.some((entry) => normalizeText(entry.text) === whole)
+    ? null
+    : findNamedAccount(original.map(normalizeText), visibleAccounts(dictionary.accounts));
+  if (account) take(account.from, account.count);
+
   const rest = original.join(" ");
   const description = rest.charAt(0).toUpperCase() + rest.slice(1);
   const guess = guessCategory(rest, dictionary);
@@ -194,5 +241,6 @@ export function parseQuickEntry(
     type,
     // „+50 kawa”: znak plus wygrywa z kategorią wydatku.
     categoryValue: guess?.type === type ? guess.value : null,
+    accountId: account?.id ?? null,
   };
 }

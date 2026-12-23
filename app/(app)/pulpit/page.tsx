@@ -2,16 +2,23 @@ import { cookies } from "next/headers";
 import { PiggyBank, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 
 import { CategoryDonut } from "@/components/dashboard/category-donut";
-import { GRID, SPAN } from "@/components/dashboard/grid";
+import { GRID, SPAN } from "@/components/glass/grid";
 import { HeroCard } from "@/components/dashboard/hero-card";
 import { MonthsChart } from "@/components/dashboard/months-chart";
 import { QuickTiles } from "@/components/dashboard/quick-tiles";
 import { RecentEntries } from "@/components/dashboard/recent-entries";
-import { SoonTile, StatTile } from "@/components/dashboard/stat-tile";
+import { FailedTile, SoonTile, StatTile } from "@/components/dashboard/stat-tile";
 import { WeekCard } from "@/components/dashboard/week-card";
 import { GlowArea } from "@/components/glass/glow";
 import { Notice } from "@/components/glass/notice";
 import { RetryButton } from "@/components/glass/retry-button";
+import {
+  pluralAccounts,
+  totalBalance,
+  totalChanges,
+  totalsOn,
+  visibleAccounts,
+} from "@/lib/accounts";
 import { MONTH_NAMES, formatDate, type Id } from "@/lib/budget";
 import { categoryStyle } from "@/lib/category-style";
 import { OTHER_COLOR, chartColors } from "@/lib/chart-colors";
@@ -21,14 +28,15 @@ import {
   expenseSlices,
   expensesByCategory,
   flowUntil,
+  monthEnds,
   monthFlows,
   monthGenitive,
   monthOutlook,
 } from "@/lib/dashboard";
 import { EMPTY_QUERY, historyParams, periodPresets } from "@/lib/history-query";
 import { wholeZloty } from "@/lib/money";
-import { loadFlows, loadPayments, loadRecent } from "@/lib/server/dashboard";
-import { loadCategories } from "@/lib/server/history";
+import { loadFlows, loadPayments, loadRecent, loadTotal } from "@/lib/server/dashboard";
+import { loadCategories } from "@/lib/server/categories";
 import { requireSession } from "@/lib/server/session";
 import { warsawToday } from "@/lib/today";
 import { MERGE_COOKIE, isMerging } from "@/lib/ui-cookies";
@@ -48,11 +56,12 @@ export default async function DashboardPage() {
   const today = warsawToday();
   const merge = isMerging(store.get(MERGE_COOKIE)?.value);
 
-  const [known, flows, upcoming, recent] = await Promise.all([
+  const [known, flows, upcoming, recent, money] = await Promise.all([
     loadCategories(session),
     loadFlows(session, today),
     loadPayments(session, today),
     loadRecent(session, today, merge),
+    loadTotal(session, today),
   ]);
   const { rows } = flows;
   const error = known.error ?? flows.error;
@@ -63,6 +72,14 @@ export default async function DashboardPage() {
   const now = flowUntil(rows, byId, today);
   const months = monthFlows(rows, byId, today);
   const trend = months.slice(-TREND_MONTHS);
+
+  const total = totalBalance(money.accounts);
+  const accountCount = visibleAccounts(money.accounts).length;
+  const [totalBefore, ...totalTrend] = totalsOn(
+    [until, ...monthEnds(today, TREND_MONTHS)],
+    total,
+    totalChanges(rows, money.transfers, byId, money.accounts)
+  );
 
   const [thisMonth] = periodPresets(today);
   const expensesHref = (categoryIds: Id[]) =>
@@ -106,13 +123,20 @@ export default async function DashboardPage() {
 
       {!error && (
         <>
-          <SoonTile
-            index={3}
-            icon={Wallet}
-            label="Na kontach"
-            note="suma wszystkich kont"
-            view="konta"
-          />
+          {money.error ? (
+            <FailedTile index={3} icon={Wallet} label="Na kontach" />
+          ) : (
+            <StatTile
+              index={3}
+              icon={Wallet}
+              label="Na kontach"
+              note={`${accountCount} ${pluralAccounts(accountCount)}`}
+              total={total}
+              change={changePercent(total, totalBefore)}
+              goodWhenUp
+              trend={totalTrend}
+            />
+          )}
           <StatTile
             index={4}
             icon={TrendingUp}
@@ -169,7 +193,13 @@ export default async function DashboardPage() {
           />
         </>
       )}
-      <RecentEntries index={15} result={recent} categoryById={byId} today={today} />
+      <RecentEntries
+        index={15}
+        result={recent}
+        categoryById={byId}
+        accounts={money.accounts}
+        today={today}
+      />
     </GlowArea>
   );
 }

@@ -12,7 +12,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { SPAN } from "@/components/dashboard/grid";
+import { SPAN } from "@/components/glass/grid";
+import { useTransferEditor } from "@/components/accounts/transfer-provider";
 import { StageChip } from "@/components/dashboard/stage-chip";
 import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glow } from "@/components/glass/glow";
@@ -22,6 +23,7 @@ import { cn } from "@/lib/utils";
 
 type QuickTile = { icon: LucideIcon; label: string; hint: string } & (
   | { entry: CategoryType }
+  | { transfer: true }
   /** Zadziała razem z tym widokiem; do tego czasu prowadzi do jego zapowiedzi. */
   | { view: ViewId }
 );
@@ -29,7 +31,7 @@ type QuickTile = { icon: LucideIcon; label: string; hint: string } & (
 const tiles = (month: string): QuickTile[] => [
   { icon: TrendingDown, label: "Dodaj wydatek", hint: "np. kawa 14,50", entry: "wydatek" },
   { icon: TrendingUp, label: "Dodaj przychód", hint: "wypłata, premia, zwrot", entry: "przychod" },
-  { icon: ArrowLeftRight, label: "Transfer między kontami", hint: "bez udawania wydatku", view: "konta" },
+  { icon: ArrowLeftRight, label: "Transfer między kontami", hint: "bez udawania wydatku", transfer: true },
   { icon: PiggyBank, label: "Wpłać na cel", hint: "wakacje, laptop, poduszka", view: "budzety" },
   { icon: FileUp, label: "Wczytaj wyciąg", hint: "plik CSV z banku", view: "import" },
   { icon: FileChartColumn, label: `Raport ${month}`, hint: "podsumowanie miesiąca", view: "analityka" },
@@ -67,29 +69,33 @@ export function QuickTiles({
   month: string;
 }) {
   const { openNew } = useEntryEditor();
+  const { openTransfer } = useTransferEditor();
 
   return tiles(month).map((tile, i) => {
     const className = cn(
-      SPAN.quick,
+      SPAN.third,
       "rise glow-card glass-card flex cursor-pointer items-center gap-3 rounded-[20px] px-3.5 py-[11px] text-left transition-transform duration-[450ms] ease-spring hover:-translate-y-1"
     );
     const style = { "--i": index + i } as CSSProperties;
-    return "entry" in tile ? (
+    if ("view" in tile) {
+      return (
+        <Link key={tile.label} href={`/${tile.view}`} className={className} style={style}>
+          <Content {...tile}>
+            <StageChip view={tile.view} />
+          </Content>
+        </Link>
+      );
+    }
+    return (
       <button
         key={tile.label}
         type="button"
-        onClick={() => openNew({ type: tile.entry })}
+        onClick={() => ("entry" in tile ? openNew({ type: tile.entry }) : openTransfer())}
         className={className}
         style={style}
       >
         <Content {...tile} />
       </button>
-    ) : (
-      <Link key={tile.label} href={`/${tile.view}`} className={className} style={style}>
-        <Content {...tile}>
-          <StageChip view={tile.view} />
-        </Content>
-      </Link>
     );
   });
 }

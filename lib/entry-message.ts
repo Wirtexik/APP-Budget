@@ -1,5 +1,6 @@
-import type { CategoryType } from "@/lib/budget";
-import { dateKey, parseDateKey } from "@/lib/budget";
+import type { AccountOutcome, Movement } from "@/lib/balance-question";
+import { shiftDay, type CategoryType } from "@/lib/budget";
+import { pastDayLabel } from "@/lib/dashboard";
 import { money, signedMoney } from "@/lib/money";
 
 /** Zapisany wpis razem z takimi samymi z tego dnia (patrz lib/entry-groups.ts). */
@@ -17,9 +18,26 @@ export interface SavedEntry {
 
 function dayWord(date: string, today: string) {
   if (date === today) return "dziś";
-  const day = parseDateKey(today);
-  const yesterday = dateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1));
-  return date === yesterday ? "wczoraj" : "tego dnia";
+  return date === shiftDay(today, -1) ? "wczoraj" : "tego dnia";
+}
+
+/**
+ * Dlaczego saldo stoi w miejscu, choć zmieniły się kwoty: wpis jest sprzed dnia,
+ * w którym je ustawiono, więc saldo już go uwzględnia. null, gdy nie ma czego
+ * tłumaczyć, np. po poprawce samego opisu.
+ */
+export function unchangedNote(
+  outcomes: AccountOutcome[],
+  { before, after }: { before: Movement | null; after: Movement | null },
+  today: string
+) {
+  if (JSON.stringify(before?.changes) === JSON.stringify(after?.changes)) return null;
+  const latest = [before?.date ?? "", after?.date ?? ""].sort()[1];
+  const older = outcomes.filter(({ account }) => latest < account.opening_date);
+  if (older.length === 0) return null;
+  if (older.length > 1) return "Salda obu kont bez zmian: ustawiono je później.";
+  const [{ account }] = older;
+  return `Saldo konta ${account.name} bez zmian: ustawiono je ${pastDayLabel(account.opening_date, today)}, a to było wcześniej.`;
 }
 
 /** Komunikat po dodaniu, np. „Kawa: to już 4. raz dziś, razem 59,50 zł”. */

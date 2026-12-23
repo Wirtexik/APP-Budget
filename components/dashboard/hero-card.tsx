@@ -3,7 +3,7 @@ import { Instrument_Serif } from "next/font/google";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays, Plus } from "lucide-react";
 
-import { SPAN } from "@/components/dashboard/grid";
+import { SPAN } from "@/components/glass/grid";
 import { Orbit, type Satellite } from "@/components/dashboard/orbit";
 import { glassButton } from "@/components/glass/button";
 import { Glow } from "@/components/glass/glow";

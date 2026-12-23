@@ -1,4 +1,7 @@
 import type { ComponentProps } from "react";
+import { ChevronDown } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 
 /** Pole na szkle. */
 export const FIELD_INPUT =
@@ -18,6 +21,32 @@ export function Field({
     <label className="grid min-w-0 gap-1.5 text-sm text-ink-soft">
       {label}
       <input className={className} {...props} />
+    </label>
+  );
+}
+
+/** Lista rozwijana z podpisem, w tym samym kształcie co pole. */
+export function SelectField({
+  label,
+  className = FIELD_INPUT,
+  children,
+  ...props
+}: ComponentProps<"select"> & { label: string }) {
+  return (
+    <label className="grid min-w-0 gap-1.5 text-sm text-ink-soft">
+      {label}
+      <span className="relative min-w-0">
+        <select
+          className={cn(className, "cursor-pointer appearance-none truncate pr-10")}
+          {...props}
+        >
+          {children}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-ink"
+        />
+      </span>
     </label>
   );
 }

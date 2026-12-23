@@ -13,7 +13,7 @@ describe("parseEntryInput", () => {
   it("przyjmuje poprawny wpis i czyści opis", () => {
     expect(parseEntryInput(good)).toEqual({
       ok: true,
-      value: { amount: 14.5, type: "wydatek", categoryValue: good.categoryValue, date: "2026-12-23", description: "Kawa" },
+      value: { amount: 14.5, type: "wydatek", categoryValue: good.categoryValue, accountId: null, date: "2026-12-23", description: "Kawa" },
     });
     expect(parseEntryInput({ ...good, description: " " })).toMatchObject({ value: { description: null } });
   });
@@ -26,6 +26,13 @@ describe("parseEntryInput", () => {
     expect(error({ type: "inny" })).toMatch(/wydatek albo przychód/);
     expect(error({ description: "x".repeat(201) })).toMatch(/200/);
     expect([null, "tekst", 5, []].map((raw) => parseEntryInput(raw).ok)).toEqual([false, false, false, false]);
+  });
+
+  it("konto jest opcjonalne, ale musi być identyfikatorem", () => {
+    const accountId = "11111111-1111-4111-8111-111111111111";
+    expect(parseEntryInput({ ...good, accountId })).toMatchObject({ value: { accountId } });
+    expect(error({ accountId: null })).toBeNull();
+    expect(error({ accountId: "Revolut" })).toBe("Wybierz konto.");
   });
 
   it("nowa kategoria musi mieć rozsądną nazwę", () => {

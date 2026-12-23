@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { Check, PencilLine, Search, type LucideIcon } from "lucide-react";
 
 import { ViewIcon } from "@/components/shell/view-icon";
+import { findAccount } from "@/lib/accounts";
 import { formatDate, type CategoryType } from "@/lib/budget";
-import { DEFAULT_CATEGORIES, defaultValue, userValue } from "@/lib/categories";
+import { labelForValue } from "@/lib/categories";
 import type { EntryFormValues } from "@/lib/entry-input";
 import type { EntryDictionary } from "@/lib/entry-memory";
 import { normalizeText } from "@/lib/filters";
@@ -25,18 +26,12 @@ interface Item {
   run: () => void;
 }
 
-function categoryLabel(value: string, { categories }: EntryDictionary) {
-  return (
-    DEFAULT_CATEGORIES.find((c) => defaultValue(c) === value)?.name ??
-    categories.find((c) => userValue(c) === value)?.name ??
-    ""
-  );
-}
 
 const toValues = (entry: QuickEntry): EntryFormValues => ({
   amount: formatGrosze(entry.amount),
   type: entry.type,
   categoryValue: entry.categoryValue,
+  accountId: entry.accountId,
   date: entry.date,
   description: entry.description,
 });
@@ -72,16 +67,21 @@ export function CommandPalette({
     const entry = parseQuickEntry(text, today, dictionary);
     if (entry) {
       const values = toValues(entry);
-      const category = entry.categoryValue ? categoryLabel(entry.categoryValue, dictionary) : null;
+      const category = entry.categoryValue
+        ? labelForValue(entry.categoryValue, dictionary.categories)
+        : null;
       const title = entry.description || category || "Wpis bez opisu";
       const amount = signedMoney(sign(entry.type) * entry.amount);
+      // Konto pokazujemy tylko wtedy, gdy padło w tekście; bez niego jest główne.
+      const account = entry.accountId && findAccount(dictionary.accounts, entry.accountId)?.name;
       const day = entry.date === today ? "dziś" : formatDate(entry.date);
+      const hint = [category ?? "Wybierz kategorię", account, day].filter(Boolean).join(" · ");
       if (category) {
         list.push({
           key: "zapisz",
           icon: Check,
           title: `Dodaj: ${title}`,
-          hint: `${category} · ${day}`,
+          hint,
           amount,
           run: () => onSave(values),
         });
@@ -90,7 +90,7 @@ export function CommandPalette({
         key: "popraw",
         icon: PencilLine,
         title: category ? "Popraw przed zapisem" : `Dodaj: ${title}`,
-        hint: category ? "Otwórz formularz z tymi danymi" : `Wybierz kategorię · ${day}`,
+        hint: category ? "Otwórz formularz z tymi danymi" : hint,
         amount: category ? undefined : amount,
         run: () => onEdit(values),
       });
@@ -149,7 +149,7 @@ export function CommandPalette({
           aria-activedescendant={items[active] ? `${listId}-${items[active].key}` : undefined}
           aria-label="Wpis albo nazwa widoku"
           autoComplete="off"
-          placeholder="np. kawa 14,50 wczoraj"
+          placeholder="np. kawa 14,50 wczoraj albo obiad 38 gotówką"
           value={text}
           onChange={(e) => {
             setText(e.target.value);

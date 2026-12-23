@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
-import { SPAN } from "@/components/dashboard/grid";
+import { SPAN } from "@/components/glass/grid";
 import { StageChip } from "@/components/dashboard/stage-chip";
 import { Glow } from "@/components/glass/glow";
 import { RollingNumber } from "@/components/glass/rolling-number";
@@ -112,6 +112,36 @@ export function StatTile({
         </div>
         <Sparkline values={trend} />
       </footer>
+    </article>
+  );
+}
+
+/** Kafel, którego danych nie udało się wczytać; reszta Pulpitu działa. */
+export function FailedTile({
+  index,
+  icon,
+  label,
+}: {
+  index: number;
+  icon: LucideIcon;
+  label: string;
+}) {
+  return (
+    <article
+      className={cn(TILE, SPAN.tile, "glass-card")}
+      style={{ "--i": index } as CSSProperties}
+    >
+      <Glow />
+      <header className="mb-auto">
+        <TileIcon icon={icon} />
+      </header>
+      <p aria-hidden className={cn(FIGURE, "text-ink-soft")}>
+        —
+      </p>
+      <h2 className="font-medium">{label}</h2>
+      <p role="alert" className="text-[13px] text-danger">
+        nie udało się wczytać
+      </p>
     </article>
   );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Category, Transaction } from "@/lib/budget";
+import type { Account } from "@/lib/accounts";
+import type { Category, Entry } from "@/lib/budget";
 import {
   EMPTY_QUERY,
   filterCount,
@@ -9,13 +10,18 @@ import {
   isDateKey,
   isNarrowed,
   isPlain,
+  knownAccount,
+  onlyTransfers,
   periodPresets,
   selectGroups,
-  sliceGroups,
-  summarize,
+  selectTransfers,
+  sliceRows,
   wholeDays,
   type HistoryQuery,
+  type Slice,
 } from "@/lib/history-query";
+import { mergeRows, type HistoryRow } from "@/lib/history-rows";
+import type { Transfer } from "@/lib/transfers";
 
 const FOOD = "11111111-1111-4111-8111-111111111111";
 const PAY = "22222222-2222-4222-8222-222222222222";
@@ -25,7 +31,7 @@ const byId = new Map<string, Category>([
 ]);
 
 let n = 0;
-const entry = (date: string, amount: number, description = "Obiad", category_id = FOOD): Transaction => ({
+const entry = (date: string, amount: number, description = "Obiad", category_id = FOOD): Entry => ({
   id: `t${++n}`,
   date,
   amount,
@@ -33,6 +39,32 @@ const entry = (date: string, amount: number, description = "Obiad", category_id 
   category_id,
   created_at: `${date}T10:00:00Z`,
   recurring_rule_id: null,
+  account_id: null,
+  transfer_id: null,
+});
+const MAIN = "33333333-3333-4333-8333-333333333333";
+const CARD = "44444444-4444-4444-8444-444444444444";
+const CASH = "55555555-5555-4555-8555-555555555555";
+const account = (id: string, name: string, is_main = false): Account => ({
+  id,
+  name,
+  kind: "bank",
+  icon: null,
+  color: null,
+  is_main,
+  is_hidden: false,
+  opening_date: "2026-12-01",
+});
+const accounts = [account(MAIN, "Konto główne", true), account(CARD, "Revolut"), account(CASH, "Gotówka")];
+const transfer = (date: string, amount: number, from_account_id: string, to_account_id: string, description: string | null = null): Transfer => ({
+  id: `p${++n}`,
+  from_account_id,
+  to_account_id,
+  amount,
+  date,
+  description,
+  created_at: `${date}T10:00:00Z`,
+  fee: null,
 });
 const query = (patch: Partial<HistoryQuery>): HistoryQuery => ({ ...EMPTY_QUERY, ...patch });
 
@@ -45,7 +77,8 @@ const LIST = [
   entry("2026-12-21", 800, "Święta", PAY),
   entry("2026-11-30", 42.5),
 ];
-const totals = (q: HistoryQuery, merge = true) => selectGroups(LIST, byId, q, merge).map((g) => g.total);
+const totals = (q: HistoryQuery, merge = true) =>
+  mergeRows(selectGroups(LIST, byId, q, merge), [], q.sort).map((row) => row.total);
 
 describe("adres", () => {
   it("odczytuje i zapisuje pełne zapytanie bez strat", () => {
@@ -55,6 +88,20 @@ describe("adres", () => {
     const parsed = historyQueryFromParams(params);
     expect(parsed).toMatchObject({ from: "2026-12-01", to: "2026-12-31", min: 1000, max: 5050 });
     expect(historyQueryFromParams(historyParams(parsed))).toEqual(parsed);
+  });
+
+  it("zapisuje konto i same transfery", () => {
+    const params = new URLSearchParams(`typ=transfer&konto=${CARD}`);
+    const parsed = historyQueryFromParams(params);
+    expect(parsed).toEqual(query({ transfersOnly: true, accountId: CARD }));
+    expect(historyParams(parsed).toString()).toBe(params.toString());
+    expect(historyQueryFromParams(new URLSearchParams("konto=1);drop"))).toEqual(EMPTY_QUERY);
+    expect([filterCount(parsed), isPlain(parsed)]).toEqual([2, false]);
+  });
+
+  it("konto, którego już nie ma, nie zostawia pustej listy bez wyjaśnienia", () => {
+    expect(knownAccount(query({ accountId: CARD }), accounts).accountId).toBe(CARD);
+    expect(knownAccount(query({ accountId: FOOD }), accounts)).toEqual(EMPTY_QUERY);
   });
 
   it("pomija błędne wartości i odwraca zamieniony zakres", () => {
@@ -117,18 +164,48 @@ describe("selectGroups", () => {
     expect(LIST.map((t) => t.id)).toEqual(before);
   });
 
-  it("podsumowuje wpisy, przychody i wydatki", () => {
-    expect(summarize(selectGroups(LIST, byId, EMPTY_QUERY, true))).toEqual({ entries: 6, income: 80000, expenses: 11750 });
+  it("przy samych transferach nie ma żadnych wpisów", () => {
+    expect(totals(onlyTransfers(query({ type: "wydatek", categoryIds: [FOOD] })))).toEqual([]);
+  });
+});
+
+describe("selectTransfers", () => {
+  const moves = [
+    transfer("2026-12-22", 500, MAIN, CARD, "Na święta"),
+    transfer("2026-12-18", 200, MAIN, CASH),
+    transfer("2026-11-15", 300, CARD, MAIN),
+  ];
+  const found = (q: HistoryQuery) => selectTransfers(moves, accounts, q).map((row) => row.total);
+
+  it("filtruje po koncie z obu stron, datach i kwocie", () => {
+    expect(found(EMPTY_QUERY)).toEqual([50000, 20000, 30000]);
+    expect(found(query({ accountId: CARD }))).toEqual([50000, 30000]);
+    expect(found(query({ from: "2026-12-18", to: "2026-12-22", max: 20000 }))).toEqual([20000]);
+  });
+
+  it("szuka w opisie, nazwach kont i słowie „transfer”", () => {
+    expect(found(query({ query: "swieta" }))).toEqual([50000]);
+    expect(found(query({ query: "gotow" }))).toEqual([20000]);
+    expect(found(query({ query: "transfer revolut" }))).toEqual([50000, 30000]);
+    expect(found(query({ query: "kawa" }))).toEqual([]);
+  });
+
+  it("znika przy filtrach, które go nie dotyczą, a „Transfery” takie filtry czyści", () => {
+    expect(found(query({ type: "wydatek" }))).toEqual([]);
+    expect(found(query({ recurring: true }))).toEqual([]);
+    expect(found(query({ categoryIds: [FOOD] }))).toEqual([]);
+    expect(found(onlyTransfers(query({ type: "wydatek", recurring: true, categoryIds: [FOOD] })))).toHaveLength(3);
   });
 });
 
 describe("strony", () => {
   const rows = [entry("2026-12-03", 1, "a"), entry("2026-12-02", 2, "b"), entry("2026-12-02", 3, "c"), entry("2026-12-01", 4, "d")];
-  const collect = (q: HistoryQuery, size: number) => {
-    const groups = selectGroups(rows, byId, q, true);
+  const moves = [transfer("2026-12-02", 9, MAIN, CARD)];
+  const collect = (q: HistoryQuery, size: number, transfers: Transfer[] = []) => {
+    const list = mergeRows(selectGroups(rows, byId, q, true), selectTransfers(transfers, accounts, q), q.sort);
     const pages: number[][] = [];
     for (let cursor: string | null = null, i = 0; i < 9; i++) {
-      const page = sliceGroups(groups, q, cursor, size);
+      const page: Slice<HistoryRow> = sliceRows(list, q, cursor, size);
       pages.push(page.items.map((g) => g.total));
       if (!page.next) break;
       cursor = page.next;
@@ -143,6 +220,11 @@ describe("strony", () => {
 
   it("przy kwocie dzieli po wierszach", () => {
     expect(collect(query({ sort: "amount_desc" }), 3)).toEqual([[400, 300, 200], [100]]);
+  });
+
+  it("transfer trafia na stronę swojego dnia, a przy kwocie na swoje miejsce", () => {
+    expect(collect(EMPTY_QUERY, 2, moves)).toEqual([[100, 200, 300, 900], [400]]);
+    expect(collect(query({ sort: "amount_desc" }), 3, moves)).toEqual([[900, 400, 300], [200, 100]]);
   });
 
   it("porcja z bazy odkłada niepełny dzień", () => {

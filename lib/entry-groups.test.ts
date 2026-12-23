@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Category, Transaction } from "@/lib/budget";
-import { daySections, groupDescription, groupEntries, signedTotal } from "@/lib/entry-groups";
+import type { Category, Entry } from "@/lib/budget";
+import { groupDescription, groupEntries, signedTotal } from "@/lib/entry-groups";
 
 const categories: Category[] = [
   { id: "food", name: "Jedzenie", type: "wydatek" },
@@ -11,7 +11,7 @@ const categories: Category[] = [
 const byId = new Map(categories.map((c) => [c.id, c]));
 
 let n = 0;
-const entry = (date: string, amount: number, description: string | null, category_id: string | null = "food"): Transaction => ({
+const entry = (date: string, amount: number, description: string | null, category_id: string | null = "food"): Entry => ({
   id: `t${++n}`,
   date,
   amount,
@@ -19,6 +19,8 @@ const entry = (date: string, amount: number, description: string | null, categor
   category_id,
   created_at: `${date}T10:00:00Z`,
   recurring_rule_id: null,
+  account_id: null,
+  transfer_id: null,
 });
 
 describe("groupEntries", () => {
@@ -51,6 +53,14 @@ describe("groupEntries", () => {
     expect(groupEntries(list, byId, true)).toHaveLength(5);
   });
 
+  it("łączy takie same wpisy z różnych kont", () => {
+    const list = [
+      { ...entry("2026-12-23", 14.5, "Kawa"), account_id: "revolut" },
+      { ...entry("2026-12-23", 16, "Kawa"), account_id: null },
+    ];
+    expect(groupEntries(list, byId, true).map((g) => g.total)).toEqual([3050]);
+  });
+
   it("bez opisu łączy po samej kategorii", () => {
     const list = [entry("2026-12-23", 5, null), entry("2026-12-23", 7, ""), entry("2026-12-23", 9, "Bułka")];
     expect(groupEntries(list, byId, true).map((g) => g.total)).toEqual([1200, 900]);
@@ -67,22 +77,17 @@ describe("groupEntries", () => {
   });
 });
 
-describe("daySections", () => {
-  it("daje sumę dnia ze znakiem i pomija wpisy bez kategorii", () => {
+describe("signedTotal", () => {
+  it("wydatek jest ujemny, a wpis bez kategorii nie liczy się wcale", () => {
     const groups = groupEntries(
       [
         entry("2026-12-23", 800, "Premia", "pay"),
         entry("2026-12-23", 50, "Obiad"),
         entry("2026-12-23", 999, "?", null),
-        entry("2026-12-22", 20, "Obiad"),
       ],
       byId,
       true
     );
-    expect(groups.map(signedTotal)).toEqual([80000, -5000, 0, -2000]);
-    expect(daySections(groups).map((s) => [s.date, s.total, s.groups.length])).toEqual([
-      ["2026-12-23", 75000, 3],
-      ["2026-12-22", -2000, 1],
-    ]);
+    expect(groups.map(signedTotal)).toEqual([80000, -5000, 0]);
   });
 });

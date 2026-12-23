@@ -1,28 +1,36 @@
 // Transakcje w wersji 2.0: co jest w adresie, co przechodzi przez filtry i jak
 // dzielić historię na strony (czysta logika). Filtry wspólne ze starym
 // interfejsem (typ, kategorie, zlecenia, szukanie) są w lib/filters.ts;
-// tu dochodzą zakres dat i kwot. Pobieranie: lib/server/history.ts.
+// tu dochodzą konto, transfery oraz zakres dat i kwot. Pobieranie:
+// lib/server/history.ts.
 
+import { findAccount, type Account } from "@/lib/accounts";
 import {
   dateKey,
   parseAmount,
   parseDateKey,
   toGrosze,
   type Category,
+  type Entry,
   type Id,
-  type Transaction,
 } from "@/lib/budget";
-import { groupEntries, signedTotal, type EntryGroup } from "@/lib/entry-groups";
+import { groupEntries, type EntryGroup } from "@/lib/entry-groups";
 import {
   EMPTY_FILTERS,
   filterTransactions,
   filtersFromParams,
+  matchesQuery,
   sanitizeFilters,
   writeFilterParams,
   type HistoryFilters,
 } from "@/lib/filters";
+import { transferRow, transferTitle, type Transfer, type TransferRow } from "@/lib/transfers";
 
 export interface HistoryQuery extends HistoryFilters {
+  /** Same transfery między kontami, bez wpisów. */
+  transfersOnly: boolean;
+  /** Jedno konto; null = wszystkie. */
+  accountId: Id | null;
   /** Zakres dat `RRRR-MM-DD`, oba końce włącznie. */
   from: string | null;
   to: string | null;
@@ -33,6 +41,8 @@ export interface HistoryQuery extends HistoryFilters {
 
 export const EMPTY_QUERY: HistoryQuery = {
   ...EMPTY_FILTERS,
+  transfersOnly: false,
+  accountId: null,
   from: null,
   to: null,
   min: null,
@@ -56,7 +66,10 @@ const ordered = <T extends string | number>(a: T | null, b: T | null): [T | null
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// Np. `?q=kawa&typ=wydatek&cat=…&od=2026-12-01&do=2026-12-31&min=10&max=50,5`.
+/** Wartość `typ` w adresie dla samych transferów. */
+const TRANSFERS_PARAM = "transfer";
+
+// Np. `?q=kawa&typ=wydatek&cat=…&konto=…&od=2026-12-01&do=2026-12-31&min=10&max=50,5`.
 // Błędne wartości są pomijane, odwrócony zakres zamieniamy miejscami.
 export function historyQueryFromParams(params: URLSearchParams): HistoryQuery {
   const filters = filtersFromParams(params);
@@ -66,8 +79,11 @@ export function historyQueryFromParams(params: URLSearchParams): HistoryQuery {
   };
   const [from, to] = ordered(date("od"), date("do"));
   const [min, max] = ordered(amountParam(params.get("min")), amountParam(params.get("max")));
+  const account = params.get("konto") ?? "";
   return {
     ...filters,
+    transfersOnly: params.get("typ") === TRANSFERS_PARAM,
+    accountId: UUID.test(account) ? account : null,
     // „Od najnowszych” to kolejność domyślna. Id trafiają do zapytania, więc
     // przepuszczamy tylko prawdziwe uuid.
     sort: filters.sort === "date_desc" ? null : filters.sort,
@@ -84,6 +100,8 @@ export const formatGrosze = (grosze: number) => String(grosze / 100).replace("."
 export function historyParams(query: HistoryQuery): URLSearchParams {
   const params = new URLSearchParams();
   writeFilterParams({ ...query, query: query.query.trim() }, params);
+  if (query.transfersOnly) params.set("typ", TRANSFERS_PARAM);
+  if (query.accountId) params.set("konto", query.accountId);
   if (query.from) params.set("od", query.from);
   if (query.to) params.set("do", query.to);
   if (query.min !== null) params.set("min", formatGrosze(query.min));
@@ -112,8 +130,9 @@ export function periodPresets(today: string): PeriodPreset[] {
 
 /** Liczba na przycisku „Filtry”: bez wyszukiwania i sortowania, zakres = 1. */
 export const filterCount = (q: HistoryQuery) =>
-  (q.type ? 1 : 0) +
+  (q.type || q.transfersOnly ? 1 : 0) +
   (q.recurring ? 1 : 0) +
+  (q.accountId ? 1 : 0) +
   q.categoryIds.length +
   (q.from || q.to ? 1 : 0) +
   (q.min !== null || q.max !== null ? 1 : 0);
@@ -128,49 +147,68 @@ export const isNarrowed = (q: HistoryQuery) => filterCount(q) > 0 || q.query.tri
  */
 export const isPlain = (q: HistoryQuery) => !isNarrowed(q) && q.sort === null;
 
-// Wiersze pasujące do zapytania, w kolejności do pokazania. `transactions`
-// przychodzą od najnowszych. Kwotę sprawdzamy po łączeniu, bo użytkownik
-// filtruje to, co widzi: „od 40 zł” znajdzie trzy kawy po 15 zł.
+/** Transfer nie ma typu, kategorii ani zlecenia, więc przy takich filtrach go nie ma. */
+export const showsTransfers = (q: HistoryQuery) =>
+  q.type === null && !q.recurring && q.categoryIds.length === 0;
+
+/** Tylko transfery, bez kategorii, typu i zleceń, które ich nie dotyczą. */
+export const onlyTransfers = (q: HistoryQuery): HistoryQuery => ({
+  ...q,
+  type: null,
+  recurring: false,
+  categoryIds: [],
+  transfersOnly: true,
+});
+
+const inDates = (date: string, { from, to }: HistoryQuery) =>
+  (!from || date >= from) && (!to || date <= to);
+
+const inAmounts = (total: number, { min, max }: HistoryQuery) =>
+  (min === null || total >= min) && (max === null || total <= max);
+
+// Wiersze wpisów pasujące do zapytania. `entries` przychodzą od najnowszych, już
+// zawężone do konta. Kwotę sprawdzamy po łączeniu, bo użytkownik filtruje to, co
+// widzi: „od 40 zł” znajdzie trzy kawy po 15 zł.
 export function selectGroups(
-  transactions: Transaction[],
+  entries: Entry[],
   categoryById: Map<Id, Category>,
   query: HistoryQuery,
   merge: boolean
 ): EntryGroup[] {
+  if (query.transfersOnly) return [];
   const filters = sanitizeFilters({ ...query, sort: null }, categoryById);
-  const matching = filterTransactions(transactions, categoryById, filters).filter((t) => {
-    const date = t.date.slice(0, 10);
-    return (!query.from || date >= query.from) && (!query.to || date <= query.to);
-  });
-  if (query.sort === "date_asc") matching.reverse();
-
-  const groups = groupEntries(matching, categoryById, merge).filter(
-    (g) =>
-      (query.min === null || g.total >= query.min) && (query.max === null || g.total <= query.max)
+  const matching = filterTransactions(entries, categoryById, filters).filter((t) =>
+    inDates(t.date.slice(0, 10), query)
   );
-  if (query.sort === "amount_desc") groups.sort((a, b) => b.total - a.total);
-  if (query.sort === "amount_asc") groups.sort((a, b) => a.total - b.total);
-  return groups;
+  if (query.sort === "date_asc") matching.reverse();
+  return groupEntries(matching, categoryById, merge).filter((g) => inAmounts(g.total, query));
 }
 
-export interface HistorySummary {
-  /** Liczba pojedynczych wpisów. */
-  entries: number;
-  /** W groszach. */
-  income: number;
-  expenses: number;
+/** Transfery pasujące do zapytania; szukanie obejmuje opis i nazwy kont. */
+export function selectTransfers(
+  transfers: Transfer[],
+  accounts: Account[],
+  query: HistoryQuery
+): TransferRow[] {
+  if (!showsTransfers(query)) return [];
+  const { accountId } = query;
+  return transfers.map(transferRow).filter(
+    ({ date, total, transfer }) =>
+      inDates(date, query) &&
+      inAmounts(total, query) &&
+      (!accountId || [transfer.from_account_id, transfer.to_account_id].includes(accountId)) &&
+      matchesQuery(
+        `transfer ${transfer.description ?? ""} ${transferTitle(transfer, accounts)}`,
+        query.query
+      )
+  );
 }
 
-export function summarize(groups: EntryGroup[]): HistorySummary {
-  const summary: HistorySummary = { entries: 0, income: 0, expenses: 0 };
-  for (const group of groups) {
-    summary.entries += group.entries.length;
-    const signed = signedTotal(group);
-    if (signed > 0) summary.income += signed;
-    else summary.expenses -= signed;
-  }
-  return summary;
-}
+/** Konto z adresu mogło zniknąć (stary link) – wtedy filtr pomijamy. */
+export const knownAccount = (query: HistoryQuery, accounts: Account[]): HistoryQuery =>
+  query.accountId && !findAccount(accounts, query.accountId)
+    ? { ...query, accountId: null }
+    : query;
 
 export interface Slice<T> {
   items: T[];
@@ -182,21 +220,21 @@ const byAmount = (q: HistoryQuery) => q.sort === "amount_asc" || q.sort === "amo
 
 // Strona gotowej listy. Przy kolejności po dacie kończy się zawsze pełnym dniem
 // (suma dnia musi się zgadzać), a kursorem jest data; przy kwocie – numer wiersza.
-export function sliceGroups(
-  groups: EntryGroup[],
+export function sliceRows<T extends { date: string }>(
+  rows: T[],
   query: HistoryQuery,
   cursor: string | null,
   size: number
-): Slice<EntryGroup> {
+): Slice<T> {
   if (byAmount(query)) {
     const start = cursor && /^\d{1,9}$/.test(cursor) ? Number(cursor) : 0;
     const end = start + size;
-    return { items: groups.slice(start, end), next: end < groups.length ? String(end) : null };
+    return { items: rows.slice(start, end), next: end < rows.length ? String(end) : null };
   }
 
-  const after = (g: EntryGroup) =>
-    cursor === null || (query.sort === "date_asc" ? g.date > cursor : g.date < cursor);
-  const rest = groups.filter(after);
+  const after = (row: T) =>
+    cursor === null || (query.sort === "date_asc" ? row.date > cursor : row.date < cursor);
+  const rest = rows.filter(after);
   let end = Math.min(size, rest.length);
   while (end > 0 && end < rest.length && rest[end].date === rest[end - 1].date) end++;
   return { items: rest.slice(0, end), next: end < rest.length ? rest[end - 1].date : null };
@@ -205,7 +243,7 @@ export function sliceGroups(
 // Porcja wierszy z bazy ucięta w środku dnia: ostatni dzień może być niepełny,
 // więc odkładamy go do następnej strony. `null`, gdy cała porcja to jeden dzień
 // – trzeba pobrać większą.
-export function wholeDays(rows: Transaction[], limit: number): Slice<Transaction> | null {
+export function wholeDays<T extends { date: string }>(rows: T[], limit: number): Slice<T> | null {
   if (rows.length < limit) return { items: rows, next: null };
   const lastDay = rows[rows.length - 1].date.slice(0, 10);
   const items = rows.filter((t) => t.date.slice(0, 10) !== lastDay);

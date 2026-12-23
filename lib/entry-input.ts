@@ -17,6 +17,8 @@ export interface EntryFormValues {
   amount: string;
   type: CategoryType;
   categoryValue: string | null;
+  /** null = konto główne. */
+  accountId: Id | null;
   date: string;
   description: string;
 }
@@ -25,6 +27,7 @@ export interface EntryInput {
   amount: number;
   type: CategoryType;
   categoryValue: string;
+  accountId: Id | null;
   date: string;
   description: string | null;
 }
@@ -32,6 +35,9 @@ export interface EntryInput {
 export type ParsedEntry = { ok: true; value: EntryInput } | { ok: false; error: string };
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const isId = (value: unknown): value is Id => typeof value === "string" && UUID.test(value);
 
 export function parseEntryInput(raw: unknown): ParsedEntry {
   const data = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
@@ -51,12 +57,15 @@ export function parseEntryInput(raw: unknown): ParsedEntry {
     return { ok: false, error: `Nazwa kategorii może mieć najwyżej ${MAX_CATEGORY_NAME} znaków.` };
   }
 
+  const accountId = data.accountId ?? null;
+  if (accountId !== null && !isId(accountId)) return { ok: false, error: "Wybierz konto." };
+
   const description = text(data.description).trim();
   if (description.length > MAX_DESCRIPTION) {
     return { ok: false, error: `Opis może mieć najwyżej ${MAX_DESCRIPTION} znaków.` };
   }
-  return { ok: true, value: { ...checked.value, type, description: description || null } };
+  return {
+    ok: true,
+    value: { ...checked.value, type, accountId, description: description || null },
+  };
 }
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-export const isId = (value: unknown): value is Id => typeof value === "string" && UUID.test(value);

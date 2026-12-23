@@ -1,11 +1,11 @@
-import { GRID, SPAN } from "@/components/dashboard/grid";
+import { GRID, SPAN } from "@/components/glass/grid";
 import { cn } from "@/lib/utils";
 
 const BLOCKS: [span: string, height: string, count: number][] = [
   [SPAN.wide, "h-[384px]", 1],
   [SPAN.side, "h-[384px]", 1],
   [SPAN.tile, "h-[182px]", 4],
-  [SPAN.quick, "h-[62px]", 6],
+  [SPAN.third, "h-[62px]", 6],
   [SPAN.wide, "h-[456px]", 1],
   [SPAN.side, "h-[456px]", 1],
 ];

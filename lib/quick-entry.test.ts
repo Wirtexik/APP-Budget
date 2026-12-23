@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { Account } from "@/lib/accounts";
 import type { Category } from "@/lib/budget";
 import { buildMemory, guessCategory, recallEntry, type EntryDictionary } from "@/lib/entry-memory";
 import { parseQuickEntry } from "@/lib/quick-entry";
@@ -24,7 +25,25 @@ const memory = buildMemory(
   ],
   byId
 );
-const dictionary: EntryDictionary = { categories, memory };
+const account = (id: string, name: string, is_hidden = false): Account => ({
+  id,
+  name,
+  kind: "bank",
+  icon: null,
+  color: null,
+  is_main: id === "main",
+  is_hidden,
+  opening_date: "2026-12-01",
+});
+const accounts = [
+  account("main", "Konto główne"),
+  account("cash", "Gotówka"),
+  account("revolut", "Revolut"),
+  account("card", "Karta"),
+  account("ing", "ING"),
+  account("old", "Stare konto", true),
+];
+const dictionary: EntryDictionary = { categories, memory, accounts };
 // Środa.
 const TODAY = "2026-12-23";
 const parse = (text: string) => parseQuickEntry(text, TODAY, dictionary);
@@ -63,6 +82,36 @@ describe("parseQuickEntry", () => {
       description: "Kawa",
       type: "wydatek",
       categoryValue: "default:wydatek:Jedzenie",
+      accountId: null,
+    });
+  });
+
+  it.each([
+    ["kawa 14,50 revolut", "revolut"],
+    ["kawa z Revoluta 14,50 wczoraj", "revolut"],
+    ["revolut kawa 14,50", "revolut"],
+    ["kawa 14,50 gotówką", "cash"],
+    ["kawa 14,50 w gotówce", "cash"],
+    ["kawa 14,50 z konta głównego", "main"],
+    ["kawa 14,50 kartą", "card"],
+    ["kawa 14,50 z ING", "ing"],
+  ])("konto: %s", (text, id) => {
+    expect(parse(text)).toMatchObject({
+      accountId: id,
+      description: "Kawa",
+      amount: 1450,
+      categoryValue: "default:wydatek:Jedzenie",
+    });
+  });
+
+  it("nie bierze za konto podobnych słów, kont schowanych ani znanych opisów", () => {
+    expect(parse("kartka 5")).toMatchObject({ accountId: null, description: "Kartka" });
+    expect(parse("danie gotowe 15")).toMatchObject({ accountId: null, description: "Danie gotowe" });
+    expect(parse("buty stare konto 5")).toMatchObject({ accountId: null });
+    const known = { ...dictionary, memory: [{ text: "Doładowanie Revolut", categoryId: "food" }] };
+    expect(parseQuickEntry("doładowanie revolut 50", TODAY, known)).toMatchObject({
+      accountId: null,
+      description: "Doładowanie revolut",
     });
   });
 
@@ -112,6 +161,6 @@ describe("parseQuickEntry", () => {
   });
 
   it("sama kwota też wystarczy, tylko bez opisu i kategorii", () => {
-    expect(parse("20")).toEqual({ amount: 2000, date: TODAY, description: "", type: "wydatek", categoryValue: null });
+    expect(parse("20")).toEqual({ amount: 2000, date: TODAY, description: "", type: "wydatek", categoryValue: null, accountId: null });
   });
 });
