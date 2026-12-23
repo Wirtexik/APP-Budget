@@ -14,6 +14,16 @@ export const newCategoryName = (value: string) =>
 export const MAX_DESCRIPTION = 200;
 export const MAX_CATEGORY_NAME = 40;
 
+/** Co jest nie tak z wyborem kategorii w formularzu; null, gdy wszystko w porządku. */
+export function categoryValueError(value: string): string | null {
+  const name = newCategoryName(value);
+  if (name === "") return "Podaj nazwę kategorii.";
+  if (name && name.length > MAX_CATEGORY_NAME) {
+    return `Nazwa kategorii może mieć najwyżej ${MAX_CATEGORY_NAME} znaków.`;
+  }
+  return value ? null : "Wybierz kategorię.";
+}
+
 export interface EntryFormValues {
   amount: string;
   type: CategoryType;
@@ -52,11 +62,8 @@ export function parseEntryInput(raw: unknown): ParsedEntry {
   });
   if (!checked.ok) return checked;
 
-  const name = newCategoryName(checked.value.categoryValue);
-  if (name === "") return { ok: false, error: "Podaj nazwę kategorii." };
-  if (name && name.length > MAX_CATEGORY_NAME) {
-    return { ok: false, error: `Nazwa kategorii może mieć najwyżej ${MAX_CATEGORY_NAME} znaków.` };
-  }
+  const wrongCategory = categoryValueError(checked.value.categoryValue);
+  if (wrongCategory) return { ok: false, error: wrongCategory };
 
   const accountId = data.accountId ?? null;
   if (accountId !== null && !isId(accountId)) return { ok: false, error: "Wybierz konto." };

@@ -45,7 +45,8 @@ const accounts = [
   account("ing", "ING"),
   account("old", "Stare konto", true),
 ];
-const dictionary: EntryDictionary = { categories, memory, accounts };
+const dictionary: EntryDictionary = {
+  goals: [], categories, memory, accounts };
 // Środa.
 const TODAY = "2026-12-23";
 const parse = (text: string) => parseQuickEntry(text, TODAY, dictionary);

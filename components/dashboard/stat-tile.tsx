@@ -1,13 +1,10 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import { SPAN } from "@/components/glass/grid";
-import { StageChip } from "@/components/dashboard/stage-chip";
 import { Glow } from "@/components/glass/glow";
 import { RollingNumber } from "@/components/glass/rolling-number";
 import { wholeZloty } from "@/lib/money";
-import type { ViewId } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const TILE =
@@ -143,41 +140,5 @@ export function FailedTile({
         nie udało się wczytać
       </p>
     </article>
-  );
-}
-
-/** Kafel, którego dane powstaną razem z podanym widokiem. */
-export function SoonTile({
-  index,
-  icon,
-  label,
-  note,
-  view,
-}: {
-  index: number;
-  icon: LucideIcon;
-  label: string;
-  note: string;
-  view: ViewId;
-}) {
-  return (
-    <Link
-      href={`/${view}`}
-      className={cn(TILE, SPAN.tile, "glass-card")}
-      style={{ "--i": index } as CSSProperties}
-    >
-      <Glow />
-      <span className="mb-auto flex items-center justify-between">
-        <TileIcon icon={icon} />
-        <StageChip view={view} />
-      </span>
-      <span aria-hidden className={cn(FIGURE, "text-ink-soft")}>
-        —
-      </span>
-      <span>
-        <span className="block font-medium">{label}</span>
-        <span className="block text-[13px] text-ink-soft">{note}</span>
-      </span>
-    </Link>
   );
 }

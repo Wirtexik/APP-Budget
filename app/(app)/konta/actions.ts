@@ -14,7 +14,7 @@ import { isId } from "@/lib/entry-input";
 import { addAccount, removeAccount, updateAccount } from "@/lib/server/accounts";
 import { alignAccount } from "@/lib/server/alignment";
 import { nextMissed, settleMissed, type MissedEntry } from "@/lib/server/missed";
-import { reply } from "@/lib/server/reply";
+import { reply, saved } from "@/lib/server/reply";
 import { readSession } from "@/lib/server/session";
 import { removeTransfer, saveTransfer } from "@/lib/server/transfers";
 import { warsawToday } from "@/lib/today";
@@ -25,12 +25,6 @@ import { parseTransferInput } from "@/lib/transfer-input";
 
 const BAD_ACCOUNT = "Niepoprawne konto.";
 const BAD_TRANSFER = "Niepoprawny transfer.";
-
-/** Udany zapis konta: do odpowiedzi dokłada odświeżony widok. */
-function saved(message: string): ActionResult {
-  refresh();
-  return { error: null, message };
-}
 
 /** `id === null` – nowe konto, razem z saldem początkowym. */
 export async function saveAccountAction(id: unknown, values: unknown): Promise<ActionResult> {

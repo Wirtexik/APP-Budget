@@ -3,6 +3,7 @@
 
 import type { Account } from "@/lib/accounts";
 import type { Category, CategoryType, Id, Transaction } from "@/lib/budget";
+import type { SavedGoal } from "@/lib/goals";
 import {
   DEFAULT_CATEGORIES,
   buildCategoryOptions,
@@ -24,6 +25,8 @@ export interface EntryDictionary {
   memory: RememberedEntry[];
   /** Pusta lista, gdy kont nie udało się wczytać; wpis trafia wtedy na główne. */
   accounts: Account[];
+  /** Trwające cele; pusta lista także wtedy, gdy nie udało się ich wczytać. */
+  goals: SavedGoal[];
 }
 
 const words = (text: string) =>

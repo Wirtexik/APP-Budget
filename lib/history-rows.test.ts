@@ -43,6 +43,8 @@ const transfer = (date: string, total: number): TransferRow => ({
     fee: null,
     from_moment: null,
     to_moment: null,
+    goal: null,
+    goal_out: false,
   },
 });
 
@@ -82,6 +84,10 @@ describe("lista z transferami", () => {
       ["2026-12-21", -2_000, 1],
     ]);
     expect(sections[0].rows.at(-1)).toBe(moves[0]);
+  });
+
+  it("dzień z samą skarbonką nie ma sumy zero", () => {
+    expect(daySections([group("2026-12-20", 5_000, null)])[0].total).toBeNull();
   });
 
   it("układa po dacie rosnąco i po kwocie", () => {

@@ -4,16 +4,49 @@ import type { LucideIcon } from "lucide-react";
 
 import { RollingNumber } from "@/components/glass/rolling-number";
 import { Tip } from "@/components/glass/tip";
-import { FALLBACK_ICON } from "@/lib/category-style";
+import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
+import type { CategoryTotal } from "@/lib/dashboard";
+import { isOverLimit, limitUsage, type LimitStatus } from "@/lib/limits";
 import { money } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 export interface Satellite {
   label: string;
-  /** W groszach. */
-  total: number;
   icon: LucideIcon;
-  /** Wpisy tej kategorii z bieżącego miesiąca. */
+  /** Co jest w dymku pod nazwą, po jednej linii. */
+  details: string[];
   href: string;
+  /** Przekroczony limit: czerwone kółko. */
+  alert: boolean;
+}
+
+/** Wydatki kategorii; kliknięcie otwiera jej wpisy. */
+export const expenseSatellite = ({ category, total }: CategoryTotal, href: string): Satellite => ({
+  label: category.name.trim(),
+  icon: categoryStyle(category).icon,
+  details: [money(total)],
+  href,
+  alert: false,
+});
+
+/** Wykorzystanie limitu; kliknięcie otwiera limity. */
+export function limitSatellite(status: LimitStatus): Satellite {
+  const alert = isOverLimit(status);
+  return {
+    label: status.category.name.trim(),
+    icon: categoryStyle(status.category).icon,
+    details: [limitUsage(status), ...(alert ? ["Limit przekroczony"] : [])],
+    href: "/budzety",
+    alert,
+  };
+}
+
+export interface Ring {
+  /** null, gdy nie ma czego liczyć. */
+  percent: number | null;
+  /** Czego dotyczy procent: „limitów”. */
+  label: string;
+  over: boolean;
 }
 
 /** Środek i promień toru, po którym stoją kategorie (kwadrat 262 px). */
@@ -22,15 +55,16 @@ const RADIUS = 109;
 /** Pierwsza kategoria stoi u góry po prawej. */
 const START_ANGLE = -1.1;
 
-// Pierścień z największymi kategoriami dookoła. Do etapu 5 pokazuje, jaką część
-// przychodów już wydano; z limitami pokaże ich wykorzystanie.
+/** Pierścień wykorzystania z kategoriami dookoła. */
 export function Orbit({
-  percent,
+  ring: { percent, label: ringLabel, over },
   satellites,
+  listLabel,
 }: {
-  /** null, gdy w tym miesiącu nie ma przychodów. */
-  percent: number | null;
+  ring: Ring;
   satellites: Satellite[];
+  /** Czym są kategorie dookoła, dla czytnika ekranu. */
+  listLabel: string;
 }) {
   return (
     <div className="relative size-[262px] justify-self-center">
@@ -45,7 +79,7 @@ export function Orbit({
             strokeLinecap="round"
             pathLength="100"
             strokeDasharray={`${Math.min(percent, 100)} 100`}
-            className={percent > 100 ? "arc stroke-[#ffb4a8]" : "arc stroke-white"}
+            className={over ? "arc stroke-[#ffb4a8]" : "arc stroke-white"}
           />
         )}
       </svg>
@@ -55,15 +89,15 @@ export function Orbit({
           {percent === null ? "—" : <RollingNumber value={String(percent)} />}
           {percent !== null && "%"}
         </b>
-        {percent === null ? "bez przychodów" : "przychodów"}
+        {ringLabel}
       </p>
 
-      <ul aria-label="Największe wydatki miesiąca">
-        {satellites.map(({ label, total, icon: Icon, href }, i) => {
+      <ul aria-label={listLabel}>
+        {satellites.map(({ label, details, icon: Icon, href, alert }, i) => {
           const angle = (i / satellites.length) * 2 * Math.PI + START_ANGLE;
           return (
             <li
-              key={href}
+              key={label}
               className="absolute -m-[21px]"
               style={{
                 left: Math.round(CENTER + RADIUS * Math.cos(angle)),
@@ -72,11 +106,16 @@ export function Orbit({
             >
               <Link
                 href={href}
-                aria-label={`${label}: ${money(total)}`}
+                aria-label={`${label}: ${details.join(", ")}`}
                 className="group/tip pop relative block rounded-full"
                 style={{ "--i": i } as CSSProperties}
               >
-                <span className="grid size-[42px] place-items-center rounded-full bg-white text-ink shadow-[0_10px_20px_-8px_rgb(0_0_0/0.6)] transition-transform duration-[400ms] ease-spring group-hover/tip:scale-[1.16]">
+                <span
+                  className={cn(
+                    "grid size-[42px] place-items-center rounded-full shadow-[0_10px_20px_-8px_rgb(0_0_0/0.6)] transition-transform duration-[400ms] ease-spring group-hover/tip:scale-[1.16]",
+                    alert ? "bg-[#ffd9d3] text-danger" : "bg-white text-ink"
+                  )}
+                >
                   {/* Własne kategorie nie mają jeszcze ikon (etap 7), a kilka
                       takich samych metek obok siebie nic by nie mówiło. */}
                   {Icon === FALLBACK_ICON ? (
@@ -87,11 +126,7 @@ export function Orbit({
                     <Icon aria-hidden className="size-[18px]" />
                   )}
                 </span>
-                <Tip>
-                  {label}
-                  {"\n"}
-                  {money(total)}
-                </Tip>
+                <Tip>{[label, ...details].join("\n")}</Tip>
               </Link>
             </li>
           );

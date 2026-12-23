@@ -13,6 +13,7 @@ import { Field, SHEET_INPUT } from "@/components/glass/field";
 import { Segmented } from "@/components/glass/segmented";
 import { SheetForm } from "@/components/glass/sheet-form";
 import { toGrosze, type CategoryType, type Entry } from "@/lib/budget";
+import { PIGGY_DEPOSIT, defaultValue } from "@/lib/categories";
 import { MAX_DESCRIPTION, type EntryFormValues } from "@/lib/entry-input";
 import { guessCategory, type EntryDictionary } from "@/lib/entry-memory";
 import { removalQuestion } from "@/lib/entry-message";
@@ -149,18 +150,25 @@ export function EntryForm({
         ))}
       </datalist>
 
-      <CategoryPicker
-        // Nowy typ to inny zestaw kategorii, więc i pole „Nowa” zaczyna od zera.
-        key={values.type}
-        categories={dictionary.categories}
-        type={values.type}
-        value={values.categoryValue}
-        disabled={busy}
-        onChange={(categoryValue) => {
-          setPicked(categoryValue !== null);
-          set({ categoryValue });
-        }}
-      />
+      <div className="grid gap-2">
+        <CategoryPicker
+          // Nowy typ to inny zestaw kategorii, więc i pole „Nowa” zaczyna od zera.
+          key={values.type}
+          categories={dictionary.categories}
+          type={values.type}
+          value={values.categoryValue}
+          disabled={busy}
+          onChange={(categoryValue) => {
+            setPicked(categoryValue !== null);
+            set({ categoryValue });
+          }}
+        />
+        {values.categoryValue === defaultValue(PIGGY_DEPOSIT) && (
+          <p className="text-[13px] text-ink-soft">
+            Kwota trafi do skarbonki. To odłożone pieniądze, więc nie liczą się jako wydatek.
+          </p>
+        )}
+      </div>
 
       <AccountPicker
         accounts={dictionary.accounts}

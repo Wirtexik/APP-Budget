@@ -2,7 +2,8 @@
 // przez cały interfejs.
 //
 // Schemat bazy używany przez aplikację (SQL: supabase/schema.sql):
-//   categories(id, user_id, name, type)
+//   categories(id, user_id, name, type, monthly_limit) – limit tylko w wersji 2.0,
+//   patrz lib/limits.ts
 //   transactions(id, user_id, amount, date, description, category_id, created_at,
 //                recurring_rule_id, account_id, transfer_id, friend_transfer_id, refunded,
 //                moment)
@@ -10,6 +11,7 @@
 //   accounts, transfers – konta i transfery wersji 2.0, patrz lib/accounts.ts
 //   friendships, friend_transfers, refunds – znajomi, przelewy między nimi i zwroty,
 //   patrz lib/friend-transfers.ts i lib/refunds.ts
+//   goals, seen_notices – cele i przeczytane powiadomienia, patrz lib/goals.ts i lib/notices.ts
 // `amount` nigdy nie jest ujemne (0 ma tylko wydatek zwrócony w całości); czy to wydatek,
 // czy przychód, wynika z `categories.type`.
 // `created_at` musi być ustawiane automatycznie przez bazę (default now()) – aplikacja
@@ -28,6 +30,8 @@ export interface CategoryRef {
 
 export interface Category extends CategoryRef {
   id: Id;
+  /** Limit na miesiąc w złotych; null = bez limitu. Stara wersja go nie pobiera. */
+  monthly_limit?: number | null;
 }
 
 /** Globalny filtr czasu: oglądany miesiąc. */

@@ -75,6 +75,14 @@ describe("saldo sprzed ukrytej chwili: kiedy trzeba zapytać", () => {
     expect(offered(expense("2026-12-19", 14), expense(SET, 14))).toEqual([[495_000, 493_600]]);
   });
 
+  it("odłożenie na cel na tym samym koncie nie rusza salda ani o nic nie pyta", () => {
+    const stay = transferMovement({ from: MAIN, to: MAIN, amount: 300, fee: null, date: SET });
+    expect(stay).toEqual([]);
+    // Zmiana na to samo konto cofa wcześniejszy transfer.
+    const move = transferMovement({ from: CARD, to: MAIN, amount: 300, fee: null, date: "2026-12-21" });
+    expect(balances(move, stay)).toEqual([465_000, 40_000]);
+  });
+
   it("wpis bez kategorii nie zmienia salda", () => {
     expect(entryMovement({ date: SET, amount: 5, refunded: 0, account_id: null }, undefined)).toEqual([]);
     expect(run([], []).outcomes).toEqual([]);

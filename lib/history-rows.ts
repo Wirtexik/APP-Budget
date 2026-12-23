@@ -1,6 +1,7 @@
 // Lista Transakcji: wiersze wpisów, transferów i zwrotów razem (czysta logika).
 // Transfer i zwrot stoją pod datą jak wpis, ale nie łączą się z niczym i nie wchodzą do
-// sum: transfer nic nie kosztuje, a zwrot obniżył już swój wydatek.
+// sum: transfer nic nie kosztuje, a zwrot obniżył już swój wydatek. Skarbonka też do nich
+// nie wchodzi, bo to odłożone pieniądze.
 
 import { signedTotal, type EntryGroup } from "@/lib/entry-groups";
 import type { SortKey } from "@/lib/filters";
@@ -31,7 +32,7 @@ export const mergeRows = (
 
 export interface DaySection {
   date: string;
-  /** Przychody − wydatki dnia, w groszach; null, gdy tego dnia nie było wpisów. */
+  /** Przychody − wydatki dnia, w groszach; null, gdy tego dnia ich nie było. */
   total: number | null;
   rows: HistoryRow[];
 }
@@ -46,7 +47,9 @@ export function daySections(rows: HistoryRow[]): DaySection[] {
       sections.push(section);
     }
     section.rows.push(row);
-    if (isEntryRow(row)) section.total = (section.total ?? 0) + signedTotal(row);
+    if (isEntryRow(row) && row.type !== null) {
+      section.total = (section.total ?? 0) + signedTotal(row);
+    }
   }
   return sections;
 }

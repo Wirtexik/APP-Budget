@@ -29,6 +29,18 @@ export const PIGGY_BREAK: CategoryRef = { name: "Ze skarbonki", type: "przychod"
 export const isPiggyBreak = (category: CategoryRef | undefined) =>
   category !== undefined && sameCategory(category, PIGGY_BREAK);
 
+/** Wpis skarbonki: wrzucenie albo rozbicie. */
+export const isSaving = (category: CategoryRef | undefined) =>
+  category !== undefined && (sameCategory(category, PIGGY_DEPOSIT) || isPiggyBreak(category));
+
+/**
+ * Do której sumy należy wpis w wersji 2.0. Odłożone pieniądze to dalej moje pieniądze, więc
+ * skarbonka nie jest wydatkiem ani przychodem (null). Na saldo konta działa zwykły typ
+ * kategorii, bo pieniądze z niego znikają. Stara wersja liczy skarbonkę po swojemu.
+ */
+export const flowType = (category: CategoryRef | undefined): CategoryType | null =>
+  category === undefined || isSaving(category) ? null : category.type;
+
 export const defaultValue = (c: CategoryRef) => `default:${c.type}:${c.name}`;
 
 export const userValue = (c: Category) => `user:${c.id}`;

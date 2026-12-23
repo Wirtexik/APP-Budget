@@ -7,6 +7,7 @@ import { Switch } from "@/components/glass/switch";
 import { accountStyle } from "@/lib/account-style";
 import { accountChoices, type Account } from "@/lib/accounts";
 import { parseAmount, toGrosze, type Category, type CategoryType, type Id } from "@/lib/budget";
+import { isSaving } from "@/lib/categories";
 import { categoryStyle } from "@/lib/category-style";
 import { categoryGroups, toggleCategory, withType } from "@/lib/filters";
 import {
@@ -115,8 +116,13 @@ export function FilterPanel({
   }
 
   const choices = accountChoices(accounts, query.accountId);
-  // Transfery nie mają kategorii ani zleceń.
-  const groups = query.transfersOnly ? [] : categoryGroups(categories, query.type);
+  // Transfery nie mają kategorii ani zleceń, a skarbonka nie jest wydatkiem ani przychodem.
+  const groups = query.transfersOnly
+    ? []
+    : categoryGroups(
+        query.type ? categories.filter((c) => !isSaving(c)) : categories,
+        query.type
+      );
 
   return (
     <div id={id} className="drop mt-4 grid gap-5 border-t border-ink-line pt-4 @3xl:grid-cols-2">

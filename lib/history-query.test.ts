@@ -74,6 +74,8 @@ const transfer = (date: string, amount: number, from_account_id: string, to_acco
   fee: null,
   from_moment: null,
   to_moment: null,
+  goal: null,
+  goal_out: false,
 });
 const query = (patch: Partial<HistoryQuery>): HistoryQuery => ({ ...EMPTY_QUERY, ...patch });
 
@@ -228,6 +230,12 @@ describe("selectTransfers", () => {
     expect(found(query({ query: "gotow" }))).toEqual([20000]);
     expect(found(query({ query: "transfer revolut" }))).toEqual([50000, 30000]);
     expect(found(query({ query: "kawa" }))).toEqual([]);
+  });
+
+  it("wpłatę na cel znajduje po nazwie celu i po koncie", () => {
+    const deposit = { ...transfer("2026-12-20", 500, MAIN, CARD), goal: { id: "g", name: "Wakacje", icon: null } };
+    const found = (text: string) => selectTransfers([deposit], accounts, query({ query: text })).length;
+    expect(["wakacje", "cel", "wpłata", "revolut", "laptop"].map(found)).toEqual([1, 1, 1, 1, 0]);
   });
 
   it("znika przy filtrach, które go nie dotyczą, a „Transfery” takie filtry czyści", () => {

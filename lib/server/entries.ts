@@ -19,25 +19,17 @@ import {
   type Entry,
   type Id,
 } from "@/lib/budget";
-import {
-  DEFAULT_CATEGORIES,
-  defaultValue,
-  existingCategoryValue,
-  isPiggyBreak,
-  labelForValue,
-  reservedCategoryMessage,
-  sameCategory,
-  userValue,
-  valueForCategory,
-} from "@/lib/categories";
+import { isPiggyBreak, isSaving, labelForValue, valueForCategory } from "@/lib/categories";
 import { groupEntries } from "@/lib/entry-groups";
 import { linkedEntryError, newCategoryName, type EntryInput } from "@/lib/entry-input";
 import { buildMemory, type EntryDictionary } from "@/lib/entry-memory";
 import { savedMessage, unchangedNote, type SavedEntry } from "@/lib/entry-message";
 import { errorMessage, type ErrorOverrides } from "@/lib/errors";
-import { signedMoney } from "@/lib/money";
+import { openGoals } from "@/lib/goals";
+import { money, signedMoney } from "@/lib/money";
 import { loadAccounts, loadBalances } from "@/lib/server/accounts";
-import { createCategory, loadCategories } from "@/lib/server/categories";
+import { loadCategories, resolveCategory } from "@/lib/server/categories";
+import { loadGoals } from "@/lib/server/goals";
 import { done, fail, type Outcome } from "@/lib/server/outcome";
 import { refundsOf } from "@/lib/server/refunds";
 import type { ServerSession } from "@/lib/server/session";
@@ -45,7 +37,6 @@ import { correctBalances } from "@/lib/server/settlement";
 import { warsawToday } from "@/lib/today";
 
 const NOT_FOUND = "Tego wpisu już nie ma albo zmienił się w innej karcie. Odśwież stronę.";
-const PICK_CATEGORY = "Wybierz kategorię.";
 const SAVE_ERRORS: ErrorOverrides = {
   "23503": "Wybrane konto albo kategoria już nie istnieje. Odśwież stronę i wybierz ponownie.",
 };
@@ -53,11 +44,12 @@ const SAVE_ERRORS: ErrorOverrides = {
 /** Ile ostatnich wpisów przeglądamy, budując pamięć opisów. */
 const MEMORY_ROWS = 1000;
 
-// Kategorie, konta i pamięć opisów dla okna wpisu, transferu i Ctrl K.
+// Kategorie, konta, cele i pamięć opisów dla okien i Ctrl K.
 export async function loadDictionary(session: ServerSession): Promise<Outcome<EntryDictionary>> {
-  const [{ error, categories }, { accounts }, rows] = await Promise.all([
+  const [{ error, categories }, { accounts }, { goals }, rows] = await Promise.all([
     loadCategories(session),
     loadAccounts(session),
+    loadGoals(session, warsawToday()),
     session.supabase
       .from("transactions")
       .select("description, category_id")
@@ -72,33 +64,19 @@ export async function loadDictionary(session: ServerSession): Promise<Outcome<En
   if (error) return fail(error);
   if (rows.error) return fail(errorMessage(rows.error));
   const byId = new Map(categories.map((c) => [c.id, c]));
-  return done({ categories, accounts, memory: buildMemory(rows.data ?? [], byId) });
+  return done({
+    categories,
+    accounts,
+    goals: openGoals(goals),
+    memory: buildMemory(rows.data ?? [], byId),
+  });
 }
 
-// Kategoria wybrana w formularzu. Domyślna powstaje w bazie przy pierwszym
-// użyciu, nowa – jeśli takiej jeszcze nie ma.
-export async function resolveCategory(
-  session: ServerSession,
-  categories: Category[],
-  { categoryValue, type }: Pick<EntryInput, "categoryValue" | "type">
-): Promise<Outcome<Category>> {
-  let wanted = categoryValue;
-  const name = newCategoryName(categoryValue);
-  if (name !== null) {
-    const target = { name, type };
-    const reserved = reservedCategoryMessage(target);
-    if (reserved) return fail(reserved);
-    const existing = existingCategoryValue(categories, target);
-    if (!existing) return createCategory(session, target);
-    wanted = existing;
-  }
-
-  const own = categories.find((c) => userValue(c) === wanted);
-  const target = own ?? DEFAULT_CATEGORIES.find((c) => defaultValue(c) === wanted);
-  // Rozbicie skarbonki zapisuje tylko skarbonka.
-  if (!target || target.type !== type || isPiggyBreak(target)) return fail(PICK_CATEGORY);
-  const saved = own ?? categories.find((c) => sameCategory(c, target));
-  return saved ? done(saved) : createCategory(session, target);
+/** „Do skarbonki: 50,00 zł. Jest w niej 350,00 zł.” */
+async function describeDeposit(session: ServerSession, amount: number) {
+  const { piggy } = await loadGoals(session, warsawToday());
+  const inside = piggy ? `. Jest w niej ${money(toGrosze(piggy.current.amount))}` : "";
+  return `Do skarbonki: ${money(amount)}${inside}`;
 }
 
 // Wpis razem z takimi samymi z tego dnia – do komunikatu „to już 4. raz”.
@@ -195,13 +173,15 @@ export async function addEntry(
   const known = categories.some((c) => c.id === category.value.id)
     ? categories
     : [...categories, category.value];
-  const [warning, entry] = await Promise.all([
-    correctBalances(session, corrections),
-    describeSaved(session, saved.data.id as Id, input.date, known),
-  ]);
+  const describe = async () => {
+    if (isSaving(category.value)) return describeDeposit(session, toGrosze(input.amount));
+    const entry = await describeSaved(session, saved.data.id as Id, input.date, known);
+    return entry ? savedMessage(entry, today) : "Dodano wpis";
+  };
+  const [warning, message] = await Promise.all([correctBalances(session, corrections), describe()]);
   return done({
     state: "saved",
-    message: entry ? savedMessage(entry, today) : "Dodano wpis",
+    message,
     note: warning ?? unchangedNote(outcomes, { before: [], after }, today),
   });
 }

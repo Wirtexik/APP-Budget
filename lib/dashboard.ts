@@ -5,6 +5,7 @@
 
 import {
   DAY_MONTH,
+  MONTH_NAMES,
   categoryOf,
   dateKey,
   parseDateKey,
@@ -13,7 +14,9 @@ import {
   type Id,
   type Transaction,
 } from "@/lib/budget";
+import { flowType } from "@/lib/categories";
 import { normalizeText } from "@/lib/filters";
+import type { LimitPlan } from "@/lib/limits";
 import { longDate } from "@/lib/piggy-bank";
 import type { UpcomingOccurrence } from "@/lib/recurring";
 
@@ -46,7 +49,7 @@ function shift(key: string, { months = 0, days = 0 }: { months?: number; days?: 
   return dateKey(new Date(date.getFullYear(), date.getMonth() + months, date.getDate() + days));
 }
 
-const monthStart = (key: string) => `${key.slice(0, 7)}-01`;
+export const monthStart = (key: string) => `${key.slice(0, 7)}-01`;
 
 const monthEnd = (key: string) => shift(shift(monthStart(key), { months: 1 }), { days: -1 });
 
@@ -66,7 +69,7 @@ const dayNumber = (key: string) => Date.parse(`${key}T00:00:00Z`) / 86_400_000;
 const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
 
 function add(flow: Flow, row: FlowRow, categoryById: Categories) {
-  const type = categoryOf(row, categoryById)?.type;
+  const type = flowType(categoryOf(row, categoryById));
   if (type === "przychod") flow.income += toGrosze(row.amount);
   else if (type === "wydatek") flow.expenses += toGrosze(row.amount);
 }
@@ -125,7 +128,8 @@ export function expensesByCategory(
   const totals = new Map<string, CategoryTotal>();
   for (const row of rows) {
     const category = categoryOf(row, categoryById);
-    if (category?.type !== "wydatek" || day(row) < monthStart(today) || day(row) > today) continue;
+    if (!category || flowType(category) !== "wydatek") continue;
+    if (day(row) < monthStart(today) || day(row) > today) continue;
     const key = normalizeText(category.name);
     const entry = totals.get(key) ?? { category, ids: [], total: 0 };
     if (!entry.ids.includes(category.id)) entry.ids.push(category.id);
@@ -214,19 +218,38 @@ export const paymentsThisMonth = (payments: Payment[], today: string) =>
 /**
  * `empty` – nic zapisanego ani zaplanowanego, `noIncome` – same wydatki,
  * `short` – na dziś jest na plusie, ale nie wystarczy na zaplanowane płatności,
- * `over` – już na minusie, `onTrack` – na koniec miesiąca coś zostanie.
+ * `over` – już na minusie, `overLimits` – zaplanowane płatności nie mieszczą się
+ * w limitach albo limity już przekroczono, `savingShort` – nie wystarczy na plan
+ * odkładania, `onTrack` – na koniec miesiąca coś zostanie.
  */
-export type MonthState = "empty" | "noIncome" | "onTrack" | "short" | "over";
+export type MonthState =
+  | "empty"
+  | "noIncome"
+  | "onTrack"
+  | "short"
+  | "over"
+  | "overLimits"
+  | "savingShort";
 
-export interface MonthOutlook extends Flow {
+/** To, co z limitów i celów wchodzi do obliczeń miesiąca. */
+export interface MonthPlan extends LimitPlan {
+  /** Odłożone w tym miesiącu; ujemne, gdy więcej z celów wróciło. */
+  saved: number;
+}
+
+export interface MonthOutlook extends Flow, MonthPlan {
   state: MonthState;
-  /** Przychody − wydatki do dziś. */
+  /** Przychody − wydatki − odłożone, do dziś. */
   left: number;
   /** Zaplanowane od dziś do końca miesiąca. */
   incoming: number;
   outgoing: number;
-  /** Ile zostanie na koniec miesiąca, gdy wszystko zaplanowane dojdzie do skutku. */
+  /** Ile zostanie z przychodów na koniec miesiąca, gdy wszystko zaplanowane dojdzie do skutku. */
+  balance: number;
+  /** Ile jeszcze można wydać: mniejsza z kwot, które wynikają z limitów i z przychodów. */
   remaining: number;
+  /** O `remaining` decydują limity, a nie przychody. */
+  byLimits: boolean;
   /** Dni po dzisiejszym; ostatniego dnia miesiąca 0. */
   daysLeft: number;
   /** Ile wypada na dzień, w pełnych złotych; null, gdy nie ma czego dzielić. */
@@ -235,7 +258,14 @@ export interface MonthOutlook extends Flow {
   usedPercent: number | null;
 }
 
-export function monthOutlook(flow: Flow, payments: Payment[], today: string): MonthOutlook {
+const NO_PLAN: MonthPlan = { spending: null, toSave: 0, saved: 0 };
+
+export function monthOutlook(
+  flow: Flow,
+  payments: Payment[],
+  today: string,
+  { spending, toSave, saved }: MonthPlan = NO_PLAN
+): MonthOutlook {
   const { income, expenses } = flow;
   const end = monthEnd(today);
   let incoming = 0;
@@ -246,15 +276,26 @@ export function monthOutlook(flow: Flow, payments: Payment[], today: string): Mo
     else outgoing -= amount;
   }
 
-  const left = income - expenses;
-  const remaining = left + incoming - outgoing;
+  const left = income - expenses - saved;
+  const balance = left + incoming - outgoing;
+  // Z celów też przychodzą pieniądze do wydania.
+  const hasIncome = income + incoming + Math.max(0, -saved) > 0;
+  const inLimits = spending ? spending.limit - spending.used - spending.planned : null;
+
+  // Limit nie może obiecać pieniędzy, których nie ma, a plan odkładania ma pierwszeństwo
+  // przed wydawaniem. Bez przychodów (np. przed wypłatą) liczą się same limity.
+  const fromIncome = balance - toSave;
+  const byLimits = inLimits !== null && (!hasIncome || inLimits <= fromIncome);
+  const remaining = byLimits ? inLimits : fromIncome;
   const daysLeft = daysBetween(today, end);
   const perDay = daysLeft > 0 ? Math.floor(remaining / daysLeft / 100) * 100 : 0;
 
   let state: MonthState;
-  if (income + incoming === 0) state = expenses + outgoing === 0 ? "empty" : "noIncome";
-  else if (remaining >= 0) state = "onTrack";
-  else state = left >= 0 ? "short" : "over";
+  if (!hasIncome && !spending) state = expenses + outgoing + saved === 0 ? "empty" : "noIncome";
+  else if (hasIncome && balance < 0) state = left >= 0 ? "short" : "over";
+  else if (inLimits !== null && inLimits < 0) state = "overLimits";
+  else if (remaining < 0) state = "savingShort";
+  else state = "onTrack";
 
   return {
     income,
@@ -263,10 +304,15 @@ export function monthOutlook(flow: Flow, payments: Payment[], today: string): Mo
     left,
     incoming,
     outgoing,
+    balance,
     remaining,
+    byLimits,
     daysLeft,
     perDay: perDay > 0 ? perDay : null,
     usedPercent: income > 0 ? Math.round((expenses / income) * 100) : null,
+    spending,
+    toSave,
+    saved,
   };
 }
 
@@ -289,6 +335,12 @@ export function pastDayLabel(date: string, today: string) {
   if (days === 0) return "dziś";
   return days === 1 ? "wczoraj" : longDate(date, today);
 }
+
+/** Nazwa miesiąca z daty albo z `RRRR-MM`, w mianowniku: „Grudzień”. */
+export const monthName = (key: string) => MONTH_NAMES[Number(key.slice(5, 7)) - 1];
+
+/** „Grudzień 2026”. */
+export const monthAndYear = (key: string) => `${monthName(key)} ${key.slice(0, 4)}`;
 
 /** Miesiąc w dopełniaczu: „grudnia”. */
 export const monthGenitive = (date: string) =>

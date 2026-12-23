@@ -12,21 +12,13 @@ Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w 
 - **Praca na gałęzi `v2`.** `main` ze starą aplikacją działa do dnia przełączenia. Nowe widoki mają własne adresy (`/pulpit`, `/transakcje`…), a pod `/` do przełączenia zostaje stary interfejs.
 - **Baza: tylko dokładamy.** Nowe tabele i opcjonalne kolumny; istniejących wierszy nie zmieniamy ani nie usuwamy, więc stara wersja działa na tej samej bazie. Przed każdą migracją kopia, po niej porównanie liczby i sumy wpisów. Schemat każdej migracji najpierw do akceptacji.
 - **Bezpieczeństwo na bieżąco.** Wykryte problemy naprawiamy od razu. Ciasteczka sesji tylko po HTTPS, nagłówki blokujące osadzanie strony (`next.config.ts`), `npm audit` bez podatności.
-- **Bez wyjątków do zapamiętania.** Gdy aplikacja nie wie, czy saldo konta już coś uwzględnia, pyta przed zapisem („Pytanie o saldo” w [ARCHITECTURE.md](ARCHITECTURE.md)). Każdy nowy sposób zapisu, który zmienia saldo, ma pytać tak samo: wpłaty na cele (etap 5), przeciąganie wpisów i zlecenia stałe (etap 6), import (etap 7).
+- **Bez wyjątków do zapamiętania.** Gdy aplikacja nie wie, czy saldo konta już coś uwzględnia, pyta przed zapisem („Pytanie o saldo” w [ARCHITECTURE.md](ARCHITECTURE.md)). Każdy nowy sposób zapisu, który zmienia saldo, ma pytać tak samo: przeciąganie wpisów i zlecenia stałe (etap 6), import (etap 7).
 
 ## Etapy
 
-Etapy 1–4 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
+Etapy 1–5 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `build`) i akceptacja.
-
-### 5. Budżety i cele (migracja)
-
-- [ ] Limity miesięczne na kategorie; pierścień i kwota na dzień na Pulpicie liczą się z limitów, a kółka wokół pierścienia pokazują ich wykorzystanie (przekroczone na czerwono).
-- [ ] Cele oszczędnościowe z kwotą i terminem.
-- [ ] Skarbonka jako cel. Historia skarbonek zostaje, a sposób przejścia (dziś wrzucenie to wydatek) wymaga decyzji przed migracją.
-- [ ] Pulpit: „Nowy limit” i „Wpłać na cel” otwierają formularze, kafel „Odłożone” sumuje cele.
-- [ ] Powiadomienia także o przekroczonym limicie, jutrzejszej płatności i postępie celu.
 
 ### 6. Analityka, Kalendarz i Stałe płatności (bez zmian w bazie)
 
@@ -44,7 +36,7 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 
 - [ ] Wersja na telefon: wszystkie gotowe widoki dopasowane do małego ekranu i dotyku, a także dzwonek z powiadomieniami (dziś jest tylko w menu na komputerze).
 - [ ] Przełączenie `/` na nowy interfejs i usunięcie `components/desktop`, `components/mobile` oraz nieużywanego kodu.
-- [ ] Usunięcie kopii tabel sprzed migracji kont, znajomych i salda: `drop schema kopia cascade`.
+- [ ] Usunięcie kopii tabel sprzed migracji wersji 2.0: `drop schema kopia cascade`.
 - [ ] Usunięcie liczenia salda od dnia, gdy każde konto było już raz wyrównane (nie ma `opening_at` = null): `lib/server/settlement.ts`, `corrections` w `lib/balance-question.ts` i warunek w `account_balances()`.
 
 ## Odłożone (bez terminu)

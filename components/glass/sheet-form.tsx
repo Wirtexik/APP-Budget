@@ -19,6 +19,32 @@ export interface SheetRemoval {
   onConfirm: () => void;
 }
 
+/** Tytuł okna i krzyżyk. */
+export function SheetHeader({
+  title,
+  busy,
+  onClose,
+}: {
+  title: string;
+  busy: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <header className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
+      <h2 className="min-w-0 truncate text-xl font-semibold tracking-[-0.02em]">{title}</h2>
+      <button
+        type="button"
+        aria-label="Zamknij"
+        disabled={busy}
+        onClick={onClose}
+        className="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink"
+      >
+        <X aria-hidden className="size-5" />
+      </button>
+    </header>
+  );
+}
+
 /**
  * Szkielet formularza w oknie: tytuł, przewijana treść i stopka z błędem oraz
  * zapisem. Usuwanie prosi o potwierdzenie w tym samym miejscu.
@@ -52,18 +78,7 @@ export function SheetForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex h-full max-h-dvh flex-col sm:max-h-[88dvh]">
-      <header className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
-        <h2 className="min-w-0 truncate text-xl font-semibold tracking-[-0.02em]">{title}</h2>
-        <button
-          type="button"
-          aria-label="Zamknij"
-          disabled={busy}
-          onClick={onClose}
-          className="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink"
-        >
-          <X aria-hidden className="size-5" />
-        </button>
-      </header>
+      <SheetHeader title={title} busy={busy} onClose={onClose} />
 
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 sm:px-7">
         {children}

@@ -22,6 +22,8 @@ export interface TransferInput {
   date: string;
   fee: number | null;
   description: string | null;
+  /** Wpłata na cel albo wypłata z niego; null = zwykły transfer. */
+  goal: { id: Id; out: boolean } | null;
 }
 
 export type ParsedTransfer = { ok: true; value: TransferInput } | { ok: false; error: string };
@@ -53,5 +55,9 @@ export function parseTransferInput(raw: unknown): ParsedTransfer {
   if (description.length > MAX_DESCRIPTION) {
     return fail(`Opis może mieć najwyżej ${MAX_DESCRIPTION} znaków.`);
   }
-  return { ok: true, value: { from, to, amount, date, fee, description: description || null } };
+  return {
+    ok: true,
+    // Cel podpisuje tylko okno wpłaty (lib/goal-input.ts).
+    value: { from, to, amount, date, fee, description: description || null, goal: null },
+  };
 }

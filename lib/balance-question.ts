@@ -69,7 +69,10 @@ export const refundMovement = (
   },
 ];
 
-/** Opłata schodzi z konta, z którego wychodzi transfer. */
+/**
+ * Opłata schodzi z konta, z którego wychodzi transfer. Odłożenie na cel, który leży na tym
+ * samym koncie, niczego nie przesuwa.
+ */
 export const transferMovement = ({
   from,
   to,
@@ -83,6 +86,7 @@ export const transferMovement = ({
   fromMoment?: string | null;
   toMoment?: string | null;
 }): Movement => {
+  if (from === to) return [];
   const day = date.slice(0, 10);
   const total = toGrosze(amount) + toGrosze(fee ?? 0);
   return [

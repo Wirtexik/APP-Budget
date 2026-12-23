@@ -1,15 +1,17 @@
 import type { CSSProperties } from "react";
 import { Instrument_Serif } from "next/font/google";
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Plus } from "lucide-react";
+import { ArrowUpRight, CalendarDays } from "lucide-react";
 
+import { NewLimitButton } from "@/components/budgets/new-limit-button";
 import { SPAN } from "@/components/glass/grid";
-import { Orbit, type Satellite } from "@/components/dashboard/orbit";
+import { Orbit, type Ring, type Satellite } from "@/components/dashboard/orbit";
 import { glassButton } from "@/components/glass/button";
 import { Glow } from "@/components/glass/glow";
 import { RisingWords } from "@/components/glass/rising-title";
 import { RollingNumber } from "@/components/glass/rolling-number";
 import type { MonthOutlook } from "@/lib/dashboard";
+import { usedPercent } from "@/lib/limits";
 import { wholeZloty } from "@/lib/money";
 import { daysLeftLabel, monthMessage } from "@/lib/month-message";
 import { cn } from "@/lib/utils";
@@ -33,6 +35,38 @@ function Stat({ label, value }: { label: string; value: number }) {
   );
 }
 
+/** Z limitami pierścień pokazuje ich wykorzystanie, bez nich część wydanych przychodów. */
+function ringOf({ spending, usedPercent: ofIncome }: MonthOutlook): Ring {
+  if (spending) {
+    return { percent: usedPercent(spending), label: "limitów", over: spending.used > spending.limit };
+  }
+  return ofIncome === null
+    ? { percent: null, label: "bez przychodów", over: false }
+    : { percent: ofIncome, label: "przychodów", over: ofIncome > 100 };
+}
+
+interface Figure {
+  label: string;
+  value: number;
+}
+
+function leftFigures({ spending, left, income, expenses, saved }: MonthOutlook): Figure[] {
+  if (spending) {
+    const inLimits = spending.limit - spending.used;
+    return [{ label: inLimits >= 0 ? "zostało w limitach" : "ponad limity", value: Math.abs(inLimits) }];
+  }
+  const figures: Figure[] = [
+    left >= 0
+      ? { label: "zostało z przychodów", value: left }
+      : income > 0
+        ? { label: "ponad przychody", value: -left }
+        : { label: "wydane do dziś", value: expenses },
+  ];
+  // Bez tego przychody minus wydatki z kafli nie dawałyby tej samej kwoty.
+  if (saved !== 0) figures.push({ label: saved > 0 ? "odłożone" : "wróciło z celów", value: Math.abs(saved) });
+  return figures;
+}
+
 /** Karta główna: jak idzie miesiąc i na co poszło najwięcej. */
 export function HeroCard({
   month,
@@ -49,7 +83,7 @@ export function HeroCard({
 }) {
   const { title, text } = monthMessage(outlook, month);
   const [before, accent, after] = title;
-  const { income, left, incoming, outgoing } = outlook;
+  const { incoming, outgoing } = outlook;
   // Tytuł widoku ma dwa słowa; te w karcie pojawiają się zaraz po nich.
   const accentFrom = 2 + wordCount(before);
 
@@ -86,12 +120,9 @@ export function HeroCard({
         </p>
 
         <dl className="mt-[18px] mb-5 flex flex-wrap gap-x-[26px] gap-y-3">
-          <Stat
-            label={
-              left >= 0 ? "zostało z przychodów" : income > 0 ? "ponad przychody" : "wydane do dziś"
-            }
-            value={Math.abs(left)}
-          />
+          {leftFigures(outlook).map((figure) => (
+            <Stat key={figure.label} {...figure} />
+          ))}
           {paymentsKnown && <Stat label="płatności przed Tobą" value={outgoing} />}
           {incoming > 0 && <Stat label="wpływy przed Tobą" value={incoming} />}
         </dl>
@@ -101,13 +132,14 @@ export function HeroCard({
             Zobacz budżety
             <ArrowUpRight aria-hidden />
           </Link>
-          <Link href="/budzety" className={glassButton({ tone: "outline" })}>
-            <Plus aria-hidden />
-            Nowy limit
-          </Link>
+          <NewLimitButton tone="outline" />
         </div>
       </div>
-      <Orbit percent={outlook.usedPercent} satellites={satellites} />
+      <Orbit
+        ring={ringOf(outlook)}
+        satellites={satellites}
+        listLabel={outlook.spending ? "Limity kategorii" : "Największe wydatki miesiąca"}
+      />
     </section>
   );
 }

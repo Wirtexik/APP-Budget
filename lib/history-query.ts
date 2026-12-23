@@ -25,7 +25,7 @@ import {
   type HistoryFilters,
 } from "@/lib/filters";
 import { refundRow, refundTitle, type RefundDetails, type RefundRow } from "@/lib/refunds";
-import { transferRow, transferTitle, type Transfer, type TransferRow } from "@/lib/transfers";
+import { routeOf, transferRow, transferTitle, type Transfer, type TransferRow } from "@/lib/transfers";
 
 export interface HistoryQuery extends HistoryFilters {
   /** Same transfery między kontami, bez wpisów. */
@@ -185,10 +185,13 @@ export function selectGroups(
     inDates(t.date.slice(0, 10), query)
   );
   if (query.sort === "date_asc") matching.reverse();
-  return groupEntries(matching, categoryById, merge).filter((g) => inAmounts(g.total, query));
+  return groupEntries(matching, categoryById, merge).filter(
+    // Wpis skarbonki ma w bazie typ, ale nie jest ani wydatkiem, ani przychodem.
+    (g) => inAmounts(g.total, query) && (query.type === null || g.type === query.type)
+  );
 }
 
-/** Transfery pasujące do zapytania; szukanie obejmuje opis i nazwy kont. */
+/** Transfery pasujące do zapytania; szukanie obejmuje opis, cel i nazwy kont. */
 export function selectTransfers(
   transfers: Transfer[],
   accounts: Account[],
@@ -202,7 +205,7 @@ export function selectTransfers(
       inAmounts(total, query) &&
       (!accountId || [transfer.from_account_id, transfer.to_account_id].includes(accountId)) &&
       matchesQuery(
-        `transfer ${transfer.description ?? ""} ${transferTitle(transfer, accounts)}`,
+        `transfer ${transfer.description ?? ""} ${transferTitle(transfer, accounts)} ${routeOf(transfer, accounts)}`,
         query.query
       )
   );

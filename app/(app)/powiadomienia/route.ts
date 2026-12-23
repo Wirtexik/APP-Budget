@@ -1,4 +1,5 @@
 import { loadInbox } from "@/lib/server/friend-transfers";
+import { loadNotices } from "@/lib/server/notices";
 import { readSession } from "@/lib/server/session";
 
 // Powiadomienia i lista znajomych dla powłoki. Osobna trasa, a nie akcja: akcje
@@ -7,8 +8,11 @@ export async function GET() {
   const session = await readSession();
   if (!session) return Response.json({ error: "Sesja wygasła." }, { status: 401 });
 
-  const { error, ...inbox } = await loadInbox(session);
-  return error !== null
-    ? Response.json({ error }, { status: 502 })
-    : Response.json(inbox, { headers: { "Cache-Control": "private, no-store" } });
+  const [{ error, ...inbox }, notices] = await Promise.all([loadInbox(session), loadNotices(session)]);
+  if (error !== null) return Response.json({ error }, { status: 502 });
+  // Bez informacji o limitach czy celach sprawy do decyzji i tak mają działać.
+  return Response.json(
+    { ...inbox, notices: notices.value ?? [] },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }

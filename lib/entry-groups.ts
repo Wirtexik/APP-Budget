@@ -12,6 +12,7 @@ import {
   type Entry,
   type Id,
 } from "@/lib/budget";
+import { flowType } from "@/lib/categories";
 import { normalizeText } from "@/lib/filters";
 
 export interface EntryGroup {
@@ -19,7 +20,7 @@ export interface EntryGroup {
   key: string;
   /** `RRRR-MM-DD`. */
   date: string;
-  /** Typ z kategorii; null dla wpisu bez kategorii (nie liczy się do sum). */
+  /** null dla wpisu skarbonki i wpisu bez kategorii: nie liczą się do sum. */
   type: CategoryType | null;
   /** Suma wpisów w groszach, zawsze dodatnia. */
   total: number;
@@ -58,7 +59,7 @@ export function groupEntries(
       groups.set(key, {
         key,
         date: t.date.slice(0, 10),
-        type: category?.type ?? null,
+        type: flowType(category),
         total: toGrosze(t.amount),
         entries: [t],
       });
@@ -75,6 +76,6 @@ export function groupDescription(group: EntryGroup) {
   return texts.find((text) => /^\p{Lu}/u.test(text)) ?? texts[0];
 }
 
-/** Kwota ze znakiem, w groszach: wydatek ujemny, wpis bez kategorii 0. */
+/** Kwota ze znakiem, w groszach: wydatek ujemny; wpis skarbonki i bez kategorii 0. */
 export const signedTotal = (group: EntryGroup) =>
   group.type === "przychod" ? group.total : group.type === "wydatek" ? -group.total : 0;

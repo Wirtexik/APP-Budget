@@ -9,11 +9,13 @@ import { SheetForm } from "@/components/glass/sheet-form";
 import type { Account } from "@/lib/accounts";
 import { sanitizeAmountInput } from "@/lib/amount-input";
 import { MAX_DESCRIPTION } from "@/lib/entry-input";
+import type { TransferFormValues } from "@/lib/transfer-input";
 import type { Transfer } from "@/lib/transfers";
 
 /** Transfer w oknie: nowy z Pulpitu albo edycja z listy. */
 export function TransferSheet({
   transfer,
+  initial,
   accounts,
   today,
   onClose,
@@ -21,6 +23,7 @@ export function TransferSheet({
 }: {
   /** null = nowy. */
   transfer: Transfer | null;
+  initial?: Partial<TransferFormValues>;
   accounts: Account[];
   today: string;
   onClose: () => void;
@@ -28,6 +31,7 @@ export function TransferSheet({
 }) {
   const { values, set, notice, busy, submit, remove } = useTransferForm({
     transfer,
+    initial,
     accounts,
     today,
     onBusyChange,

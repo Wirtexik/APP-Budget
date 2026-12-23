@@ -54,7 +54,7 @@ const LABELS: Record<Target["kind"], string> = {
 
 export function FriendProvider({ children }: { children: ReactNode }) {
   const { dictionary } = useDictionary();
-  const { inbox, reload } = useNotifications();
+  const { inbox } = useNotifications();
   // `key` wymusza świeży formularz przy każdym otwarciu.
   const [sheet, setSheet] = useState<{ key: number; open: boolean; target: Target | null }>({
     key: 0,
@@ -69,10 +69,6 @@ export function FriendProvider({ children }: { children: ReactNode }) {
     setSheet((s) => ({ key: s.key + 1, open: true, target }));
   }, []);
   const close = useCallback(() => setSheet((s) => ({ ...s, open: false })), []);
-  const done = useCallback(() => {
-    close();
-    void reload();
-  }, [close, reload]);
 
   const sheets = useMemo<FriendSheets>(
     () => ({
@@ -90,7 +86,7 @@ export function FriendProvider({ children }: { children: ReactNode }) {
   const only = friends.length === 1 ? friends[0].id : null;
 
   function content(target: Target, known: EntryDictionary) {
-    const common = { today, onDone: done, onClose: close, onBusyChange: setBusy };
+    const common = { today, onDone: close, onClose: close, onBusyChange: setBusy };
     switch (target.kind) {
       case "send":
         return (

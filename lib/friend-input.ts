@@ -2,22 +2,11 @@
 // wpisach: akcję może wywołać każdy zalogowany z dowolną treścią.
 
 import { AMOUNT_ERROR, parseAmount, type Id } from "@/lib/budget";
-import {
-  MAX_CATEGORY_NAME,
-  MAX_DESCRIPTION,
-  isId,
-  newCategoryName,
-} from "@/lib/entry-input";
+import { PIGGY_DEPOSIT, defaultValue } from "@/lib/categories";
+import { MAX_DESCRIPTION, categoryValueError, isId } from "@/lib/entry-input";
+import { fail, fields, ok, text, type Parsed } from "@/lib/form-input";
 import type { FriendTransferKind } from "@/lib/friend-transfers";
 import { isDateKey } from "@/lib/history-query";
-
-export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
-
-const fail = (error: string) => ({ ok: false, error }) as const;
-const ok = <T>(value: T) => ({ ok: true, value }) as const;
-const fields = (raw: unknown) =>
-  (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** Mój wydatek z przelewu: kategoria, konto i dzień. */
 export interface PayFormValues {
@@ -88,11 +77,10 @@ function parseTitle(raw: unknown): Parsed<string> {
 export function parsePayInput(raw: unknown, today: string): Parsed<PayInput> {
   const data = fields(raw);
   const categoryValue = text(data.categoryValue);
-  const name = newCategoryName(categoryValue);
-  if (!categoryValue || name === "") return fail("Wybierz kategorię.");
-  if (name && name.length > MAX_CATEGORY_NAME) {
-    return fail(`Nazwa kategorii może mieć najwyżej ${MAX_CATEGORY_NAME} znaków.`);
-  }
+  const wrongCategory = categoryValueError(categoryValue);
+  if (wrongCategory) return fail(wrongCategory);
+  // Tytuł „skarbonka” podpowiada tę kategorię, a przelew do znajomego to nie odkładanie.
+  if (categoryValue === defaultValue(PIGGY_DEPOSIT)) return fail("Wybierz inną kategorię niż Skarbonka.");
   const accountId = data.accountId ?? null;
   if (accountId !== null && !isId(accountId)) return fail("Wybierz konto.");
   const date = text(data.date);

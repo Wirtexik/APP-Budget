@@ -49,10 +49,19 @@ Nowy interfejs działa na tych samych danych, pod własnymi adresami. Na razie j
 dopracowany na komputer.
 
 - **Pulpit** (`/pulpit`): ile zostaje do końca miesiąca i ile to na dzień,
-  suma na kontach, najbliższe płatności, porównanie z poprzednim miesiącem,
-  przychody i wydatki z 3, 6 albo 12 miesięcy, wydatki według kategorii
-  i ostatnie wpisy. Elementy z napisem „etap N” zaczną działać w kolejnych
+  wykorzystanie limitów, suma na kontach, odłożone pieniądze, najbliższe
+  płatności, porównanie z poprzednim miesiącem, przychody i wydatki z 3, 6
+  albo 12 miesięcy, wydatki według kategorii i ostatnie wpisy. Elementy z napisem „etap N” zaczną działać w kolejnych
   etapach.
+- **Budżety i cele** (`/budzety`): miesięczny limit na kategorię z paskiem, ile
+  z niego zostało, a pod limitami cele z kwotą i terminem. Limit obowiązuje co
+  miesiąc, dopóki go nie zmienisz.
+- **Odkładanie na cel:** wybierasz konto, na którym leżą pieniądze, i wpłacasz
+  z niego albo z innego. Odłożone pieniądze nie są wydatkiem, więc zakup z nich
+  liczy się raz. Aplikacja ostrzega, gdy transfer sięga po to, co odłożone.
+- **Skarbonka** jest wspólna dla obu wersji: w 2.0 to jeden z celów, z historią
+  rozbitych skarbonek. Obecny interfejs nadal liczy wrzucenie jako wydatek, więc
+  jego sumy za miesiąc są większe niż w 2.0.
 - **Konta** (`/konta`): bank, oszczędności, portfele typu Revolut i gotówka
   z saldem każdego z nich i wspólną sumą. Każdy zaczyna z „Kontem głównym”
   i „Gotówką”, a kolejne dodaje sam. Nieużywane konto można schować.
@@ -68,8 +77,9 @@ dopracowany na komputer.
   nie widzi cudzych kont, sald ani innych wpisów.
 - **Zwroty:** gdy zapłacisz 100 zł za kolację i dostaniesz 50 zł, kolacja kosztuje
   50 zł, a zwrot nie udaje przychodu. O zwrot możesz poprosić prosto z wpisu.
-- **Powiadomienia:** zaproszenia, prośby i przelewy, które czekają na Twoją decyzję,
-  są przy dzwonku w menu. Pojawiają się od razu, bez odświeżania strony.
+- **Powiadomienia:** przy dzwonku w menu są sprawy, które czekają na Twoją decyzję
+  (zaproszenia, prośby i przelewy), oraz przekroczone limity, jutrzejsze płatności
+  i postęp celów. Zmiany od znajomych pojawiają się od razu, bez odświeżania strony.
 - **Transakcje** (`/transakcje`): cała historia z transferami i zwrotami, wyszukiwarką,
   filtrami (także jednego konta) i łączeniem takich samych wpisów z jednego dnia
   („Kawa ×3”).
@@ -108,9 +118,9 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
    Potem, w kolejności nazw, uruchom pliki z
    [`supabase/migrations/`](supabase/migrations/) (zlecenia stałe, `pg_cron`,
    ograniczenia, indeksy i optymalizacja RLS, konta i transfery, znajomi i zwroty,
-   sygnał na żywo, kody znajomych, saldo co do chwili). Gdy Supabase ostrzeże
-   o tabeli `stan_przed` albo `salda_przed` bez RLS, wybierz *Run without RLS*:
-   to tabele tymczasowe.
+   sygnał na żywo, kody znajomych, saldo co do chwili, limity i cele).
+   Gdy Supabase ostrzeże o tabeli `stan_przed` albo `salda_przed` bez RLS,
+   wybierz *Run without RLS*: to tabele tymczasowe.
 
 4. Dodaj użytkownika w *Authentication → Users → Add user*. Adres e-mail musi
    mieć postać `login@budzet.local` (użytkownik wpisze w aplikacji tylko
@@ -139,9 +149,9 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
-  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, Znajomi, zapis wpisów
+  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, Budżety, Znajomi, zapis wpisów
 components/
-  dashboard/, transactions/, entry/, accounts/, friends/, notifications/,
+  dashboard/, transactions/, entry/, accounts/, budgets/, friends/, notifications/,
   glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
@@ -156,7 +166,7 @@ design/ikony/         źródła ikon aplikacji i skrypt, który z nich robi PNG
 supabase/
   schema.sql          schemat bazy + RLS
   migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS, konta i transfery,
-                      znajomi i zwroty, saldo co do chwili
+                      znajomi i zwroty, saldo co do chwili, limity i cele
 ```
 
 Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):

@@ -14,6 +14,7 @@ import {
 
 import { SPAN } from "@/components/glass/grid";
 import { useTransferEditor } from "@/components/accounts/transfer-provider";
+import { useBudgetEditor } from "@/components/budgets/budget-provider";
 import { StageChip } from "@/components/dashboard/stage-chip";
 import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glow } from "@/components/glass/glow";
@@ -23,16 +24,16 @@ import { cn } from "@/lib/utils";
 
 type QuickTile = { icon: LucideIcon; label: string; hint: string } & (
   | { entry: CategoryType }
-  | { transfer: true }
+  | { open: "transfer" | "deposit" }
   /** Zadziała razem z tym widokiem; do tego czasu prowadzi do jego zapowiedzi. */
   | { view: ViewId }
 );
 
-const tiles = (month: string): QuickTile[] => [
+const tiles = (month: string, goalHint: string | null): QuickTile[] => [
   { icon: TrendingDown, label: "Dodaj wydatek", hint: "np. kawa 14,50", entry: "wydatek" },
   { icon: TrendingUp, label: "Dodaj przychód", hint: "wypłata, premia, zwrot", entry: "przychod" },
-  { icon: ArrowLeftRight, label: "Transfer między kontami", hint: "bez udawania wydatku", transfer: true },
-  { icon: PiggyBank, label: "Wpłać na cel", hint: "wakacje, laptop, poduszka", view: "budzety" },
+  { icon: ArrowLeftRight, label: "Transfer między kontami", hint: "bez udawania wydatku", open: "transfer" },
+  { icon: PiggyBank, label: "Wpłać na cel", hint: goalHint ?? "wakacje, laptop, poduszka", open: "deposit" },
   { icon: FileUp, label: "Wczytaj wyciąg", hint: "plik CSV z banku", view: "import" },
   { icon: FileChartColumn, label: `Raport ${month}`, hint: "podsumowanie miesiąca", view: "analityka" },
 ];
@@ -62,16 +63,26 @@ function Content({
 export function QuickTiles({
   index,
   month,
+  goalHint,
 }: {
   /** Numer pierwszego kafla w kolejności wejścia. */
   index: number;
   /** W dopełniaczu: „grudnia”. */
   month: string;
+  /** „Wakacje: brakuje 1 800 zł”; null, gdy żaden cel nie czeka na wpłatę. */
+  goalHint: string | null;
 }) {
   const { openNew } = useEntryEditor();
   const { openTransfer } = useTransferEditor();
+  const { openMove } = useBudgetEditor();
 
-  return tiles(month).map((tile, i) => {
+  function run(tile: Exclude<QuickTile, { view: ViewId }>) {
+    if ("entry" in tile) openNew({ type: tile.entry });
+    else if (tile.open === "transfer") openTransfer();
+    else openMove();
+  }
+
+  return tiles(month, goalHint).map((tile, i) => {
     const className = cn(
       SPAN.third,
       "rise glow-card glass-card flex cursor-pointer items-center gap-3 rounded-[20px] px-3.5 py-[11px] text-left transition-transform duration-[450ms] ease-spring hover:-translate-y-1"
@@ -90,7 +101,7 @@ export function QuickTiles({
       <button
         key={tile.label}
         type="button"
-        onClick={() => ("entry" in tile ? openNew({ type: tile.entry }) : openTransfer())}
+        onClick={() => run(tile)}
         className={className}
         style={style}
       >

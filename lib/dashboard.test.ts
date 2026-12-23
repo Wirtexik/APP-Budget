@@ -30,6 +30,8 @@ const categories: Category[] = [
   { id: "food2", name: "jedzenie ", type: "wydatek" },
   { id: "bills", name: "Rachunki", type: "wydatek" },
   { id: "pay", name: "Wynagrodzenie", type: "przychod" },
+  { id: "piggy", name: "Skarbonka", type: "wydatek" },
+  { id: "broke", name: "Ze skarbonki", type: "przychod" },
 ];
 const byId = new Map(categories.map((c) => [c.id, c]));
 
@@ -122,6 +124,12 @@ describe("sumy miesięcy", () => {
     expect([flows[0].month, flows[11].month]).toEqual(["2026-01", "2026-12"]);
     expect(flows[10]).toEqual({ month: "2026-11", income: 0, expenses: 10_000 });
     expect(flows[11]).toEqual({ month: "2026-12", income: 740_000, expenses: 30 });
+  });
+
+  it("skarbonka nie jest wydatkiem ani przychodem", () => {
+    const saving = [row("2026-12-05", 50, "piggy"), row("2026-12-06", 300, "broke"), row("2026-12-07", 10, "food")];
+    expect(flowUntil(saving, byId, TODAY)).toEqual({ income: 0, expenses: 1_000 });
+    expect(expensesByCategory(saving, byId, TODAY).map(({ category }) => category.id)).toEqual(["food"]);
   });
 
   it("liczą od początku miesiąca do podanego dnia włącznie", () => {
@@ -247,7 +255,9 @@ describe("monthOutlook", () => {
       left: 350_400,
       incoming: 10_000,
       outgoing: 7_900,
+      balance: 352_500,
       remaining: 352_500,
+      byLimits: false,
       daysLeft: 8,
       perDay: 44_000,
       usedPercent: 57,
@@ -275,6 +285,85 @@ describe("monthOutlook", () => {
   it("bez przychodów nie podaje procentu ani kwoty na dzień", () => {
     const outlook = monthOutlook({ income: 0, expenses: 5_000 }, [], TODAY);
     expect([outlook.usedPercent, outlook.perDay]).toEqual([null, null]);
+  });
+});
+
+describe("monthOutlook z limitami", () => {
+  const spending = (limit: number, used: number, planned = 0) => ({ limit, used, planned });
+  const outlook = (
+    flow: { income: number; expenses: number },
+    plan: { spending: ReturnType<typeof spending> | null; toSave?: number; saved?: number },
+    ...payments: Payment[]
+  ) => monthOutlook(flow, payments, TODAY, { toSave: 0, saved: 0, ...plan });
+
+  it("kwota na dzień wynika z limitów po zaplanowanych w nich płatnościach", () => {
+    expect(
+      outlook(
+        { income: 820_000, expenses: 469_600 },
+        { spending: spending(545_000, 469_600, 27_500) },
+        payment("2026-12-24", -27_500)
+      )
+    ).toMatchObject({ state: "onTrack", byLimits: true, remaining: 47_900, balance: 322_900, perDay: 5_900 });
+  });
+
+  it("limit nie obiecuje pieniędzy, których nie ma", () => {
+    expect(
+      outlook({ income: 100_000, expenses: 60_000 }, { spending: spending(200_000, 60_000) })
+    ).toMatchObject({ state: "onTrack", byLimits: false, remaining: 40_000, perDay: 5_000 });
+  });
+
+  it("niewpłacona część planu odkładania nie jest do wydania", () => {
+    const flow = { income: 500_000, expenses: 300_000 };
+    expect(outlook(flow, { spending: null, toSave: 60_000 })).toMatchObject({ state: "onTrack", remaining: 140_000 });
+    expect(outlook(flow, { spending: spending(480_000, 300_000), toSave: 60_000 })).toMatchObject({
+      byLimits: false,
+      remaining: 140_000,
+    });
+    expect(outlook(flow, { spending: null, toSave: 230_000 }).state).toBe("savingShort");
+  });
+
+  it("odłożone zmniejsza to, co zostaje z przychodów, a wypłata z celu to powiększa", () => {
+    const flow = { income: 500_000, expenses: 300_000 };
+    expect(outlook(flow, { spending: null, saved: 50_000 })).toMatchObject({ left: 150_000, remaining: 150_000 });
+    expect(outlook(flow, { spending: null, saved: -50_000 })).toMatchObject({ left: 250_000 });
+    // Limity mówią, ile wolno wydać; odkładanie ich nie zmniejsza.
+    expect(outlook(flow, { spending: spending(310_000, 300_000), saved: 50_000 })).toMatchObject({
+      byLimits: true,
+      remaining: 10_000,
+    });
+  });
+
+  it("zakup za pieniądze z celu nie psuje miesiąca", () => {
+    expect(outlook({ income: 500_000, expenses: 900_000 }, { spending: null, saved: -600_000 })).toMatchObject({
+      state: "onTrack",
+      remaining: 200_000,
+    });
+  });
+
+  it("bez przychodów liczą się same limity, także zanim cokolwiek zapisano", () => {
+    expect(outlook({ income: 0, expenses: 0 }, { spending: spending(80_000, 0), toSave: 60_000 })).toMatchObject({
+      state: "onTrack",
+      byLimits: true,
+      remaining: 80_000,
+      perDay: 10_000,
+    });
+    // Sam plan odkładania to nie limit wydatków.
+    expect(outlook({ income: 0, expenses: 0 }, { spending: null, toSave: 60_000 }).state).toBe("empty");
+  });
+
+  it("najpierw ostrzega o braku pieniędzy, potem o limitach, na końcu o odkładaniu", () => {
+    const over = { spending: spending(10_000, 20_000), toSave: 90_000 };
+    expect(outlook({ income: 10_000, expenses: 20_000 }, over).state).toBe("over");
+    expect(outlook({ income: 25_000, expenses: 20_000 }, over, payment("2026-12-24", -9_000)).state).toBe("short");
+    expect(outlook({ income: 50_000, expenses: 20_000 }, over).state).toBe("overLimits");
+    expect(outlook({ income: 50_000, expenses: 20_000 }, { ...over, spending: spending(20_000, 20_000) }).state).toBe("savingShort");
+    expect(outlook({ income: 0, expenses: 20_000 }, over).state).toBe("overLimits");
+  });
+
+  it("wykorzystany co do grosza limit nie jest przekroczony", () => {
+    const flow = { income: 900_000, expenses: 20_000 };
+    expect(outlook(flow, { spending: spending(20_000, 20_000) })).toMatchObject({ state: "onTrack", perDay: null });
+    expect(outlook(flow, { spending: spending(20_000, 15_000, 5_001) }).state).toBe("overLimits");
   });
 });
 

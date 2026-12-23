@@ -40,7 +40,8 @@ describe("nowy przelew", () => {
   it("odrzuca złą kwotę, kategorię, konto i datę z przyszłości", () => {
     expect(["0", "-5", "abc", ""].map((amount) => error({ amount }))).toEqual(Array(4).fill(error({ amount: "x" })));
     expect(error({ categoryValue: null })).toBe("Wybierz kategorię.");
-    expect(error({ categoryValue: "nowa: " })).toBe("Wybierz kategorię.");
+    expect(error({ categoryValue: "nowa: " })).toBe("Podaj nazwę kategorii.");
+    expect(error({ categoryValue: "default:wydatek:Skarbonka" })).toMatch(/inną kategorię/);
     expect(error({ categoryValue: `nowa:${"x".repeat(41)}` })).toMatch(/40/);
     expect(error({ accountId: "Revolut" })).toBe("Wybierz konto.");
     expect(error({ date: "2026-02-30" })).toBe("Podaj datę.");

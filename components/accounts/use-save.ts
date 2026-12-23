@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { useAnsweredSave } from "@/components/accounts/balance-question";
 import { useDictionary } from "@/components/entry/dictionary-provider";
+import { useNotifications } from "@/components/notifications/notifications-provider";
 import type { ActionResult } from "@/lib/action-result";
 import type { BalanceAnswer } from "@/lib/balance-question";
 
@@ -15,9 +16,9 @@ export interface SaveNotice {
 }
 
 /**
- * Zapis konta albo transferu: w trakcie formularz jest zablokowany, błąd zostaje
- * w formularzu, a po sukcesie jest komunikat i świeża lista kont do wyboru. Widok
- * odświeża sama akcja serwera.
+ * Zapis z okna: w trakcie formularz jest zablokowany, błąd zostaje w formularzu, a po
+ * sukcesie jest komunikat, świeże listy do wyboru i powiadomienia. Widok odświeża sama
+ * akcja serwera.
  */
 export function useSave({
   onBusyChange,
@@ -27,6 +28,7 @@ export function useSave({
   onDone?: () => void;
 }) {
   const { reload } = useDictionary();
+  const { reload: reloadNotifications } = useNotifications();
   const save = useAnsweredSave();
   const [notice, setNotice] = useState<SaveNotice | null>(null);
   // Odpowiedź o saldzie sprzed ostrzeżenia: potwierdzony zapis nie pyta drugi raz.
@@ -53,6 +55,7 @@ export function useSave({
       clear();
       toast.success(message, { description: note });
       void reload();
+      void reloadNotifications();
       onDone?.();
     });
   }

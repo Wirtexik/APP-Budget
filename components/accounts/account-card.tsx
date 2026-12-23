@@ -9,12 +9,22 @@ import { SPAN } from "@/components/glass/grid";
 import { RollingNumber } from "@/components/glass/rolling-number";
 import { kindLabel } from "@/lib/accounts";
 import type { AccountToAlign } from "@/lib/alignment";
-import { money } from "@/lib/money";
+import { money, shortMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 /** Konto z saldem; kliknięcie otwiera wyrównanie salda i edycję. */
-export function AccountCard({ index, account }: { index: number; account: AccountToAlign }) {
+export function AccountCard({
+  index,
+  account,
+  reserved,
+}: {
+  index: number;
+  account: AccountToAlign;
+  /** Ile z tych pieniędzy jest odłożone na cele, w groszach. */
+  reserved: number;
+}) {
   const { openAccount } = useAccountEditor();
+  const missing = reserved - account.balance;
   return (
     <button
       type="button"
@@ -32,6 +42,16 @@ export function AccountCard({ index, account }: { index: number; account: Accoun
           {account.name}
         </span>
         <span className="block truncate text-sm text-ink-soft">{kindLabel(account.kind)}</span>
+        {reserved > 0 &&
+          (missing > 0 ? (
+            <span className="block truncate text-sm font-medium text-danger">
+              na cele brakuje {shortMoney(missing)}
+            </span>
+          ) : (
+            <span className="block truncate text-sm text-ink-soft">
+              odłożone {shortMoney(reserved)}
+            </span>
+          ))}
         {/* Saldo sprzed ukrytej chwili: po jednym wyrównaniu aplikacja przestaje pytać. */}
         {account.opening_at === null && (
           <span className="block truncate text-sm font-medium">do wyrównania</span>

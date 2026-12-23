@@ -17,24 +17,28 @@ export function CategoryPicker({
   categories,
   type,
   value,
+  without,
   onChange,
   disabled,
 }: {
   categories: Category[];
   type: CategoryType;
   value: string | null;
+  /** Kategorie, których tu nie pokazujemy (wartości z lib/categories.ts). */
+  without?: ReadonlySet<string>;
   onChange: (value: string | null) => void;
   disabled: boolean;
 }) {
   const typedName = value === null ? null : newCategoryName(value);
   const [adding, setAdding] = useState(typedName !== null);
   const { defaults, own } = buildCategoryOptions(categories, type);
+  const options = [...own, ...defaults].filter((option) => !without?.has(option.value));
 
   return (
     <fieldset disabled={disabled} className="grid min-w-0 gap-2">
       <legend className="mb-2 text-sm text-ink-soft">Kategoria</legend>
       <div className="flex flex-wrap gap-2">
-        {[...own, ...defaults].map((option) => {
+        {options.map((option) => {
           const active = !adding && option.value === value;
           const { icon: Icon } = categoryStyle({ name: option.label, type });
           return (

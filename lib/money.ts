@@ -23,5 +23,14 @@ export const wholeZloty = (grosze: number) => withMinus(WHOLE.format(Math.round(
 export const signedMoney = (grosze: number) =>
   `${grosze > 0 ? "+" : grosze < 0 ? "−" : ""}${money(Math.abs(grosze))}`;
 
-/** Jak wyżej, ale pełne złote bez groszy: „−79 zł”, „−79,50 zł”. Do ciasnych miejsc. */
-export const shortSignedMoney = (grosze: number) => signedMoney(grosze).replace(",00", "");
+const withoutZeros = (text: string) => text.replace(",00", "");
+
+/** Pełne złote bez groszy, a inne kwoty dokładnie: „79 zł”, „79,50 zł”. Do ciasnych miejsc. */
+export const shortMoney = (grosze: number) => withoutZeros(money(grosze));
+
+/** „368 z 350 zł”. */
+export const partOf = (part: number, whole: number) =>
+  `${shortMoney(part).replace(/\szł$/, "")} z ${shortMoney(whole)}`;
+
+/** Jak `shortMoney`, ze znakiem: „−79 zł”, „−79,50 zł”. */
+export const shortSignedMoney = (grosze: number) => withoutZeros(signedMoney(grosze));

@@ -3,16 +3,18 @@
 import { ArrowLeftRight, Pencil } from "lucide-react";
 
 import { useTransferEditor } from "@/components/accounts/transfer-provider";
+import { useBudgetEditor } from "@/components/budgets/budget-provider";
+import { GoalIcon } from "@/components/budgets/goal-icon";
 import { ROW, ROW_BUTTON, ROW_ITEM, ROW_PENCIL } from "@/components/transactions/row-style";
 import type { Account } from "@/lib/accounts";
 import { toGrosze } from "@/lib/budget";
 import { money } from "@/lib/money";
-import { transferTitle, type Transfer } from "@/lib/transfers";
+import { routeOf, transferTitle, type Transfer } from "@/lib/transfers";
 import { cn } from "@/lib/utils";
 
 /**
- * Transfer na liście; kliknięcie otwiera edycję. Kwota jest bez znaku, bo to ani
- * wydatek, ani przychód.
+ * Transfer albo wpłata na cel na liście; kliknięcie otwiera edycję. Kwota jest bez znaku,
+ * bo to ani wydatek, ani przychód.
  */
 export function TransferRow({
   transfer,
@@ -28,20 +30,26 @@ export function TransferRow({
   compact?: boolean;
 }) {
   const { editTransfer } = useTransferEditor();
-  const hint = ["Transfer", when, transfer.description].filter(Boolean).join(" · ");
+  const { editMove } = useBudgetEditor();
+  const { goal } = transfer;
+  // Trasa bywa długa, więc w wąskiej karcie nie może uciąć daty.
+  const hint = (goal ? [when, routeOf(transfer, accounts)] : ["Transfer", when])
+    .concat(transfer.description ?? [])
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <li className={ROW_ITEM}>
       <button
         type="button"
-        onClick={() => editTransfer(transfer)}
+        onClick={() => (goal ? editMove(transfer) : editTransfer(transfer))}
         className={cn("group", ROW, ROW_BUTTON)}
       >
         <span
           aria-hidden
-          className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink"
+          className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink [&_svg]:size-[18px]"
         >
-          <ArrowLeftRight className="size-[18px]" />
+          {goal ? <GoalIcon goal={goal} /> : <ArrowLeftRight />}
         </span>
         <span className="min-w-0 flex-1">
           <span className={cn("block font-medium", compact ? "leading-tight text-balance" : "truncate")}>

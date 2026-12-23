@@ -25,7 +25,7 @@ import { GlassDialog } from "@/components/glass/dialog";
 import { FORM_SHEET } from "@/components/glass/sheet-form";
 import { useNotifications } from "@/components/notifications/notifications-provider";
 import type { ActionResult } from "@/lib/action-result";
-import { categoryOf, paidAmount, toGrosze, type Entry } from "@/lib/budget";
+import { categoryOf, paidAmount, type Entry } from "@/lib/budget";
 import { isPiggyBreak, valueForCategory } from "@/lib/categories";
 import type { EntryFormValues } from "@/lib/entry-input";
 import type { EntryDictionary } from "@/lib/entry-memory";
@@ -52,7 +52,7 @@ type Target =
   | { kind: "new"; prefill: Partial<EntryFormValues>; typeChosen?: boolean }
   | { kind: "edit"; entry: Entry };
 
-const NO_DICTIONARY: EntryDictionary = { categories: [], memory: [], accounts: [] };
+const NO_DICTIONARY: EntryDictionary = { categories: [], memory: [], accounts: [], goals: [] };
 
 const blank = (today: string): EntryFormValues => ({
   amount: "",
@@ -126,17 +126,18 @@ export function EntryProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [form.open, openPalette]);
 
-  // Po zapisie: komunikat, zamknięcie okna i świeża pamięć opisów. Widok
-  // odświeża sama akcja serwera.
+  // Po zapisie: komunikat, zamknięcie okna, świeża pamięć opisów i powiadomienia: wpis mógł
+  // przekroczyć limit, a usunięcie cofnąć przelew ze znajomym. Widok odświeża sama akcja.
   const finish = useCallback(
     ({ error, message, note }: ActionResult) => {
       if (error) return error;
       closeForm();
       toast.success(message, { description: note });
       void reload();
+      void reloadInbox();
       return null;
     },
-    [closeForm, reload]
+    [closeForm, reload, reloadInbox]
   );
 
   const { target } = form;
@@ -172,12 +173,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   };
   const remove = async () => {
     const saved = await save((answer) => deleteEntryAction(entryId, answer));
-    const error = saved && finish(saved.result);
-    // Usunięcie cofa przelew albo zwroty, więc sprawa wraca do powiadomień.
-    if (entry && (entry.friend_transfer_id !== null || toGrosze(entry.refunded) > 0)) {
-      void reloadInbox();
-    }
-    return error;
+    return saved && finish(saved.result);
   };
 
   // O zwrot prosi się za zapisany wydatek: z niego są tytuł i dzień.

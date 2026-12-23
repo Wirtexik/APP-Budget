@@ -50,6 +50,8 @@ const transfer = (id: string, date: string): Transfer => ({
   fee: 5,
   from_moment: null,
   to_moment: null,
+  goal: null,
+  goal_out: false,
 });
 
 const refund = (id: string, date: string, account_id: string): RefundDetails => ({
@@ -103,6 +105,23 @@ describe("co bank mógł jeszcze nie rozliczyć", () => {
       ["na karcie", -7_900],
       ["Zwrot: Kolacja", 4_000],
       ["Konto główne → Revolut", 30_000],
+    ]);
+  });
+
+  it("wpłata na cel ma jego nazwę, a odłożenie na tym samym koncie niczego nie przesuwa", () => {
+    const goal = { id: "g", name: "Wakacje", icon: null };
+    const moves = {
+      ...details,
+      entries: [],
+      refunds: [],
+      transfers: [
+        { ...transfer("na cel", TODAY), goal },
+        { ...transfer("na miejscu", TODAY), to_account_id: "main", goal },
+      ],
+    };
+    const items = settlingItems(accounts[0], moves);
+    expect(items.map(({ id, title, amount }) => [id, title, amount])).toEqual([
+      ["na cel", "Wpłata na cel: Wakacje", -30_000],
     ]);
   });
 

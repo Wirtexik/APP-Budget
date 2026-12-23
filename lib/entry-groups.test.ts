@@ -7,6 +7,8 @@ const categories: Category[] = [
   { id: "food", name: "Jedzenie", type: "wydatek" },
   { id: "food2", name: "jedzenie ", type: "wydatek" },
   { id: "pay", name: "Premia", type: "przychod" },
+  { id: "piggy", name: "Skarbonka", type: "wydatek" },
+  { id: "broke", name: "Ze skarbonki", type: "przychod" },
 ];
 const byId = new Map(categories.map((c) => [c.id, c]));
 
@@ -92,6 +94,12 @@ describe("groupEntries", () => {
 });
 
 describe("signedTotal", () => {
+  it("wpisy skarbonki stoją na liście, ale nie wchodzą do sum", () => {
+    const list = [entry("2026-12-23", 50, null, "piggy"), entry("2026-12-23", 300, null, "broke")];
+    const groups = groupEntries(list, byId, true);
+    expect(groups.map((g) => [g.type, g.total, signedTotal(g)])).toEqual([[null, 5_000, 0], [null, 30_000, 0]]);
+  });
+
   it("wydatek jest ujemny, a wpis bez kategorii nie liczy się wcale", () => {
     const groups = groupEntries(
       [

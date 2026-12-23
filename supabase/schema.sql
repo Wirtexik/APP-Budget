@@ -32,6 +32,9 @@
 --   i kod; friend_code_misses: limit nietrafionych kodów)
 --   20261223220000_balance_moment.sql – saldo co do chwili (accounts.opening_at
 --   i opening_complete, ukryta chwila we wpisach, transferach i zwrotach)
+--   20261223230000_limits_goals.sql – limity (categories.monthly_limit), cele (goals)
+--   z wpłatami i wypłatami jako transfery z goal_id, przeczytane powiadomienia
+--   (seen_notices)
 
 create table if not exists public.categories (
   id         uuid primary key default gen_random_uuid(),

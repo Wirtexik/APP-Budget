@@ -3,8 +3,12 @@
 import { AccountPicker } from "@/components/accounts/account-picker";
 import { CategoryPicker } from "@/components/entry/category-picker";
 import { DateField } from "@/components/glass/date-field";
+import { PIGGY_DEPOSIT, defaultValue } from "@/lib/categories";
 import type { EntryDictionary } from "@/lib/entry-memory";
 import type { PayFormValues } from "@/lib/friend-input";
+
+/** Przelew do znajomego to nie odkładanie. */
+const NOT_SAVINGS = new Set([defaultValue(PIGGY_DEPOSIT)]);
 
 /** Mój wydatek z przelewu: kategoria, konto i dzień. Druga osoba tego nie widzi. */
 export function OwnExpenseFields({
@@ -26,6 +30,7 @@ export function OwnExpenseFields({
         categories={dictionary.categories}
         type="wydatek"
         value={values.categoryValue}
+        without={NOT_SAVINGS}
         disabled={disabled}
         onChange={(categoryValue) => onChange({ categoryValue })}
       />

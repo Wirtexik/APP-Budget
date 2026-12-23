@@ -4,10 +4,11 @@ import { PiggyBank, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { CategoryDonut } from "@/components/dashboard/category-donut";
 import { GRID, SPAN } from "@/components/glass/grid";
 import { HeroCard } from "@/components/dashboard/hero-card";
+import { expenseSatellite, limitSatellite } from "@/components/dashboard/orbit";
 import { MonthsChart } from "@/components/dashboard/months-chart";
 import { QuickTiles } from "@/components/dashboard/quick-tiles";
 import { RecentEntries } from "@/components/dashboard/recent-entries";
-import { FailedTile, SoonTile, StatTile } from "@/components/dashboard/stat-tile";
+import { FailedTile, StatTile } from "@/components/dashboard/stat-tile";
 import { WeekCard } from "@/components/dashboard/week-card";
 import { GlowArea } from "@/components/glass/glow";
 import { Notice } from "@/components/glass/notice";
@@ -19,8 +20,7 @@ import {
   totalsOn,
   visibleAccounts,
 } from "@/lib/accounts";
-import { MONTH_NAMES, formatDate, type Id } from "@/lib/budget";
-import { categoryStyle } from "@/lib/category-style";
+import { formatDate, type Id } from "@/lib/budget";
 import { OTHER_COLOR, chartColors } from "@/lib/chart-colors";
 import {
   changePercent,
@@ -28,15 +28,20 @@ import {
   expenseSlices,
   expensesByCategory,
   flowUntil,
+  monthAndYear,
   monthEnds,
   monthFlows,
   monthGenitive,
+  monthName,
   monthOutlook,
 } from "@/lib/dashboard";
+import { goalMissing, monthSavings, nearestGoal, openGoals, pluralGoals } from "@/lib/goals";
 import { EMPTY_QUERY, historyParams, periodPresets } from "@/lib/history-query";
-import { wholeZloty } from "@/lib/money";
+import { limitPlan, limitStatuses, mostUsed } from "@/lib/limits";
+import { shortMoney, wholeZloty } from "@/lib/money";
 import { loadFlows, loadPayments, loadRecent, loadTotal } from "@/lib/server/dashboard";
 import { loadCategories } from "@/lib/server/categories";
+import { loadGoals } from "@/lib/server/goals";
 import { requireSession } from "@/lib/server/session";
 import { warsawToday } from "@/lib/today";
 import { MERGE_COOKIE, isMerging } from "@/lib/ui-cookies";
@@ -47,24 +52,21 @@ const SATELLITES = 6;
 /** Z ilu ostatnich miesięcy jest linia trendu na kaflach. */
 const TREND_MONTHS = 7;
 
-/** Nazwa miesiąca z daty albo z `RRRR-MM`, w mianowniku. */
-const monthName = (key: string) => MONTH_NAMES[Number(key.slice(5, 7)) - 1];
-const monthAndYear = (key: string) => `${monthName(key)} ${key.slice(0, 4)}`;
-
 export default async function DashboardPage() {
   const [session, store] = await Promise.all([requireSession(), cookies()]);
   const today = warsawToday();
   const merge = isMerging(store.get(MERGE_COOKIE)?.value);
 
-  const [known, flows, upcoming, recent, money] = await Promise.all([
+  const [known, flows, upcoming, recent, money, saved] = await Promise.all([
     loadCategories(session),
     loadFlows(session, today),
     loadPayments(session, today),
     loadRecent(session, today, merge),
     loadTotal(session, today),
+    loadGoals(session, today),
   ]);
   const { rows } = flows;
-  const error = known.error ?? flows.error;
+  const error = known.error ?? flows.error ?? saved.error;
   const byId = new Map(known.categories.map((c) => [c.id, c]));
 
   const until = comparisonDay(today);
@@ -73,13 +75,20 @@ export default async function DashboardPage() {
   const months = monthFlows(rows, byId, today);
   const trend = months.slice(-TREND_MONTHS);
 
+  const days = [until, ...monthEnds(today, TREND_MONTHS)];
   const total = totalBalance(money.accounts);
   const accountCount = visibleAccounts(money.accounts).length;
   const [totalBefore, ...totalTrend] = totalsOn(
-    [until, ...monthEnds(today, TREND_MONTHS)],
+    days,
     total,
     totalChanges(rows, money.transfers, money.refunds, byId, money.accounts)
   );
+
+  const goals = openGoals(saved.goals);
+  const nearest = nearestGoal(goals);
+  const putAside = goals.reduce((sum, goal) => sum + goal.saved, 0);
+  const [putAsideBefore, ...putAsideTrend] = totalsOn(days, putAside, saved.changes);
+  const savings = monthSavings(saved.changes, today);
 
   const [thisMonth] = periodPresets(today);
   const expensesHref = (categoryIds: Id[]) =>
@@ -95,6 +104,12 @@ export default async function DashboardPage() {
   const slices = expenseSlices(expenses);
   const colors = chartColors(slices.flatMap(({ category }) => category ?? []));
 
+  const limits = limitStatuses(known.categories, rows, upcoming.payments, savings.paidIn, today);
+  const outlook = monthOutlook(now, upcoming.payments, today, {
+    ...limitPlan(limits),
+    saved: savings.net,
+  });
+
   // „do 23.11: 4 120 zł” – kwota, z którą porównuje procent na kaflu.
   const note = (amount: number) => `do ${formatDate(until).slice(0, 5)}: ${wholeZloty(amount)} zł`;
 
@@ -109,14 +124,13 @@ export default async function DashboardPage() {
       ) : (
         <HeroCard
           month={monthName(today)}
-          outlook={monthOutlook(now, upcoming.payments, today)}
+          outlook={outlook}
           paymentsKnown={upcoming.error === null}
-          satellites={expenses.slice(0, SATELLITES).map(({ category, ids, total }) => ({
-            label: category.name.trim(),
-            total,
-            icon: categoryStyle(category).icon,
-            href: expensesHref(ids),
-          }))}
+          satellites={
+            outlook.spending
+              ? mostUsed(limits, SATELLITES).map(limitSatellite)
+              : expenses.slice(0, SATELLITES).map((e) => expenseSatellite(e, expensesHref(e.ids)))
+          }
         />
       )}
       <WeekCard today={today} result={upcoming} />
@@ -158,17 +172,24 @@ export default async function DashboardPage() {
             goodWhenUp={false}
             trend={trend.map(({ expenses }) => expenses)}
           />
-          <SoonTile
+          <StatTile
             index={6}
             icon={PiggyBank}
             label="Odłożone"
-            note="na wszystkie cele"
-            view="budzety"
+            note={goals.length > 0 ? `na ${goals.length} ${pluralGoals(goals.length)}` : "jeszcze bez celów"}
+            total={putAside}
+            change={changePercent(putAside, putAsideBefore)}
+            goodWhenUp
+            trend={putAsideTrend}
           />
         </>
       )}
 
-      <QuickTiles index={7} month={monthGenitive(today)} />
+      <QuickTiles
+        index={7}
+        month={monthGenitive(today)}
+        goalHint={nearest && `${nearest.name}: brakuje ${shortMoney(goalMissing(nearest) ?? 0)}`}
+      />
 
       {!error && (
         <>

@@ -37,6 +37,7 @@ function blankValues(accounts: Account[], today: string): TransferFormValues {
 /** Pola i zapis transferu, wspólne dla okna i formularza w widoku Konta. */
 export function useTransferForm({
   transfer,
+  initial,
   accounts,
   today,
   onBusyChange,
@@ -44,13 +45,15 @@ export function useTransferForm({
 }: {
   /** null = nowy. */
   transfer: Transfer | null;
+  /** Wypełnione pola nowego transferu. */
+  initial?: Partial<TransferFormValues>;
   accounts: Account[];
   today: string;
   onBusyChange?: (busy: boolean) => void;
   onDone?: () => void;
 }) {
   const [values, setValues] = useState(() =>
-    transfer ? valuesOf(transfer) : blankValues(accounts, today)
+    transfer ? valuesOf(transfer) : { ...blankValues(accounts, today), ...initial }
   );
   const { busy, notice, clearNotice, run } = useSave({
     onBusyChange,

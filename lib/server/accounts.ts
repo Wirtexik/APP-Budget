@@ -17,7 +17,7 @@ const ACCOUNT_COLUMNS =
   "id, name, kind, icon, color, is_main, is_hidden, opening_date, opening_at, opening_complete";
 
 const ACCOUNT_ERRORS: ErrorOverrides = {
-  "23503": "Konto ma wpisy albo transfery, więc nie da się go usunąć. Możesz je schować.",
+  "23503": "Konto ma wpisy, transfery albo cele, więc nie da się go usunąć. Możesz je schować.",
   "23505": "Masz już konto o tej nazwie.",
 };
 

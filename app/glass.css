@@ -300,6 +300,17 @@
   animation: grow 0.9s var(--ease-soft) backwards;
   animation-delay: calc(var(--at, 0s) + var(--i, 0) * 45ms);
 }
+/* Pasek limitu wypełnia się od lewej. */
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.fill {
+  transform-origin: left;
+  animation: fill 1s var(--ease-soft) backwards;
+  animation-delay: calc(0.35s + var(--i, 0) * 80ms);
+}
 /*
  * Pierścień i linia trendu rysują się wzdłuż kreski (jej długość = `pathLength`).
  * Wyjątek od zasady „tylko `transform` i `opacity`”: odmalowują się na małym polu
@@ -333,7 +344,7 @@
 }
 
 [data-start="waiting"]
-  :is(.rise, .word, .reel, .pop, .bar, .arc, .trace, .trace-end) {
+  :is(.rise, .word, .reel, .pop, .bar, .fill, .arc, .trace, .trace-end) {
   animation-play-state: paused;
 }
 

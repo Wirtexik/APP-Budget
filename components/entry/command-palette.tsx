@@ -7,12 +7,12 @@ import { Check, PencilLine, Search, type LucideIcon } from "lucide-react";
 import { ViewIcon } from "@/components/shell/view-icon";
 import { findAccount } from "@/lib/accounts";
 import { formatDate, type CategoryType } from "@/lib/budget";
-import { labelForValue } from "@/lib/categories";
+import { PIGGY_DEPOSIT, defaultValue, labelForValue } from "@/lib/categories";
 import type { EntryFormValues } from "@/lib/entry-input";
 import type { EntryDictionary } from "@/lib/entry-memory";
 import { normalizeText } from "@/lib/filters";
 import { EMPTY_QUERY, formatGrosze, historyParams } from "@/lib/history-query";
-import { signedMoney } from "@/lib/money";
+import { money, signedMoney } from "@/lib/money";
 import { VIEWS, viewHref, type ViewId } from "@/lib/navigation";
 import { parseQuickEntry, type QuickEntry } from "@/lib/quick-entry";
 import { cn } from "@/lib/utils";
@@ -71,7 +71,11 @@ export function CommandPalette({
         ? labelForValue(entry.categoryValue, dictionary.categories)
         : null;
       const title = entry.description || category || "Wpis bez opisu";
-      const amount = signedMoney(sign(entry.type) * entry.amount);
+      // Skarbonka to odłożone pieniądze, a nie wydatek, więc kwota jest bez znaku.
+      const amount =
+        entry.categoryValue === defaultValue(PIGGY_DEPOSIT)
+          ? money(entry.amount)
+          : signedMoney(sign(entry.type) * entry.amount);
       // Konto pokazujemy tylko wtedy, gdy padło w tekście; bez niego jest główne.
       const account = entry.accountId && findAccount(dictionary.accounts, entry.accountId)?.name;
       const day = entry.date === today ? "dziś" : formatDate(entry.date);

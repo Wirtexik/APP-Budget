@@ -14,13 +14,13 @@ Ten plik opisuje to, **co działa dziś**: jedną warstwę danych i dwa interfej
 
 ## Baza danych (Supabase)
 
-Źródło prawdy: [`supabase/schema.sql`](supabase/schema.sql) + migracje z `supabase/migrations/`. Plik odtworzony z prawdziwej bazy 2026-10-18 (kolumny, typy, wartości domyślne, RLS), klucze obce, CHECK i indeksy sprawdzone 2026-10-29. Migracja [`20261109120000_rls_indexes_hardening.sql`](supabase/migrations/20261109120000_rls_indexes_hardening.sql): polityki RLS z `(select auth.uid())` (liczone raz na zapytanie), indeksy `transactions (user_id, category_id)` i `recurring_rules (category_id)`, `CHECK (amount <= 99999999.99)` w `recurring_rules` (limit transakcji) oraz trigger `transactions_check_category` – transakcja może wskazywać tylko kategorię swojego użytkownika (klucz obcy nie widzi RLS; zlecenia mają to samo w `recurring_rules_before_write`). Migracje wersji 2.0, uruchomione 2026-12-23: [`20261223120000_accounts_transfers.sql`](supabase/migrations/20261223120000_accounts_transfers.sql) (konta i transfery), [`20261223180000_friends_refunds.sql`](supabase/migrations/20261223180000_friends_refunds.sql) (znajomi, przelewy między nimi i zwroty), [`20261223180500_friends_live.sql`](supabase/migrations/20261223180500_friends_live.sql) (sygnał na żywo), [`20261223200000_friend_codes.sql`](supabase/migrations/20261223200000_friend_codes.sql) (kody znajomych) i [`20261223220000_balance_moment.sql`](supabase/migrations/20261223220000_balance_moment.sql) (saldo co do chwili). Kopie tabel sprzed zmian są w schemacie `kopia`: API go nie widzi, a RLS bez polityk nikogo nie wpuszcza.
+Źródło prawdy: [`supabase/schema.sql`](supabase/schema.sql) + migracje z `supabase/migrations/`. Plik odtworzony z prawdziwej bazy 2026-10-18 (kolumny, typy, wartości domyślne, RLS), klucze obce, CHECK i indeksy sprawdzone 2026-10-29. Migracja [`20261109120000_rls_indexes_hardening.sql`](supabase/migrations/20261109120000_rls_indexes_hardening.sql): polityki RLS z `(select auth.uid())` (liczone raz na zapytanie), indeksy `transactions (user_id, category_id)` i `recurring_rules (category_id)`, `CHECK (amount <= 99999999.99)` w `recurring_rules` (limit transakcji) oraz trigger `transactions_check_category` – transakcja może wskazywać tylko kategorię swojego użytkownika (klucz obcy nie widzi RLS; zlecenia mają to samo w `recurring_rules_before_write`). Migracje wersji 2.0, uruchomione 2026-12-23: [`20261223120000_accounts_transfers.sql`](supabase/migrations/20261223120000_accounts_transfers.sql) (konta i transfery), [`20261223180000_friends_refunds.sql`](supabase/migrations/20261223180000_friends_refunds.sql) (znajomi, przelewy między nimi i zwroty), [`20261223180500_friends_live.sql`](supabase/migrations/20261223180500_friends_live.sql) (sygnał na żywo), [`20261223200000_friend_codes.sql`](supabase/migrations/20261223200000_friend_codes.sql) (kody znajomych), [`20261223220000_balance_moment.sql`](supabase/migrations/20261223220000_balance_moment.sql) (saldo co do chwili) i [`20261223230000_limits_goals.sql`](supabase/migrations/20261223230000_limits_goals.sql) (limity, cele i przeczytane powiadomienia). Kopie tabel sprzed zmian są w schemacie `kopia`: API go nie widzi, a RLS bez polityk nikogo nie wpuszcza.
 
 `user_id` w `categories` i `transactions` wskazuje na `auth.users` **bez `ON DELETE`**, więc konta z danymi nie da się usunąć w Auth, dopóki nie usunie się jego wierszy (pozostałe tabele mają `CASCADE`).
 
 Wszystkie `id` to `uuid` (`gen_random_uuid()`). `user_id` w `categories` i `transactions` **nie ma wartości domyślnej** – aplikacja wysyła go sama.
 
-**`categories`** – `id`, `user_id`, `name`, `type` (`'wydatek'` lub `'przychod'`), `created_at`.
+**`categories`** – `id`, `user_id`, `name`, `type` (`'wydatek'` lub `'przychod'`), `monthly_limit` (limit na miesiąc w złotych, null = bez limitu; stara wersja go nie czyta i nie nadpisuje), `created_at`.
 
 **`transactions`** – `id`, `user_id`, `category_id` → `categories.id` (w bazie dopuszcza NULL), `amount` (`numeric(10,2)`, maks. 99 999 999,99), `refunded` (ile z zapłaconej kwoty wróciło; liczy to trigger tabeli `refunds`), `date` (`date`), `description` (opcjonalny), `created_at` (`default now()`), `moment` (ukryta chwila, patrz *Saldo* niżej), `recurring_rule_id` → `recurring_rules.id` (`ON DELETE SET NULL`, unikalne razem z `date`), `account_id` → konto (null = konto główne: wszystkie wpisy sprzed kont i te ze starej wersji), `transfer_id` → transfer, którego wpis jest opłatą (`ON DELETE CASCADE`, najwyżej jeden na transfer), `friend_transfer_id` → przelew ze znajomym (`ON DELETE SET NULL`, najwyżej jeden wpis każdej z osób). `CHECK`: `amount >= 0`, `refunded >= 0` i `amount + refunded > 0`. Indeks `(user_id, date)` dodała migracja [`20261029120000_transactions_amount_check.sql`](supabase/migrations/20261029120000_transactions_amount_check.sql).
 
@@ -30,14 +30,22 @@ Wszystkie `id` to `uuid` (`gen_random_uuid()`). `user_id` w `categories` i `tran
 - Transakcje tworzy RPC `materialize_recurring()` (idempotentne, nadrabia zaległe terminy, „dziś” liczone w `Europe/Warsaw`). Wywołuje je aplikacja przy otwarciu oraz `pg_cron` raz dziennie o 23:05 UTC (migracja [`supabase/migrations/20261023120000_recurring_cron.sql`](supabase/migrations/20261023120000_recurring_cron.sql); działa jako `postgres`, więc obejmuje wszystkich użytkowników). Podgląd przyszłych terminów: RPC `upcoming_recurring(p_until)`.
 - Wstrzymanie i zmiana harmonogramu nie nadrabiają przeszłości. Nowe zlecenie z datą startu w przeszłości nadrabia w bazie, ale aplikacja na to nie pozwala (`validateRuleInput` blokuje start i koniec w przeszłości; przy edycji niezmieniona data startu może być przeszła).
 
-**`accounts`** – `name` (niepowtarzalna u użytkownika, bez wielkości liter i spacji na brzegach), `kind` (`bank`/`oszczednosci`/`portfel`/`gotowka`/`inne`), `icon` i `color` (klucze z `lib/account-style.ts`, null = wygląd domyślny dla rodzaju), `opening_balance` (może być ujemne) z `opening_date` i `opening_at` (dzień i chwila, w której je podano), `opening_complete` (wszystko z tego dnia było już wtedy wpisane), `is_main`, `is_hidden`. Konto główne jest jedno; nie da się go schować (`CHECK`) ani usunąć (polityka `restrictive`, wynik: 0 wierszy). Konta z wpisami, transferami albo zleceniami baza nie usunie.
+**`accounts`** – `name` (niepowtarzalna u użytkownika, bez wielkości liter i spacji na brzegach), `kind` (`bank`/`oszczednosci`/`portfel`/`gotowka`/`inne`), `icon` i `color` (klucze z `lib/account-style.ts`, null = wygląd domyślny dla rodzaju), `opening_balance` (może być ujemne) z `opening_date` i `opening_at` (dzień i chwila, w której je podano), `opening_complete` (wszystko z tego dnia było już wtedy wpisane), `is_main`, `is_hidden`. Konto główne jest jedno; nie da się go schować (`CHECK`) ani usunąć (polityka `restrictive`, wynik: 0 wierszy). Konta z wpisami, transferami, zleceniami albo celami baza nie usunie.
 
-**`transfers`** – `from_account_id`, `to_account_id` (różne), `amount`, `date`, `description`, `from_moment` i `to_moment` (ukryte chwile, osobno dla każdego konta). Transfer nie jest wydatkiem ani przychodem. Jego opłata to zwykły wydatek w `transactions` z `transfer_id`, więc widzą ją wszystkie raporty, także stare.
+**`transfers`** – `from_account_id`, `to_account_id`, `amount`, `date`, `description`, `from_moment` i `to_moment` (ukryte chwile, osobno dla każdego konta), `goal_id` i `goal_out` (cel, którego dotyczy, i czy to wypłata z niego). Transfer nie jest wydatkiem ani przychodem. Jego opłata to zwykły wydatek w `transactions` z `transfer_id`, więc widzą ją wszystkie raporty, także stare. Oba konta mogą być takie same tylko przy wpłacie na cel albo wypłacie: pieniądze zostają wtedy na miejscu i saldo się nie zmienia.
 
 - *Saldo* = `opening_balance` + wpisy ± transfery + zwroty do dziś; liczy je RPC `account_balances()`. Dni przed `opening_date` są już w saldzie, a późniejsze je zmieniają. W samym dniu podania salda decyduje chwila: liczy się tylko to, czego `moment` (a gdy jest pusty, `created_at`) jest późniejszy niż `opening_at`. Wpis z tego dnia zapisany przed wyrównaniem nie zmieni więc salda już nigdy, także po poprawce w starej wersji.
 - `opening_at` = null ma konto z saldem podanym przed migracją `balance_moment`. Do pierwszego wyrównania liczy się u niego cały dzień.
 - `set_account_balance(konto, kwota, wszystko_wpisane)` ustawia nowy punkt startu z bieżącą chwilą, `ensure_accounts()` zakłada „Konto główne” i „Gotówkę” z saldem 0, a `save_transfer(…)` zapisuje transfer razem z opłatą (albo oba wiersze, albo żaden).
 - *Klucze obce są złożone*, np. `(user_id, account_id) → accounts (user_id, id)`, więc baza sama pilnuje, że konto i transfer należą do tego samego użytkownika. To wzór dla nowych tabel; trigger nie jest potrzebny.
+
+**`goals`** – `name` (niepowtarzalna wśród trwających celów), `icon` (klucz z `lib/goal-style.ts`), `target` (ile ma być razem), `deadline`, `account_id` (konto, na którym leżą pieniądze), `opening_amount` (odłożone, zanim cel trafił do aplikacji), `closed_on` (dzień zakończenia, null = trwa), `is_piggy` (skarbonka). Celu z wpłatami baza nie usunie, można go zakończyć.
+
+- *Ile jest w celu* = `opening_amount` + wpłaty − wypłaty, czyli transfery z `goal_id`; liczy to `goal_amount(cel)`. Trigger `goal_changed` nie pozwala zejść poniżej zera, a zakończony cel wznawia, gdy znów są w nim pieniądze, np. po usunięciu ostatniej wypłaty.
+- `close_goal(…)` wypłaca całość i zamyka cel w jednym zapisie. Gdy kwota zmieniła się w tym czasie w innej karcie, nic nie robi i zwraca false.
+- *Skarbonka* jest najwyżej jedna i nie ma konta. Jej zawartość wynika z wpisów w kategoriach „Skarbonka” i „Ze skarbonki”, bo tylko je zna stara wersja; w `goals` są tylko kwota do uzbierania i termin. Wiersz zakłada `loadGoals`, gdy znajdzie takie wpisy.
+
+**`seen_notices`** – powiadomienia, które użytkownik już widział (`key`, `seen_at`). Same powiadomienia wynikają ze stanu i nie mają tabeli.
 
 **`friendships`** – `requester_id`, `addressee_id`, `accepted_at` (null = zaproszenie czeka na odpowiedź). Para to jeden wiersz, bez względu na to, kto kogo zaprosił.
 
@@ -55,6 +63,7 @@ Wszystkie `id` to `uuid` (`gen_random_uuid()`). `user_id` w `categories` i `tran
 Zasady, na których opiera się cała aplikacja:
 
 - **Kwota nigdy nie jest ujemna**, a 0 zł ma tylko wydatek zwrócony w całości. Czy wpis to przychód czy wydatek, wynika wyłącznie z `categories.type`. Zmiana typu kategorii przeklasyfikowuje więc wszystkie jej dotychczasowe transakcje (dialog edycji kategorii ostrzega o tym).
+- **Odłożone pieniądze to nie wydatek** (wersja 2.0). Typ wpisu do sum, wykresów i filtrów daje `flowType` (`lib/categories.ts`), a nie `category.type`: dla skarbonki zwraca null, więc nie trafia ona ani do wydatków, ani do przychodów. Wprost z `type` liczą się tylko salda kont. Stara wersja nadal liczy wrzucenie jako wydatek, a rozbicie jako przychód, więc za ten sam miesiąc pokazuje większe sumy.
 - **`amount` to koszt po zwrotach, a zapłacono `amount + refunded`** (`paidAmount` w `lib/budget.ts`). Sumy i raporty biorą koszt, więc zgadzają się także w starej wersji. Salda i formularz wpisu biorą kwotę zapłaconą, czyli tę z wyciągu.
 - **`created_at` jest wymagane** – służy jako drugie kryterium sortowania przy tej samej dacie (`date desc, created_at desc, id desc`), a przy pustym `moment` decyduje też o saldzie. Ustawia je zawsze baza; aplikacja nigdy go nie wysyła.
 - **RLS włączone na wszystkich tabelach**, zwykle z polityką `for all` i warunkiem `auth.uid() = user_id`. Wyjątki: `friendships` i `friend_transfers` czytają obie osoby, a zapisują tylko funkcje; `refunds` można wprost czytać i usuwać; do `profiles` i `friend_code_misses` jest dostęp wyłącznie przez funkcje. To RLS jest prawdziwym zabezpieczeniem danych; klucz `anon` jest publiczny z założenia. Brak polityki `UPDATE`/`DELETE` nie zwraca błędu, tylko 0 wierszy – kod to wykrywa i pokazuje komunikat.
@@ -102,25 +111,36 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 
 **Logowanie i animacja startowa.** Animacja gra wyłącznie po zalogowaniu; otwarcie z aktywną sesją jej nie ma. Trwa w poprzek zmiany adresu, więc jej stan żyje w module `components/start/start-store.ts`: `LoginForm` woła `beginStart`, zasłona `StartOverlay` stoi w głównym układzie, a powłoka po zamontowaniu woła `revealShell` (logo leci do rogu, koło odsłania aplikację, menu rośnie w dół). Esc albo kliknięcie pomija ją, „ogranicz ruch” w systemie wyłącza, a po 12 s bez nowego widoku zasłona sama znika. `StartWarmup` rysuje zasłonę niewidocznie już na ekranie logowania, żeby pierwsze przygotowanie efektów przez kartę graficzną nie wypadło w animacji.
 
-**Powłoka** (`components/shell/`): menu boczne od 768 px (stan zwinięcia w ciasteczku `menu`, więc serwer od razu renderuje właściwą szerokość), niżej dolny pasek z „Więcej” (natywny `popover`). Przewija się szklana tafla, nie strona. Powłoka raz po otwarciu wykonuje należne zlecenia stałe (`useDueRecurring`). Stoją w niej też okna dostępne z każdego widoku: `DictionaryProvider` (kategorie, konta i pamięć opisów dla formularzy), `BalanceQuestionProvider` (pytanie o saldo), `NotificationsProvider` (powiadomienia i lista znajomych), `FriendProvider` (przelewy ze znajomymi), `EntryProvider` (wpis i Ctrl K) i `TransferProvider`. Formularze w oknach mają wspólny szkielet `SheetForm`: tytuł, przewijana treść, błąd i usuwanie z potwierdzeniem w miejscu.
+**Powłoka** (`components/shell/`): menu boczne od 768 px (stan zwinięcia w ciasteczku `menu`, więc serwer od razu renderuje właściwą szerokość), niżej dolny pasek z „Więcej” (natywny `popover`). Przewija się szklana tafla, nie strona. Powłoka raz po otwarciu wykonuje należne zlecenia stałe (`useDueRecurring`). Stoją w niej też okna dostępne z każdego widoku: `DictionaryProvider` (kategorie, konta, cele i pamięć opisów dla formularzy), `BalanceQuestionProvider` (pytanie o saldo), `NotificationsProvider` (powiadomienia i lista znajomych), `FriendProvider` (przelewy ze znajomymi), `EntryProvider` (wpis i Ctrl K), `TransferProvider` i `BudgetProvider` (limity i cele). Formularze w oknach mają wspólny szkielet `SheetForm`: tytuł, przewijana treść, błąd i usuwanie z potwierdzeniem w miejscu. Okno bez formularza bierze z niego sam nagłówek (`SheetHeader`).
 
 **Wygląd** (`app/glass.css`): tokeny pod `[data-ui="glass"]`, bez wpływu na stare interfejsy i niezależnie od ich motywu. Szkło (`.glass`, komponent `Glass`) to obraz tła rozmyty raz (`app/tlo/szklo.jpg`) i ustawiony dokładnie nad ostrym (`scena.jpg`). Zasady płynności: bez `backdrop-filter`, bez animowanego `filter: blur`, animujemy tylko `transform` i `opacity`; pomiary zawsze na czystym profilu przeglądarki, bo za drugim razem efekty są już przygotowane. Jedyny wyjątek to kreski pierścienia i linii trendu na Pulpicie: odmalowują się na małym polu i w pomiarze nie gubią klatek. Wspólny ruch i dodatki: liczby wjeżdżające jak w liczniku (`RollingNumber`, same klasy CSS), dymki (`Tip`), blask karty pod kursorem (`GlowArea`). W czasie animacji startowej ruch widoku czeka (`data-start="waiting"`).
 
 **Pulpit** (`app/(app)/pulpit/`, `components/dashboard/`): zawsze bieżący miesiąc, układ z prototypu. Obliczenia są w `lib/dashboard.ts`, zdania karty głównej w `lib/month-message.ts`, kolory kategorii na wykresach w `lib/chart-colors.ts`.
 - *Granicą jest dziś.* Wpisy do dziś to przychody i wydatki, a zlecenia stałe i wpisy z przyszłą datą (30 dni naprzód) to płatności przed nami. Suma wydatków bywa więc niższa niż w Transakcjach z okresem „Ten miesiąc”, który obejmuje też wpisy z przyszłą datą.
-- *Karta główna.* Pierścień pokazuje wydatki względem przychodów (od etapu 5 wykorzystanie limitów), a kółka wokół niego sześć największych kategorii; kliknięcie otwiera Transakcje z tą kategorią i miesiącem. Kwota na dzień to reszta po zaplanowanych wpływach i płatnościach, podzielona przez dni do końca miesiąca. Nagłówek ma pięć stanów (`MonthState`): pusty miesiąc, brak przychodów, zgodnie z planem, zabraknie na płatności, na minusie.
+- *Karta główna.* Pierścień pokazuje wykorzystanie limitów, a kółka wokół niego sześć najbardziej wykorzystanych; przekroczone są czerwone, a kliknięcie otwiera limity. Bez limitów pierścień liczy wydatki względem przychodów, a kółka to największe kategorie, z odnośnikiem do ich wpisów. Nagłówek opisuje jeden ze stanów `MonthState`; najpierw ostrzega o braku pieniędzy, potem o limitach, na końcu o odkładaniu.
+- *Kwota na dzień* to mniejsza z dwóch: tego, co po zaplanowanych płatnościach zostaje w limitach, i tego, co zostaje z przychodów. Zdanie na karcie mówi, z czego wynika. Z przychodów ubywa też to, co odłożono, a wypłata z celu je powiększa. Jeszcze niewpłacona część planu odkładania nie jest do wydania.
 - *Procenty na kaflach* porównują z tym samym dniem poprzedniego miesiąca (`comparisonDay`). Z całym miesiącem na początku każdego nowego wychodziłby duży spadek. Ostatniego dnia porównanie obejmuje całe miesiące.
 - *Na kontach:* suma widocznych kont. Linię trendu i procent liczymy wstecz od dzisiejszej sumy, odejmując późniejsze wpływy, zwroty i wydatki (`totalChanges`, `totalsOn` w `lib/accounts.ts`), więc założenie konta albo wyrównanie salda nie wygląda jak nagły zarobek.
+- *Odłożone:* suma wszystkich celów razem ze skarbonką; trend i procent liczą się wstecz tak samo jak przy kontach. „Wpłać na cel” podpowiada cel, któremu procentowo najbliżej do końca (`nearestGoal`), a bez celów otwiera zakładanie pierwszego.
 - *Dane* (`lib/server/dashboard.ts`) pobierają się równolegle, a wpisy z 12 miesięcy przychodzą tylko z kwotą, datą i kategorią. Każda część ma własny błąd: bez płatności reszta działa, a karta główna mówi, że ich nie zna.
-- *Elementy bez danych.* Kafel albo przycisk, którego dane powstaną później, stoi na swoim miejscu z napisem „etap N” (`StageChip`, `SoonTile`; numer z `lib/navigation.ts`) i prowadzi do zapowiedzi widoku. „Import z banku”, „Zobacz budżety” i „Nowy limit” robią to samo bez napisu. Podłączenie jest wpisane do właściwych etapów w [DO_ZROBIENIA.md](DO_ZROBIENIA.md).
+- *Elementy bez danych.* Kafel albo przycisk, którego dane powstaną później, stoi na swoim miejscu z napisem „etap N” (`StageChip`; numer z `lib/navigation.ts`) i prowadzi do zapowiedzi widoku. „Import z banku” robi to samo bez napisu. Podłączenie jest wpisane do właściwych etapów w [DO_ZROBIENIA.md](DO_ZROBIENIA.md).
 - *Wykresy* są w SVG i CSS. Część kolorów ma na szkle kontrast poniżej 3:1, dlatego słupki mają tabelę („Pokaż jako tabelę”), a pierścień kategorii listę z kwotami. Własne kategorie dostają kolory według nazwy, a nie kwoty, więc zmiana kolejności kwot nie przemalowuje wykresu; może to zrobić dopiero nowa kategoria.
 
+**Limity i cele** (`app/(app)/budzety/`, `components/budgets/`). Okna otwiera każdy widok przez `useBudgetEditor()`.
+- *Limit* (`lib/limits.ts`) jest jeden na kategorię wydatków i obowiązuje w każdym miesiącu, dopóki się go nie zmieni; niewykorzystana reszta nie przechodzi dalej. Liczą się wydatki do dziś, po zwrotach. Stare duplikaty nazwy kategorii liczą się razem i dostają ten sam limit. Kategoria z limitem nie jest już do wyboru przy nowym: zmienia się go kliknięciem na liście.
+- *Limit „Skarbonki” to plan odkładania.* Wypełniają go wpłaty na wszystkie cele. Dobrze jest go wypełnić, więc nie wchodzi do sumy limitów, a odłożenie więcej nie jest przekroczeniem.
+- *Cel* (`lib/goals.ts`) leży na swoim koncie. Wpłata z innego konta to transfer, a z tego samego tylko rezerwuje pieniądze. Zakup za odłożone pieniądze liczy się więc raz: przy zakupie, a nie przy odkładaniu.
+- *Wpłaty i wypłaty* (`lib/server/goal-moves.ts`) zapisuje `saveTransfer`, więc pytają o saldo jak każdy transfer. Nie mogą mieć daty z przyszłości.
+- *Zakończenie celu* wypłaca całość na wybrane konto. Zakończone cele zostają na dole widoku z historią i można je wznowić.
+- *Zmiana konta celu* sama nie przelewa pieniędzy, dlatego po zapisie otwiera się wypełniony transfer między tymi kontami.
+- *Skarbonka* jest celem wspólnym ze starą wersją: „Wrzuć” i „Rozbij” zapisują te same wpisy co telefon, a jej okno pokazuje rozbite wcześniej. W prototypie jest wydatkiem; to, że w 2.0 nim nie jest, to decyzja z 2026-12-23.
+
 **Konta i transfery** (`app/(app)/konta/`, `components/accounts/`). Dwa pierwsze konta zakłada `loadAccounts` przy pierwszym otwarciu dowolnego widoku. Zasady sald są w części „Baza danych”.
-- *Widok:* suma z udziałem każdego konta, karty kont, transfer wprost w widoku (data, opłata i opis po rozwinięciu), cztery ostatnie transfery i schowane konta. Kliknięcie konta otwiera wyrównanie salda, a stamtąd edycję. Schowane konto znika z sumy i list wyboru, jego wpisy zostają. Napis „do wyrównania” ma konto z saldem sprzed migracji `balance_moment`.
+- *Widok:* suma z udziałem każdego konta, karty kont, transfer wprost w widoku (data, opłata i opis po rozwinięciu), cztery ostatnie transfery i schowane konta. Karta konta mówi, ile z salda jest odłożone na cele albo ile na nie brakuje. Kliknięcie konta otwiera wyrównanie salda, a stamtąd edycję. Schowane konto znika z sumy i list wyboru, jego wpisy zostają. Napis „do wyrównania” ma konto z saldem sprzed migracji `balance_moment`.
 - *Nowe konto* z saldem na wcześniejszy dzień dostaje stan z rana, więc liczą się wszystkie wpisy z tą datą i późniejsze.
 - *Wyrównanie salda* (`lib/alignment.ts`): podana kwota staje się nowym punktem startu, liczonym od tej chwili. W historii nie ma wpisu „korekta”, więc dopisany później stary wydatek ani import wyciągu nie rozjadą salda. Okno pyta, czy wszystko z dziś na tym koncie jest już wpisane (`opening_complete`); bez odpowiedzi nie zapisze.
 - *Nierozliczone przez bank:* okno wyrównania pokazuje dzisiejsze wpisy oraz zlecenia, transfery, zwroty i przelewy ze znajomymi z ostatnich 4 dni. To, co użytkownik odznaczy, aplikacja dolicza od razu. Jeśli taka kwota później się zmieni, trzeba wyrównać ponownie, bo wpis zapisany przed wyrównaniem salda już nie rusza.
-- *Transfer* otwiera każdy widok przez `useTransferEditor()`. Gdy na koncie jest za mało, aplikacja ostrzega i pozwala zapisać mimo to. Prototyp blokuje, ale saldo bywa nieaktualne, a przelew w banku już się odbył (decyzja z 2026-12-23).
+- *Transfer* otwiera każdy widok przez `useTransferEditor()`. Gdy na koncie jest za mało, aplikacja ostrzega i pozwala zapisać mimo to. Prototyp blokuje, ale saldo bywa nieaktualne, a przelew w banku już się odbył (decyzja z 2026-12-23). Pieniądze odłożone na cele nie są wolne (`reservedOn`), więc ostrzega też o sięganiu po nie.
 - *Opłata* nowego transferu trafia do „Rachunków”. Kategorię można potem zmienić jak w każdym wpisie i edycja transferu jej nie nadpisze.
 
 **Pytanie o saldo** (`lib/balance-question.ts`). Użytkownik nie może musieć pamiętać o wyjątkach w liczeniu salda, więc gdy aplikacja nie wie, jak je policzyć, pyta przed zapisem. Godzin nikt nie wpisuje, a budżet bywa uzupełniany raz w tygodniu, więc pytań ma być mało i mają dotyczyć tego, co człowiek pamięta.
@@ -142,25 +162,27 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Usunięcie znajomego* zostawia przyjęte przelewy u obu osób. Nieprzyjęte wracają do nadawców jak odrzucone, a prośby znikają.
 - *Czytanie* jest w `lib/server/friend-transfers.ts`, a decyzje w `lib/server/friend-decisions.ts`. Wspólny wiersz i własny wpis zapisuje zawsze jedna funkcja bazy, a nie kilka zapytań z serwera.
 
-**Powiadomienia** (`components/notifications/`): dzwonek w menu bocznym z liczbą spraw do decyzji, które da się załatwić wprost z listy.
-- *Bez własnej tabeli.* Wynikają ze stanu zaproszeń i przelewów (`lib/notifications.ts`), więc załatwiona sprawa znika sama na każdym urządzeniu.
-- *Odświeżanie:* po otwarciu aplikacji, po własnej decyzji, na sygnał z bazy (`useLiveSignal`) i po powrocie do karty. Sygnał odświeża też otwarty widok. Bez niego działa cała reszta.
-- *Nowa sprawa* przy otwartej aplikacji pokazuje się też jako komunikat.
-- *Dane* daje trasa `GET /powiadomienia`, a nie akcja serwera: akcje przeglądarka wysyła po kolei, więc pobieranie czekałoby na trwający zapis.
-- Na telefonie dzwonka jeszcze nie ma; te same sprawy są w widoku Znajomi.
+**Powiadomienia** (`components/notifications/`): dzwonek w menu bocznym liczy sprawy do decyzji i nieprzeczytane informacje. Jedne i drugie wynikają ze stanu, więc nieaktualne znikają same na każdym urządzeniu.
+- *Sprawy do decyzji* (`lib/notifications.ts`) to zaproszenia, prośby i przelewy od znajomych. Załatwia się je wprost z listy i dopiero wtedy schodzą z licznika.
+- *Informacje* (`lib/notices.ts`) to przekroczony limit, jutrzejsza płatność i cel, który w ostatnich 7 dniach przeszedł 25, 50, 75 albo 100%. Klucz opisuje stan, np. miesiąc i kwotę limitu, więc nowa sytuacja jest znów nieprzeczytana. Otwarcie listy zapisuje klucze w `seen_notices`, a dawne sprząta (`lib/server/notices.ts`).
+- *Odświeżanie:* po otwarciu aplikacji, po każdym zapisie, na sygnał z bazy (`useLiveSignal`) i po powrocie do karty. Sygnał odświeża też otwarty widok. Bez niego działa cała reszta.
+- *Komunikat* przy otwartej aplikacji pokazuje się przy nowej sprawie do decyzji i przekroczonym limicie. O wpłacie na cel i zaplanowanej płatności mówi już komunikat po ich zapisaniu.
+- *Dane* daje trasa `GET /powiadomienia`, a nie akcja serwera: akcje przeglądarka wysyła po kolei, więc pobieranie czekałoby na trwający zapis. Błąd przy informacjach nie zabiera spraw do decyzji.
+- Na telefonie dzwonka jeszcze nie ma; sprawy do decyzji są też w widoku Znajomi.
 
 **Wpisy i Ctrl K** (`components/entry/`, `app/(app)/wpisy/`). `EntryProvider` stoi w powłoce, więc okno wpisu i paletę Ctrl K otwiera każdy widok przez `useEntryEditor()` (`openNew`, `openEdit`, `openPalette`).
-- *Zapis* robią akcje serwera (`saveEntryAction`, `deleteEntryAction`). To publiczne punkty wejścia, więc każda sama sprawdza sesję i dane (`lib/entry-input.ts`), a `reply` (`lib/server/reply.ts`) przez `refresh()` od razu odsyła odświeżony widok. Kategoria domyślna albo nowa, wpisana w oknie, powstaje dopiero razem z wpisem (`lib/server/entries.ts`).
-- *Podpowiadanie kategorii* (`lib/entry-memory.ts`): najpierw pamięć opisów z ostatnich 1000 wpisów („kawa” była ostatnio w Jedzeniu), potem nazwa kategorii w tekście, na końcu lista słów na start. Typ i kategoria wybrane przez użytkownika same się już nie zmieniają, także typ z przycisku „Dodaj przychód”. Słownik (razem z kontami) przychodzi z `GET /wpisy/slownik` po otwarciu aplikacji i po każdym zapisie.
+- *Zapis* robią akcje serwera (`saveEntryAction`, `deleteEntryAction`). To publiczne punkty wejścia, więc każda sama sprawdza sesję i dane (`lib/entry-input.ts`), a `reply` (`lib/server/reply.ts`) przez `refresh()` od razu odsyła odświeżony widok. Kategoria domyślna albo nowa, wpisana w oknie, powstaje dopiero razem z wpisem (`resolveCategory` w `lib/server/categories.ts`).
+- *Podpowiadanie kategorii* (`lib/entry-memory.ts`): najpierw pamięć opisów z ostatnich 1000 wpisów („kawa” była ostatnio w Jedzeniu), potem nazwa kategorii w tekście, na końcu lista słów na start. Typ i kategoria wybrane przez użytkownika same się już nie zmieniają, także typ z przycisku „Dodaj przychód”. Słownik (razem z kontami i celami) przychodzi z `GET /wpisy/slownik` po otwarciu aplikacji i po każdym zapisie.
 - *Edycja.* Zmiana typu czyści kategorię, a powrót do poprzedniego ją przywraca. Usuwanie prosi o potwierdzenie w tym samym oknie. Rozbicie skarbonki można tylko usunąć (`PiggyBreak`).
 - *Wpis ze zwrotem albo z przelewu ze znajomym* (`linkedEntryError`): formularz pokazuje kwotę zapłaconą. Nie może ona spaść poniżej tego, co wróciło, rodzaju wpisu nie da się zmienić, a przelew nie może mieć daty z przyszłości. Pytanie przed usunięciem mówi, co stanie się u drugiej osoby (`removalQuestion`).
 - *Ctrl K* (`lib/quick-entry.ts`): tekst z kwotą to gotowy wpis („kawa 14,50 wczoraj”), a bez kwoty przejście do widoku albo szukanie w Transakcjach. Zna „wczoraj”, „w środę” (ostatnia miniona), „30 grudnia” i „30.12” (najbliższy taki dzień, także w poprzednim roku). „12.10” bez innej liczby to kwota, a „+50” to przychód. Konto bierze z nazwy w tekście, także odmienionej („gotówką”, „z revoluta”); bez niej wpis idzie na główne. Po nieudanym zapisie otwiera się formularz z tymi danymi, żeby tekst nie przepadł.
-- *Komunikat po dodaniu* liczy takie same wpisy z tego dnia: „Kawa: to już 4. raz dziś, razem 59,50 zł” (`lib/entry-message.ts`).
+- *Komunikat po dodaniu* liczy takie same wpisy z tego dnia: „Kawa: to już 4. raz dziś, razem 59,50 zł” (`lib/entry-message.ts`). Po wrzuceniu do skarbonki mówi, ile w niej jest.
 
 **Transakcje** (`app/(app)/transakcje/`, `components/transactions/`): cała historia, nie jeden miesiąc. Filtry są w adresie (`q`, `typ`, `konto`, `cat`, `stale`, `od`, `do`, `min`, `max`, `sort`), a wyniki liczy serwer (`lib/server/history.ts`); kontrolki pokazują wybór od razu (`useOptimistic`).
 - *Dwa tryby pobierania.* Pełna historia bez filtrów idzie porcjami po 200 wpisów, zawsze uciętymi na pełnym dniu, żeby suma dnia się zgadzała. Gdy jest filtr albo inne sortowanie, serwer pobiera wszystkie pasujące wpisy (partiami, limit PostgREST), liczy podsumowanie i oddaje po 100 wierszy. Kolejne strony: `GET /transakcje/strona` z `kursor`.
 - *Łączenie takich samych wpisów* (`lib/entry-groups.ts`): ten sam dzień, kategoria (typ i nazwa) i opis, bez wielkości liter i polskich znaków, także z różnych kont (nazwy kont są w wierszu i w szczegółach). Tylko w widoku – w bazie wpisy zostają osobne. Wpis ze zwrotem albo z przelewu ze znajomym stoi zawsze osobno. Zakres kwot i sortowanie po kwocie dotyczą sumy wiersza. Wyłącza je przełącznik (ciasteczko `laczenie`).
 - *Transfery i zwroty* (`lib/history-rows.ts`) stoją pod wpisami swojego dnia, bez znaku przy kwocie. Nie łączą się i nie wchodzą do sum: transfer nic nie kosztuje, a zwrot obniżył już swój wydatek. Przy filtrze typu, kategorii albo zleceń ich nie ma; same transfery pokazuje `typ=transfer`. W pełnej historii każda porcja pobiera je z tych samych dni co wpisy. Kliknięcie zwrotu pokazuje szczegóły i cofnięcie.
+- *Cele i skarbonka.* Wpłata i wypłata to wiersz transferu z nazwą celu, a kliknięcie otwiera jej okno. Wpisy skarbonki stoją na liście bez znaku, nie wchodzą do sum i nie ma ich przy filtrach „Wydatki” i „Przychody”.
 - *Filtr konta* zawęża wpisy już w bazie (główne obejmuje też puste `account_id`), więc łączenie i sumy dotyczą tylko tego konta.
 - „Dziś” i godziny są zawsze w strefie `Europe/Warsaw` (`lib/today.ts`), bo serwer działa zwykle w UTC.
 
@@ -172,7 +194,7 @@ Korzeń to `MobileApp` (`components/mobile/mobile-app.tsx`), renderowany przez `
 
 **Widoki:** Kokpit (saldo z wykresem dzień po dniu z `balanceSeries`, przychody, wydatki, pasek budżetu), Historia (lista po dniach z `groupByDay`), Zlecenia, Raporty, a jako nakładki „Więcej” (konto, skarbonka, kategorie, wygląd, wersja) i listy przychodów lub wydatków. Przełącza je dolny pasek, przesunięcie w bok (`useViewSwipe`) albo „Wstecz”.
 
-**Skarbonka** (sekcja w „Więcej”, baza bez zmian). Wrzucenie to zwykły wydatek „Skarbonka” z formularza – w miesiącu i w raportach liczy się jak każdy wydatek. Rozbicie (`useBreakPiggyBank`) zapisuje przychód „Ze skarbonki” na całą zawartość z dzisiejszą datą. `summarizePiggyBank` (`lib/piggy-bank.ts`) układa wpisy obu kategorii po `date`, `created_at`, `id`: wrzucenia po ostatnim rozbiciu to bieżąca skarbonka (bez tych z datą w przyszłości – trafią do następnej), wcześniejsze odcinki to historia z kwotą wpisu rozbicia. Dzięki temu edycja starych wrzuceń nie zmienia stanu, a usunięcie wpisu rozbicia skleja skarbonki z powrotem. Wpisu rozbicia nie da się edytować, tylko usunąć (w obu wersjach).
+**Skarbonka** (sekcja w „Więcej”; w wersji 2.0 ta sama skarbonka jest jednym z celów). Wrzucenie to zwykły wydatek „Skarbonka” z formularza – w miesiącu i w raportach liczy się jak każdy wydatek. Rozbicie (`useBreakPiggyBank`) zapisuje przychód „Ze skarbonki” na całą zawartość z dzisiejszą datą. `summarizePiggyBank` (`lib/piggy-bank.ts`) układa wpisy obu kategorii po `date`, `created_at`, `id`: wrzucenia po ostatnim rozbiciu to bieżąca skarbonka (bez tych z datą w przyszłości – trafią do następnej), wcześniejsze odcinki to historia z kwotą wpisu rozbicia. Dzięki temu edycja starych wrzuceń nie zmienia stanu, a usunięcie wpisu rozbicia skleja skarbonki z powrotem. Wpisu rozbicia nie da się edytować, tylko usunąć (w obu wersjach).
 
 **Nakładki w URL.** Formularz i ekrany na pełnym ekranie to parametry `?formularz=nowy|nowy-przychod|<uuid>|zlecenie|zlecenie-<uuid>` i `?ekran=wiecej|przychody|wydatki`. Otwarcie robi `pushState` ze znacznikiem `{ overlay: true }` w `history.state`, zamknięcie `history.back()`, więc systemowe „Wstecz” zamyka nakładkę zamiast wychodzić z aplikacji. Bez znacznika (odświeżona strona) parametr znika przez `replaceState`. `closeOverlay` jest odporne na podwójne wywołanie. Desktop czyści oba parametry.
 
@@ -196,9 +218,10 @@ app/
   page.tsx              Server Component: <SessionGate><AppShell /></SessionGate>
   login/page.tsx        nowy ekran logowania (dokleja @budzet.local)
   (app)/                widoki wersji 2.0: layout.tsx (sesja, powłoka), pulpit/, transakcje/,
-                        konta/ (z akcjami kont i transferów), znajomi/ (z akcjami i wydatkami
-                        do zwrotu), powiadomienia/ (sprawy do decyzji), wpisy/ (akcje zapisu,
-                        słownik podpowiedzi), [widok]/ (zastępczy ekran)
+                        konta/ (z akcjami kont i transferów), budzety/ (limity i cele
+                        z akcjami), znajomi/ (z akcjami i wydatkami do zwrotu),
+                        powiadomienia/ (dane dzwonka, oznaczanie przeczytanych), wpisy/ (akcje
+                        zapisu, słownik podpowiedzi), [widok]/ (zastępczy ekran)
   glass.css, tlo/       wygląd wersji 2.0: tokeny, szkło, animacje wejścia; obrazy tła
   manifest.ts           manifest PWA (/manifest.webmanifest): standalone, kolory z THEME_COLORS
   icon.png, apple-icon.png  ikona karty (64 px) i ekranu początkowego iOS (180 px, pełne tło)
@@ -209,9 +232,10 @@ components/
   glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło (grid.ts – siatka kart, sheet-form.tsx –
                         szkielet formularza w oknie), powłoka z menu, animacja startowa,
                         formularz logowania
-  dashboard/, transactions/, entry/, accounts/, friends/, notifications/   wersja 2.0: karty Pulpitu,
-                        lista Transakcji, okno wpisu i Ctrl K, konta z transferami i pytaniem
-                        o saldo, znajomi z przelewami i zwrotami, dzwonek
+  dashboard/, transactions/, entry/, accounts/, budgets/, friends/, notifications/   wersja 2.0:
+                        karty Pulpitu, lista Transakcji, okno wpisu i Ctrl K, konta z transferami
+                        i pytaniem o saldo, limity i cele z wpłatami, znajomi z przelewami
+                        i zwrotami, dzwonek
   app-shell.tsx         wspólna podstawa obu starych wersji: useDashboardUrl + BudgetDataProvider,
                         wybór wersji (useUiVariant)
   desktop/              stary interfejs komputerowy: dashboard.tsx (zakładki, dialogi), formularze,
@@ -297,8 +321,14 @@ lib/
                         formularzy przelewu i prośby (czysta logika)
   friend-transfers.ts   przelewy i prośby: co jest do zrobienia i jak to nazwać (czysta logika)
   refunds.ts            zwroty i wydatki, których mogą dotyczyć (czysta logika)
-  notifications.ts      sprawy do decyzji ze stanu zaproszeń i przelewów (czysta logika)
+  notifications.ts      sprawy do decyzji ze stanu zaproszeń i przelewów; notices.ts – informacje
+                        o limitach, płatnościach i celach (czysta logika)
   action-result.ts      odpowiedź akcji serwera: błąd, komunikat, pytanie o saldo
+  limits.ts             limity: wykorzystanie, plan odkładania, opisy; limit-input.ts – sprawdzanie
+                        formularza (czysta logika)
+  goals.ts              cele: ile w nich jest, terminy, odłożona suma w czasie; goal-input.ts –
+                        sprawdzanie formularzy, goal-style.ts – ikony (czysta logika)
+  form-input.ts         wspólne narzędzia sprawdzania formularzy po stronie serwera
   dashboard.ts          Pulpit 2.0: sumy miesięcy, płatności przed nami, stan miesiąca (czysta logika)
   month-message.ts      zdania karty głównej Pulpitu (czysta logika)
   chart-colors.ts       kolory kategorii na wykresach 2.0 (czysta logika)
@@ -308,7 +338,11 @@ lib/
   quick-entry.ts        Ctrl K: tekst → wpis (czysta logika)
   money.ts, today.ts    kwoty z groszy („7 400,00 zł”, „7 400”), „dziś” i powitanie w polskiej strefie
   server/history.ts     pobieranie historii (wpisy, transfery i zwroty)
-  server/categories.ts  kategorie: pobieranie i zakładanie przy pierwszym użyciu
+  server/categories.ts  kategorie: pobieranie, wybór z formularza i zakładanie przy pierwszym użyciu
+  server/limits.ts      limity: pobieranie i zapis
+  server/goals.ts       cele i skarbonka: pobieranie, zakładanie, zmiana, wznowienie;
+                        server/goal-moves.ts – wpłaty, wypłaty, zakończenie, rozbicie
+  server/notices.ts     informacje dla dzwonka i oznaczanie przeczytanych
   server/dashboard.ts   pobieranie danych Pulpitu
   server/entries.ts     zapis, zmiana i usuwanie wpisu, słownik podpowiedzi
   server/accounts.ts    konta z saldami; server/transfers.ts – transfery z opłatą
@@ -345,7 +379,9 @@ Przepływ danych:
 - **URL i `useSearchParams`:** stan widoku czytamy przez `useSyncExternalStore` z `window.location`, nie przez `useSearchParams` – Next aktualizuje ten drugi po `pushState` w `startTransition`, więc pole sterowane z URL gubiłoby litery.
 - **Bez danych z bazy w `layout.tsx` widoku.** Next trzyma układ w pamięci przeglądarki i pokazuje go ponownie przy wejściu z menu, więc liczba w nagłówku bywała nieaktualna po dodaniu wpisu w innym widoku. Zmienną część nagłówka robimy jako osobny fragment (parallel route: `@nazwa` z plikami `page`, `loading` i wymaganym `default`), wzór: `app/(app)/pulpit/@platnosci/`.
 - **Odczyt po zapisie w jednym renderze.** Takie samo zapytanie `GET` Next wykonuje w trakcie renderu tylko raz, więc drugi odczyt dostaje starą odpowiedź. Wyłącza to własny sygnał: `.abortSignal(new AbortController().signal)` (wzór: `selectAccounts` w `lib/server/accounts.ts`).
+- **`cache()` z Reacta działa tylko w renderze.** W trasach `route.ts` i akcjach serwera każde wywołanie pyta bazę od nowa, więc pobrane dane przekazujemy dalej parametrem (wzór: `known` w `saveMove`).
 - **Nowy parametr funkcji SQL:** `create or replace` z inną listą parametrów zakłada drugą funkcję obok starej. Najpierw `drop function if exists` ze starą sygnaturą, a po utworzeniu od nowa `revoke` i `grant` (wzór: migracja `balance_moment`).
+- **Trigger sięgający do innej tabeli musi mieć `SECURITY DEFINER`.** Przy usuwaniu użytkownika w panelu Supabase działa w roli, która naszych tabel nie widzi, i całość kończy się „permission denied” (wzór: `goal_changed` w migracji `limits_goals`).
 - **Listy z uciętym tekstem w siatce:** `grid grid-cols-1`, nie samo `grid`. Bez tego długa nazwa rozpycha kartę, zamiast skończyć się wielokropkiem.
 - **`history.pushState` / `replaceState`:** przekazujemy tylko własny znacznik. Next dokleja swój stan sam, a z `__NA` od nas pominąłby aktualizację routera.
 - **Ustawienia w `localStorage`** (motyw, wersja) zawsze przez `createPreferenceStore` (`try/catch`, synchronizacja między kartami). Przy hydratacji `useSyncExternalStore` daje najpierw wartość serwerową – nie stosuj jej do DOM przed hydratacją (wzór: `ThemeSync`).

@@ -12,10 +12,12 @@ import { GlassDialog } from "@/components/glass/dialog";
 import { FORM_SHEET } from "@/components/glass/sheet-form";
 import { visibleAccounts } from "@/lib/accounts";
 import { warsawToday } from "@/lib/today";
+import type { TransferFormValues } from "@/lib/transfer-input";
 import type { Transfer } from "@/lib/transfers";
 
 interface TransferEditor {
-  openTransfer: () => void;
+  /** Nowy transfer, opcjonalnie z wypełnionymi polami. */
+  openTransfer: (initial?: Partial<TransferFormValues>) => void;
   editTransfer: (transfer: Transfer) => void;
 }
 
@@ -46,21 +48,28 @@ function NotEnoughAccounts({ none, onClose }: { none: boolean; onClose: () => vo
 export function TransferProvider({ children }: { children: ReactNode }) {
   const { dictionary } = useDictionary();
   // `key` wymusza świeży formularz przy każdym otwarciu.
-  const [sheet, setSheet] = useState<{ key: number; open: boolean; transfer: Transfer | null }>({
-    key: 0,
-    open: false,
-    transfer: null,
-  });
+  const [sheet, setSheet] = useState<{
+    key: number;
+    open: boolean;
+    transfer: Transfer | null;
+    initial?: Partial<TransferFormValues>;
+  }>({ key: 0, open: false, transfer: null });
   const [today, setToday] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const open = useCallback((transfer: Transfer | null) => {
-    setToday(warsawToday());
-    setSheet((s) => ({ key: s.key + 1, open: true, transfer }));
-  }, []);
+  const open = useCallback(
+    (transfer: Transfer | null, initial?: Partial<TransferFormValues>) => {
+      setToday(warsawToday());
+      setSheet((s) => ({ key: s.key + 1, open: true, transfer, initial }));
+    },
+    []
+  );
   const close = useCallback(() => setSheet((s) => ({ ...s, open: false })), []);
   const editor = useMemo<TransferEditor>(
-    () => ({ openTransfer: () => open(null), editTransfer: open }),
+    () => ({
+      openTransfer: (initial) => open(null, initial),
+      editTransfer: (transfer) => open(transfer),
+    }),
     [open]
   );
 
@@ -85,6 +94,7 @@ export function TransferProvider({ children }: { children: ReactNode }) {
             <TransferSheet
               key={sheet.key}
               transfer={sheet.transfer}
+              initial={sheet.initial}
               accounts={dictionary.accounts}
               today={today}
               onClose={close}
