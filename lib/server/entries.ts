@@ -27,8 +27,10 @@ import { savedMessage, unchangedNote, type SavedEntry } from "@/lib/entry-messag
 import { errorMessage, type ErrorOverrides } from "@/lib/errors";
 import { openGoals } from "@/lib/goals";
 import { money, signedMoney } from "@/lib/money";
+import { fetchAllPages } from "@/lib/paging";
 import { loadAccounts, loadBalances } from "@/lib/server/accounts";
 import { loadCategories, resolveCategory } from "@/lib/server/categories";
+import { withFriendLinks } from "@/lib/server/friend-links";
 import { loadGoals } from "@/lib/server/goals";
 import { done, fail, type Outcome } from "@/lib/server/outcome";
 import { refundsOf } from "@/lib/server/refunds";
@@ -40,6 +42,28 @@ const NOT_FOUND = "Tego wpisu już nie ma albo zmienił się w innej karcie. Od�
 const SAVE_ERRORS: ErrorOverrides = {
   "23503": "Wybrane konto albo kategoria już nie istnieje. Odśwież stronę i wybierz ponownie.",
 };
+
+/** Całe wpisy z podanych dni (oba włącznie), od najnowszych, razem z nazwą znajomego. */
+export async function loadEntries(
+  session: ServerSession,
+  first: string,
+  last: string
+): Promise<{ error: string | null; entries: Entry[] }> {
+  const { supabase, user } = session;
+  const { error, rows } = await fetchAllPages<Entry>((from, to) =>
+    supabase
+      .from("transactions")
+      .select(ENTRY_COLUMNS)
+      .eq("user_id", user.id)
+      .gte("date", first)
+      .lte("date", last)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to)
+  );
+  return error ? { error, entries: [] } : withFriendLinks(session, rows);
+}
 
 /** Ile ostatnich wpisów przeglądamy, budując pamięć opisów. */
 const MEMORY_ROWS = 1000;

@@ -181,11 +181,15 @@ export interface MonthSavings {
   net: number;
 }
 
-/** Odkładanie w bieżącym miesiącu. */
-export function monthSavings(changes: TotalChange[], today: string): MonthSavings {
+/** Odkładanie od początku miesiąca (albo od `from`) do podanego dnia. */
+export function monthSavings(
+  changes: TotalChange[],
+  until: string,
+  from = monthStart(until)
+): MonthSavings {
   const savings: MonthSavings = { paidIn: 0, net: 0 };
   for (const { date, amount } of changes) {
-    if (date < monthStart(today) || date > today) continue;
+    if (date < from || date > until) continue;
     savings.net += amount;
     if (amount > 0) savings.paidIn += amount;
   }

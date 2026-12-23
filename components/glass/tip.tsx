@@ -16,17 +16,20 @@ const ALIGN = {
 export function Tip({
   children,
   align = "center",
+  className,
 }: {
   children: ReactNode;
   /** Przy krawędzi widoku dymek rośnie do środka, żeby się nie uciął. */
   align?: keyof typeof ALIGN;
+  className?: string;
 }) {
   return (
     <span
       aria-hidden
       className={cn(
         "pointer-events-none absolute bottom-full z-20 mb-2 w-max max-w-56 rounded-xl bg-ink px-3 py-2 text-left text-[13px] leading-snug font-normal whitespace-pre-line text-white opacity-0 shadow-[0_10px_24px_-10px_rgb(0_0_0/0.6)] transition-opacity duration-150 group-hover/tip:opacity-100 group-focus-visible/tip:opacity-100",
-        ALIGN[align]
+        ALIGN[align],
+        className
       )}
     >
       {children}

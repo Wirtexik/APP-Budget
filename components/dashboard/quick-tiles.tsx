@@ -25,8 +25,8 @@ import { cn } from "@/lib/utils";
 type QuickTile = { icon: LucideIcon; label: string; hint: string } & (
   | { entry: CategoryType }
   | { open: "transfer" | "deposit" }
-  /** Zadziała razem z tym widokiem; do tego czasu prowadzi do jego zapowiedzi. */
-  | { view: ViewId }
+  /** `soon`: zadziała razem z tym widokiem; do tego czasu prowadzi do jego zapowiedzi. */
+  | { view: ViewId; soon?: boolean }
 );
 
 const tiles = (month: string, goalHint: string | null): QuickTile[] => [
@@ -34,7 +34,7 @@ const tiles = (month: string, goalHint: string | null): QuickTile[] => [
   { icon: TrendingUp, label: "Dodaj przychód", hint: "wypłata, premia, zwrot", entry: "przychod" },
   { icon: ArrowLeftRight, label: "Transfer między kontami", hint: "bez udawania wydatku", open: "transfer" },
   { icon: PiggyBank, label: "Wpłać na cel", hint: goalHint ?? "wakacje, laptop, poduszka", open: "deposit" },
-  { icon: FileUp, label: "Wczytaj wyciąg", hint: "plik CSV z banku", view: "import" },
+  { icon: FileUp, label: "Wczytaj wyciąg", hint: "plik CSV z banku", view: "import", soon: true },
   { icon: FileChartColumn, label: `Raport ${month}`, hint: "podsumowanie miesiąca", view: "analityka" },
 ];
 
@@ -92,7 +92,7 @@ export function QuickTiles({
       return (
         <Link key={tile.label} href={`/${tile.view}`} className={className} style={style}>
           <Content {...tile}>
-            <StageChip view={tile.view} />
+            {tile.soon && <StageChip view={tile.view} />}
           </Content>
         </Link>
       );

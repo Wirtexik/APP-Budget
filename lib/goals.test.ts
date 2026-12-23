@@ -164,6 +164,7 @@ describe("odłożona suma w czasie", () => {
     expect(changes).toHaveLength(5);
     expect(monthSavings(changes, TODAY)).toEqual({ paidIn: 55_000, net: -5_000 });
     expect(monthSavings(changes, "2026-11-30")).toEqual({ paidIn: 30_000, net: 30_000 });
+    expect(monthSavings(changes, TODAY, "2026-11-01")).toEqual({ paidIn: 85_000, net: 25_000 });
   });
 
   it("każdy cel ma swoje zmiany", () => {

@@ -51,7 +51,8 @@ function shift(key: string, { months = 0, days = 0 }: { months?: number; days?: 
 
 export const monthStart = (key: string) => `${key.slice(0, 7)}-01`;
 
-const monthEnd = (key: string) => shift(shift(monthStart(key), { months: 1 }), { days: -1 });
+export const monthEnd = (key: string) =>
+  shift(shift(monthStart(key), { months: 1 }), { days: -1 });
 
 /** Końce ostatnich miesięcy, od najstarszego; bieżący kończy się dziś. */
 export const monthEnds = (today: string, count: number) =>
@@ -100,11 +101,16 @@ export function comparisonDay(today: string) {
   return sameDay < lastBefore ? sameDay : lastBefore;
 }
 
-/** Suma od początku miesiąca do podanego dnia włącznie. */
-export function flowUntil(rows: FlowRow[], categoryById: Categories, until: string): Flow {
+/** Suma od początku miesiąca (albo od `from`) do podanego dnia włącznie. */
+export function flowUntil(
+  rows: FlowRow[],
+  categoryById: Categories,
+  until: string,
+  from = monthStart(until)
+): Flow {
   const flow: Flow = { income: 0, expenses: 0 };
   for (const row of rows) {
-    if (day(row) >= monthStart(until) && day(row) <= until) add(flow, row, categoryById);
+    if (day(row) >= from && day(row) <= until) add(flow, row, categoryById);
   }
   return flow;
 }
@@ -120,17 +126,21 @@ export interface CategoryTotal {
   total: number;
 }
 
-/** Wydatki bieżącego miesiąca wg kategorii, od największych. Bez tych, które wróciły w całości. */
+/**
+ * Wydatki od początku miesiąca (albo od `from`) do podanego dnia wg kategorii, od największych.
+ * Bez tych, które wróciły w całości.
+ */
 export function expensesByCategory(
   rows: FlowRow[],
   categoryById: Categories,
-  today: string
+  until: string,
+  from = monthStart(until)
 ): CategoryTotal[] {
   const totals = new Map<string, CategoryTotal>();
   for (const row of rows) {
     const category = categoryOf(row, categoryById);
     if (!category || flowType(category) !== "wydatek") continue;
-    if (day(row) < monthStart(today) || day(row) > today) continue;
+    if (day(row) < from || day(row) > until) continue;
     const key = normalizeText(category.name);
     const entry = totals.get(key) ?? { category, ids: [], total: 0 };
     if (!entry.ids.includes(category.id)) entry.ids.push(category.id);

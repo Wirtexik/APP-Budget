@@ -4,10 +4,11 @@ import { useState, type CSSProperties } from "react";
 
 import { SPAN } from "@/components/glass/grid";
 import { Glow } from "@/components/glass/glow";
+import { Plot, PlotKey, PlotTable, barHeight } from "@/components/glass/plot";
 import { Segmented } from "@/components/glass/segmented";
 import { Tip } from "@/components/glass/tip";
 import { axisTicks, type Flow } from "@/lib/dashboard";
-import { money, signedMoney, wholeZloty } from "@/lib/money";
+import { money, signedMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export interface MonthColumn extends Flow {
@@ -25,15 +26,6 @@ const RANGES: { value: Range; label: string }[] = [
   { value: "6", label: "6 mies." },
   { value: "12", label: "12 mies." },
 ];
-
-function Key({ className, children }: { className: string; children: string }) {
-  return (
-    <span className="flex items-center gap-[7px]">
-      <span aria-hidden className={cn("size-2.5 rounded-[3px]", className)} />
-      {children}
-    </span>
-  );
-}
 
 function Column({
   month: { label, short, income, expenses },
@@ -85,37 +77,6 @@ function Column({
   );
 }
 
-/** Te same liczby co na wykresie, z groszami. */
-function MonthsTable({ months }: { months: MonthColumn[] }) {
-  return (
-    <details className="mt-[38px] text-sm">
-      <summary className="w-fit cursor-pointer py-1.5 text-ink-soft">Pokaż jako tabelę</summary>
-      <table className="mt-1 w-full text-right tabular-nums [&_td]:px-1 [&_td]:py-1.5 [&_th]:px-1 [&_th]:py-1.5 [&_th]:font-normal [&_tr]:border-b [&_tr]:border-ink-line">
-        <thead className="text-ink-soft">
-          <tr>
-            <th className="text-left">Miesiąc</th>
-            <th>Przychody</th>
-            <th>Wydatki</th>
-            <th>Zostało</th>
-          </tr>
-        </thead>
-        <tbody>
-          {months.map(({ key, label, income, expenses }) => (
-            <tr key={key}>
-              <th scope="row" className="text-left">
-                {label}
-              </th>
-              <td>{money(income)}</td>
-              <td>{money(expenses)}</td>
-              <td>{signedMoney(income - expenses)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </details>
-  );
-}
-
 /** Przychody i wydatki obok siebie, miesiąc po miesiącu. Bieżący: do dziś. */
 export function MonthsChart({ index, months }: { index: number; months: MonthColumn[] }) {
   const [range, setRange] = useState<Range>("6");
@@ -125,7 +86,7 @@ export function MonthsChart({ index, months }: { index: number; months: MonthCol
   const empty = months.every(({ income, expenses }) => income === 0 && expenses === 0);
   const shown = months.slice(-Number(range));
   const ticks = axisTicks(Math.max(...shown.flatMap((m) => [m.income, m.expenses])));
-  const size = (amount: number) => `${(amount / ticks[ticks.length - 1]) * 100}%`;
+  const size = (amount: number) => barHeight(ticks, amount);
 
   return (
     <section
@@ -158,23 +119,11 @@ export function MonthsChart({ index, months }: { index: number; months: MonthCol
       ) : (
         <>
           <p className="mb-[18px] flex gap-[18px] text-sm text-ink-soft">
-            <Key className="bg-chart-income">Przychody</Key>
-            <Key className="bg-chart-expense">Wydatki</Key>
+            <PlotKey className="bg-chart-income">Przychody</PlotKey>
+            <PlotKey className="bg-chart-expense">Wydatki</PlotKey>
           </p>
 
-          <div className="relative ml-14 h-[230px] border-b border-ink-line">
-            {ticks.map((tick) => (
-              <span
-                key={tick}
-                aria-hidden
-                className="absolute inset-x-0 border-t border-ink-line"
-                style={{ bottom: size(tick) }}
-              >
-                <span className="absolute -top-[7px] -left-14 text-[13px] leading-none text-ink-soft tabular-nums">
-                  {wholeZloty(tick)}
-                </span>
-              </span>
-            ))}
+          <Plot ticks={ticks} className="h-[230px]">
             {/* Nowy zakres to nowe słupki, więc animacja wzrostu gra od początku. */}
             <ul key={range} aria-label="Miesiące" className="absolute inset-0 flex">
               {shown.map((month, i) => (
@@ -188,9 +137,17 @@ export function MonthsChart({ index, months }: { index: number; months: MonthCol
                 />
               ))}
             </ul>
-          </div>
+          </Plot>
 
-          <MonthsTable months={shown} />
+          <PlotTable
+            className="mt-[38px]"
+            head={["Miesiąc", "Przychody", "Wydatki", "Zostało"]}
+            rows={shown.map(({ key, label, income, expenses }) => ({
+              key,
+              label,
+              cells: [money(income), money(expenses), signedMoney(income - expenses)],
+            }))}
+          />
         </>
       )}
     </section>

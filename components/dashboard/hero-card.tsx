@@ -1,39 +1,18 @@
 import type { CSSProperties } from "react";
-import { Instrument_Serif } from "next/font/google";
 import Link from "next/link";
 import { ArrowUpRight, CalendarDays } from "lucide-react";
 
 import { NewLimitButton } from "@/components/budgets/new-limit-button";
 import { SPAN } from "@/components/glass/grid";
 import { Orbit, type Ring, type Satellite } from "@/components/dashboard/orbit";
+import { AccentTitle } from "@/components/glass/accent-title";
 import { glassButton } from "@/components/glass/button";
 import { Glow } from "@/components/glass/glow";
-import { RisingWords } from "@/components/glass/rising-title";
-import { RollingNumber } from "@/components/glass/rolling-number";
+import { Stat } from "@/components/glass/stat";
 import type { MonthOutlook } from "@/lib/dashboard";
 import { usedPercent } from "@/lib/limits";
-import { wholeZloty } from "@/lib/money";
 import { daysLeftLabel, monthMessage } from "@/lib/month-message";
 import { cn } from "@/lib/utils";
-
-const serif = Instrument_Serif({
-  weight: "400",
-  style: "italic",
-  subsets: ["latin", "latin-ext"],
-});
-
-const wordCount = (text: string) => text.split(" ").length;
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex flex-col border-l border-white/30 pl-3">
-      <dt className="order-1 text-[13px] text-white/80">{label}</dt>
-      <dd className="text-[21px] leading-snug font-semibold tracking-[-0.02em]">
-        <RollingNumber value={wholeZloty(value)} /> zł
-      </dd>
-    </div>
-  );
-}
 
 /** Z limitami pierścień pokazuje ich wykorzystanie, bez nich część wydanych przychodów. */
 function ringOf({ spending, usedPercent: ofIncome }: MonthOutlook): Ring {
@@ -82,10 +61,7 @@ export function HeroCard({
   satellites: Satellite[];
 }) {
   const { title, text } = monthMessage(outlook, month);
-  const [before, accent, after] = title;
   const { incoming, outgoing } = outlook;
-  // Tytuł widoku ma dwa słowa; te w karcie pojawiają się zaraz po nich.
-  const accentFrom = 2 + wordCount(before);
 
   return (
     <section
@@ -102,18 +78,8 @@ export function HeroCard({
           <CalendarDays aria-hidden className="size-[18px]" />
           {month}, {daysLeftLabel(outlook.daysLeft)}
         </p>
-        <h2 className="mt-3.5 mb-2.5 text-[clamp(26px,3.2cqi,38px)] leading-[1.08] font-semibold tracking-[-0.03em] text-balance">
-          <RisingWords from={2}>{before}</RisingWords>{" "}
-          <em className={cn(serif.className, "text-[1.13em] tracking-[-0.01em]")}>
-            <RisingWords from={accentFrom}>{accent}</RisingWords>
-          </em>
-          {after && (
-            <>
-              {" "}
-              <RisingWords from={accentFrom + wordCount(accent)}>{after}</RisingWords>
-            </>
-          )}
-        </h2>
+        {/* Tytuł widoku ma dwa słowa; te w karcie pojawiają się zaraz po nich. */}
+        <AccentTitle title={title} from={2} />
         <p className="max-w-[44ch] text-[15px] leading-normal text-white/85">
           {text}
           {!paymentsKnown && " Zaplanowanych płatności nie udało się wczytać."}

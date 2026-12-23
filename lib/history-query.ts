@@ -110,6 +110,12 @@ export function historyParams(query: HistoryQuery): URLSearchParams {
   return params;
 }
 
+/** Wydatki z podanych dni w Transakcjach. */
+export const expensesHref = (
+  { from, to }: { from: string; to: string },
+  patch: Partial<HistoryQuery> = {}
+) => `/transakcje?${historyParams({ ...EMPTY_QUERY, type: "wydatek", from, to, ...patch })}`;
+
 export interface PeriodPreset {
   label: string;
   from: string;

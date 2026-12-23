@@ -11,24 +11,24 @@ import {
   type Account,
   type EntryFlow,
 } from "@/lib/accounts";
-import { ENTRY_COLUMNS, shiftDay, type Category, type Entry, type Id } from "@/lib/budget";
+import { shiftDay, type Category, type Entry, type Id } from "@/lib/budget";
 import {
   calendarDays,
   calendarQuery,
   monthGrid,
   termFlow,
   termRows,
+  type BalanceSource,
   type CalendarDay,
 } from "@/lib/calendar";
 import { groupEntries } from "@/lib/entry-groups";
 import { errorMessage } from "@/lib/errors";
-import { fetchAllPages } from "@/lib/paging";
 import { refundRow } from "@/lib/refunds";
 import { readSearchParams, type PageSearchParams } from "@/lib/search-params";
 import { loadAccounts, loadBalances } from "@/lib/server/accounts";
 import { loadCategories } from "@/lib/server/categories";
 import { loadFlows } from "@/lib/server/dashboard";
-import { withFriendLinks } from "@/lib/server/friend-links";
+import { loadEntries } from "@/lib/server/entries";
 import { loadLastEntries, loadRules, type RulesResult } from "@/lib/server/recurring";
 import { loadRefunds } from "@/lib/server/refunds";
 import { requireSession, type ServerSession } from "@/lib/server/session";
@@ -53,21 +53,10 @@ export interface CalendarResult {
   lastEntries: Map<Id, Entry>;
 }
 
-async function loadEntries(session: ServerSession, first: string, last: string) {
-  const { supabase, user } = session;
-  const { error, rows } = await fetchAllPages<Entry>((from, to) =>
-    supabase
-      .from("transactions")
-      .select(ENTRY_COLUMNS)
-      .eq("user_id", user.id)
-      .gte("date", first)
-      .lte("date", last)
-      .order("date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, to)
-  );
-  return error ? { error, entries: [] } : withFriendLinks(session, rows);
+interface LoadedMonth {
+  calendar: CalendarResult;
+  /** Z czego wynikają salda dni; null, gdy czegoś nie udało się pobrać. */
+  source: BalanceSource | null;
 }
 
 const NOTHING = { error: null, rows: [] as EntryFlow[] };
@@ -96,14 +85,14 @@ async function loadFirstDay(session: ServerSession, accountId: Id | null) {
 const NO_RULES: RulesResult = { error: null, rules: [], occurrences: [] };
 
 // `cache`: w jednym żądaniu pyta o miesiąc i widok, i zdanie w nagłówku.
-const loadCalendar = cache(
+const loadMonth = cache(
   async (
     session: ServerSession,
     month: string,
     accountId: Id | null,
     merge: boolean,
     today: string
-  ): Promise<CalendarResult> => {
+  ): Promise<LoadedMonth> => {
     const dates = monthGrid(month);
     const [first, last] = [dates[0], dates[dates.length - 1]];
     const range = { from: first < today ? first : today, to: last > today ? last : today };
@@ -140,7 +129,7 @@ const loadCalendar = cache(
       returned.error ??
       recurring.error ??
       start.error;
-    if (error) return { ...result, error, days: [] };
+    if (error) return { calendar: { ...result, error, days: [] }, source: null };
 
     const byId = new Map(categories.map((c) => [c.id, c]));
     const counted = account ? accounts.filter(({ id }) => id === account.id) : visibleAccounts(accounts);
@@ -156,24 +145,21 @@ const loadCalendar = cache(
     );
 
     const flows = [...entries, ...between.rows, ...terms.map((term) => termFlow(term, today))];
+    const source: BalanceSource = {
+      today,
+      total: counted.reduce((sum, { balance }) => sum + balance, 0),
+      changes: totalChanges(flows, transfers, refunds, byId, counted),
+      knownFrom: [start.first ?? today, ...counted.map((a) => a.opening_date)].sort()[0],
+    };
+    const rows = [
+      ...groupEntries(entries, byId, merge),
+      ...terms,
+      ...refunds.map(refundRow),
+      ...transfers.map(transferRow),
+    ];
     return {
-      ...result,
-      error: null,
-      days: calendarDays(
-        dates,
-        [
-          ...groupEntries(entries, byId, merge),
-          ...terms,
-          ...refunds.map(refundRow),
-          ...transfers.map(transferRow),
-        ],
-        {
-          today,
-          total: counted.reduce((sum, { balance }) => sum + balance, 0),
-          changes: totalChanges(flows, transfers, refunds, byId, counted),
-          knownFrom: [start.first ?? today, ...counted.map((a) => a.opening_date)].sort()[0],
-        }
-      ),
+      calendar: { ...result, error: null, days: calendarDays(dates, rows, source) },
+      source,
     };
   }
 );
@@ -188,5 +174,15 @@ export async function readCalendar(searchParams: PageSearchParams) {
   const today = warsawToday();
   const { month, accountId } = calendarQuery(params, today);
   const merge = isMerging(store.get(MERGE_COOKIE)?.value);
-  return { month, today, calendar: await loadCalendar(session, month, accountId, merge, today) };
+  const { calendar } = await loadMonth(session, month, accountId, merge, today);
+  return { month, today, calendar };
+}
+
+/**
+ * Z czego wynikają salda widocznych kont w miesiącu. Bierze to Analityka, więc jej prognoza
+ * zaczyna od tych samych kwot, które pokazuje Kalendarz.
+ */
+export async function loadBalanceSource(session: ServerSession, month: string, today: string) {
+  const { calendar, source } = await loadMonth(session, month, null, true, today);
+  return { error: calendar.error, source };
 }

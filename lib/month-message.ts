@@ -2,17 +2,13 @@
 
 import { plural } from "@/lib/budget";
 import type { MonthOutlook } from "@/lib/dashboard";
-import { money, wholeZloty } from "@/lib/money";
+import { wholeMoney as zl } from "@/lib/money";
 
 export interface MonthMessage {
   /** Nagłówek w trzech częściach; środkową wyróżnia krój pisma. */
   title: [before: string, accent: string, after: string];
   text: string;
 }
-
-// Poniżej złotówki dokładnie: „zabraknie 0 zł” nic by nie mówiło.
-const zl = (grosze: number) =>
-  grosze !== 0 && Math.abs(grosze) < 100 ? money(grosze) : `${wholeZloty(grosze)}\u00a0zł`;
 
 /** „zostało 8 dni”, „został 1 dzień”, „ostatni dzień”. */
 export function daysLeftLabel(days: number) {

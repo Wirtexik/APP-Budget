@@ -4,6 +4,7 @@ import type { Account } from "@/lib/accounts";
 import type { Category, Entry } from "@/lib/budget";
 import {
   EMPTY_QUERY,
+  expensesHref,
   filterCount,
   historyParams,
   historyQueryFromParams,
@@ -138,6 +139,19 @@ describe("adres", () => {
     expect(isNarrowed(query({ query: "kawa" }))).toBe(true);
     expect(isNarrowed(query({ sort: "amount_desc" }))).toBe(false);
     expect([isPlain(EMPTY_QUERY), isPlain(query({ sort: "date_asc" })), isPlain(query({ query: "a" }))]).toEqual([true, false, false]);
+  });
+});
+
+describe("expensesHref", () => {
+  it("otwiera wydatki z podanych dni, także z kategorią i opisem", () => {
+    const range = { from: "2026-12-01", to: "2026-12-31" };
+    const read = (href: string) => historyQueryFromParams(new URLSearchParams(href.split("?")[1]));
+    expect(expensesHref(range).startsWith("/transakcje?")).toBe(true);
+    expect(read(expensesHref(range))).toEqual({ ...EMPTY_QUERY, type: "wydatek", ...range });
+    expect(read(expensesHref(range, { categoryIds: [FOOD], query: "Kawa" }))).toMatchObject({
+      categoryIds: [FOOD],
+      query: "Kawa",
+    });
   });
 });
 

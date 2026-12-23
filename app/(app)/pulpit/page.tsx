@@ -20,7 +20,7 @@ import {
   totalsOn,
   visibleAccounts,
 } from "@/lib/accounts";
-import { formatDate, type Id } from "@/lib/budget";
+import { formatDate } from "@/lib/budget";
 import { OTHER_COLOR, chartColors } from "@/lib/chart-colors";
 import {
   changePercent,
@@ -36,7 +36,7 @@ import {
   monthOutlook,
 } from "@/lib/dashboard";
 import { goalMissing, monthSavings, nearestGoal, openGoals, pluralGoals } from "@/lib/goals";
-import { EMPTY_QUERY, historyParams, periodPresets } from "@/lib/history-query";
+import { expensesHref, periodPresets } from "@/lib/history-query";
 import { limitPlan, limitStatuses, mostUsed } from "@/lib/limits";
 import { shortMoney, wholeZloty } from "@/lib/money";
 import { loadFlows, loadPayments, loadRecent, loadTotal } from "@/lib/server/dashboard";
@@ -91,14 +91,6 @@ export default async function DashboardPage() {
   const savings = monthSavings(saved.changes, today);
 
   const [thisMonth] = periodPresets(today);
-  const expensesHref = (categoryIds: Id[]) =>
-    `/transakcje?${historyParams({
-      ...EMPTY_QUERY,
-      type: "wydatek",
-      categoryIds,
-      from: thisMonth.from,
-      to: thisMonth.to,
-    })}`;
 
   const expenses = expensesByCategory(rows, byId, today);
   const slices = expenseSlices(expenses);
@@ -129,7 +121,9 @@ export default async function DashboardPage() {
           satellites={
             outlook.spending
               ? mostUsed(limits, SATELLITES).map(limitSatellite)
-              : expenses.slice(0, SATELLITES).map((e) => expenseSatellite(e, expensesHref(e.ids)))
+              : expenses
+                  .slice(0, SATELLITES)
+                  .map((e) => expenseSatellite(e, expensesHref(thisMonth, { categoryIds: e.ids })))
           }
         />
       )}
@@ -209,7 +203,7 @@ export default async function DashboardPage() {
               label,
               total,
               color: category ? colors[i] : OTHER_COLOR,
-              href: expensesHref(ids),
+              href: expensesHref(thisMonth, { categoryIds: ids }),
             }))}
           />
         </>

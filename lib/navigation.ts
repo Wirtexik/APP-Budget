@@ -57,7 +57,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         id: "analityka",
         label: "Analityka",
-        description: "Trendy, porównania i prognoza końca miesiąca.",
+        description: "Odpowiedź na pytanie, gdzie znikają pieniądze.",
         dock: false,
         stage: 6,
         legacyHref: "/?widok=raporty",

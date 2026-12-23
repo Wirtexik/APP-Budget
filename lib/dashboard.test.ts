@@ -135,6 +135,9 @@ describe("sumy miesięcy", () => {
   it("liczą od początku miesiąca do podanego dnia włącznie", () => {
     expect(flowUntil(rows, byId, "2026-11-04")).toEqual({ income: 0, expenses: 0 });
     expect(flowUntil(rows, byId, "2026-11-05")).toEqual({ income: 0, expenses: 10_000 });
+    const year = [row("2025-12-31", 1, "food"), row("2026-01-01", 2, "food"), row("2026-12-23", 3, "food")];
+    expect(flowUntil(year, byId, TODAY, "2026-01-01").expenses).toBe(500);
+    expect(expensesByCategory(year, byId, TODAY, "2026-01-01")[0].total).toBe(500);
   });
 });
 

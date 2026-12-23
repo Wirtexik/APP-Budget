@@ -40,6 +40,8 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** Wcześniejszych wpisów nikt nie ma, a adres mógłby wskazać dowolny rok. */
 const FIRST_MONTH = "2000-01";
 
+export const isMonthKey = (value: string) => MONTH.test(value);
+
 export const monthOf = (date: string) => date.slice(0, 7);
 
 export function shiftMonth(month: string, by: number) {
@@ -69,7 +71,7 @@ export function calendarQuery(
   const month = params.get("miesiac") ?? "";
   const accountId = params.get("konto");
   return {
-    month: MONTH.test(month) && canShowMonth(month, today) ? month : monthOf(today),
+    month: isMonthKey(month) && canShowMonth(month, today) ? month : monthOf(today),
     accountId: isId(accountId) ? accountId : null,
   };
 }

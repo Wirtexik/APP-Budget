@@ -11,6 +11,11 @@
   --color-positive: var(--positive);
   --color-chart-income: var(--chart-income);
   --color-chart-expense: var(--chart-expense);
+  --color-map-1: var(--map-1);
+  --color-map-2: var(--map-2);
+  --color-map-3: var(--map-3);
+  --color-map-4: var(--map-4);
+  --color-map-5: var(--map-5);
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: linear(0, 0.36 12%, 0.83 28%, 1.02 42%, 1.035 52%, 1.005 72%, 1);
 }
@@ -28,6 +33,12 @@
   --accent-b: #191b20;
   --chart-income: #00b894;
   --chart-expense: #f47230;
+  /* Mapa dni w Analityce: im więcej wydane, tym ciemniej. */
+  --map-1: #e38a55;
+  --map-2: #cd682f;
+  --map-3: #ad4a19;
+  --map-4: #83340f;
+  --map-5: #571f06;
   --night-a: #33363e;
   --night-b: #0e0f12;
   --scene-base: #cbc4ba;
