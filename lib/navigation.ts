@@ -11,6 +11,7 @@ export type ViewId =
   | "kalendarz"
   | "budzety"
   | "konta"
+  | "znajomi"
   | "stale"
   | "import"
   | "ustawienia";
@@ -80,6 +81,14 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Bank, oszczędności, portfele i gotówka w jednym miejscu.",
         dock: true,
         stage: 3,
+        legacyHref: null,
+      },
+      {
+        id: "znajomi",
+        label: "Znajomi",
+        description: "Zwroty i przelewy z osobami, które też mają Budżet.",
+        dock: false,
+        stage: 4,
         legacyHref: null,
       },
       {

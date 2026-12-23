@@ -18,6 +18,9 @@ import { fetchAllPages } from "@/lib/paging";
 import type { UpcomingOccurrence } from "@/lib/recurring";
 import { loadBalances } from "@/lib/server/accounts";
 import { loadCategories } from "@/lib/server/categories";
+import type { Refund } from "@/lib/refunds";
+import { withFriendLinks } from "@/lib/server/friend-links";
+import { loadRefundFlows } from "@/lib/server/refunds";
 import type { ServerSession } from "@/lib/server/session";
 import { loadTransfers } from "@/lib/server/transfers";
 import type { Transfer } from "@/lib/transfers";
@@ -34,7 +37,7 @@ export const loadFlows = ({ supabase, user }: ServerSession, today: string) =>
   fetchAllPages<EntryFlow>((from, to) =>
     supabase
       .from("transactions")
-      .select("amount, date, category_id, account_id")
+      .select("amount, refunded, date, category_id, account_id")
       .eq("user_id", user.id)
       .gte("date", flowStart(today))
       .lte("date", today)
@@ -48,17 +51,24 @@ export interface TotalResult {
   accounts: AccountWithBalance[];
   /** Potrzebne do linii trendu; puste, gdy żaden transfer nie mógł zmienić sumy. */
   transfers: Transfer[];
+  refunds: Refund[];
 }
 
 /** Salda na kafel „Na kontach”. */
 export async function loadTotal(session: ServerSession, today: string): Promise<TotalResult> {
-  const { error, accounts } = await loadBalances(session);
+  const range = { from: flowStart(today), to: today };
+  const [{ error, accounts }, returned] = await Promise.all([
+    loadBalances(session),
+    loadRefundFlows(session, range),
+  ]);
+  const refunds = returned.rows;
+  const failure = error ?? returned.error;
   // Suma obejmuje widoczne konta, więc zmienia ją tylko transfer z kontem schowanym.
-  if (error || !accounts.some((account) => account.is_hidden)) {
-    return { error, accounts, transfers: [] };
+  if (failure || !accounts.some((account) => account.is_hidden)) {
+    return { error: failure, accounts, transfers: [], refunds };
   }
-  const moved = await loadTransfers(session, { from: flowStart(today), to: today });
-  return { error: moved.error, accounts, transfers: moved.transfers };
+  const moved = await loadTransfers(session, range);
+  return { error: moved.error, accounts, transfers: moved.transfers, refunds };
 }
 
 export interface PaymentsResult {
@@ -129,7 +139,8 @@ export async function loadRecent(
 
   // Ostatni dzień porcji bywa niepełny, a wtedy „×3” byłoby zaniżone.
   const rows = (latest.data ?? []) as Entry[];
-  const complete = wholeDays(rows, RECENT_ROWS)?.items ?? rows;
-  const groups = groupEntries(complete, new Map(categories.map((c) => [c.id, c])), merge);
+  const complete = await withFriendLinks(session, wholeDays(rows, RECENT_ROWS)?.items ?? rows);
+  if (complete.error) return { error: complete.error, groups: [] };
+  const groups = groupEntries(complete.entries, new Map(categories.map((c) => [c.id, c])), merge);
   return { error: null, groups: groups.slice(0, RECENT_GROUPS) };
 }

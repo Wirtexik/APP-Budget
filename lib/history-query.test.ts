@@ -14,6 +14,7 @@ import {
   onlyTransfers,
   periodPresets,
   selectGroups,
+  selectRefunds,
   selectTransfers,
   sliceRows,
   wholeDays,
@@ -21,6 +22,7 @@ import {
   type Slice,
 } from "@/lib/history-query";
 import { mergeRows, type HistoryRow } from "@/lib/history-rows";
+import type { RefundDetails } from "@/lib/refunds";
 import type { Transfer } from "@/lib/transfers";
 
 const FOOD = "11111111-1111-4111-8111-111111111111";
@@ -41,6 +43,9 @@ const entry = (date: string, amount: number, description = "Obiad", category_id 
   recurring_rule_id: null,
   account_id: null,
   transfer_id: null,
+  friend_transfer_id: null,
+  refunded: 0,
+  moment: null,
 });
 const MAIN = "33333333-3333-4333-8333-333333333333";
 const CARD = "44444444-4444-4444-8444-444444444444";
@@ -54,6 +59,8 @@ const account = (id: string, name: string, is_main = false): Account => ({
   is_main,
   is_hidden: false,
   opening_date: "2026-12-01",
+  opening_at: null,
+  opening_complete: false,
 });
 const accounts = [account(MAIN, "Konto główne", true), account(CARD, "Revolut"), account(CASH, "Gotówka")];
 const transfer = (date: string, amount: number, from_account_id: string, to_account_id: string, description: string | null = null): Transfer => ({
@@ -65,6 +72,8 @@ const transfer = (date: string, amount: number, from_account_id: string, to_acco
   description,
   created_at: `${date}T10:00:00Z`,
   fee: null,
+  from_moment: null,
+  to_moment: null,
 });
 const query = (patch: Partial<HistoryQuery>): HistoryQuery => ({ ...EMPTY_QUERY, ...patch });
 
@@ -166,6 +175,37 @@ describe("selectGroups", () => {
 
   it("przy samych transferach nie ma żadnych wpisów", () => {
     expect(totals(onlyTransfers(query({ type: "wydatek", categoryIds: [FOOD] })))).toEqual([]);
+  });
+});
+
+describe("selectRefunds", () => {
+  const refund = (date: string, amount: number, account_id: string, expense: string): RefundDetails => ({
+    id: `r${++n}`,
+    date,
+    amount,
+    account_id,
+    expense,
+    expense_id: "x",
+    friend_transfer_id: "f",
+    moment: null,
+    friend: "kuba",
+    created_at: date,
+  });
+  const refunds = [refund("2026-12-22", 50, CASH, "Kolacja"), refund("2026-12-10", 12, MAIN, "Taksówka")];
+  const found = (patch: Partial<HistoryQuery>) =>
+    selectRefunds(refunds, { ...EMPTY_QUERY, ...patch }).map((row) => row.total);
+
+  it("szuka po wydatku, loginie i słowie „zwrot”, a zawęża kontem, datą i kwotą", () => {
+    expect([found({}), found({ query: "zwrot" }), found({ query: "kub" })]).toEqual(Array(3).fill([5_000, 1_200]));
+    expect(found({ query: "taksowka" })).toEqual([1_200]);
+    expect(found({ accountId: CASH })).toEqual([5_000]);
+    expect(found({ to: "2026-12-15" })).toEqual([1_200]);
+    expect(found({ min: 2_000 })).toEqual([5_000]);
+  });
+
+  it("nie ma ich wśród samych wydatków, przychodów, kategorii, zleceń ani transferów", () => {
+    const narrowed: Partial<HistoryQuery>[] = [{ type: "wydatek" }, { type: "przychod" }, { categoryIds: [FOOD] }, { recurring: true }, { transfersOnly: true }];
+    expect(narrowed.flatMap(found)).toEqual([]);
   });
 });
 

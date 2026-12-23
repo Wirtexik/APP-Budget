@@ -171,6 +171,11 @@ describe("wydatki wg kategorii", () => {
     ]);
   });
 
+  it("nie pokazują kategorii, w której wszystko wróciło", () => {
+    // Suma 0 na wykresie to dzielenie przez zero.
+    expect(expensesByCategory([row("2026-12-03", 0, "food")], byId, TODAY)).toEqual([]);
+  });
+
   it("nadmiar najmniejszych składają w „Pozostałe”", () => {
     const totals = [9, 8, 7, 6].map((total) => ({
       category: { id: `c${total}`, name: `K${total}`, type: "wydatek" as const },

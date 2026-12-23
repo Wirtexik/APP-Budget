@@ -1,7 +1,8 @@
 // Dane formularza wpisu po stronie serwera (czysta logika). Akcję serwera może
 // wywołać każdy zalogowany z dowolną treścią, więc nic nie zakładamy o kształcie.
 
-import type { CategoryType, Id } from "@/lib/budget";
+import { toGrosze, type CategoryType, type Entry, type Id } from "@/lib/budget";
+import { money } from "@/lib/money";
 import { validateTransactionInput } from "@/lib/transaction-input";
 
 /** Nowa kategoria wpisana wprost w formularzu wpisu: „nowa:Ogród”. */
@@ -68,4 +69,28 @@ export function parseEntryInput(raw: unknown): ParsedEntry {
     ok: true,
     value: { ...checked.value, type, accountId, description: description || null },
   };
+}
+
+/**
+ * Czego nie da się zmienić we wydatku ze zwrotem i we wpisie z przelewu ze znajomym;
+ * null, gdy zmiana jest w porządku. `type` – dotychczasowy typ wpisu.
+ */
+export function linkedEntryError(
+  entry: Pick<Entry, "refunded" | "friend_transfer_id">,
+  type: CategoryType | undefined,
+  input: Pick<EntryInput, "amount" | "type" | "date">,
+  today: string
+): string | null {
+  const returned = toGrosze(entry.refunded);
+  if (returned > 0 && input.type !== "wydatek") {
+    return "Ten wydatek ma zwrot, więc nie może być przychodem. Najpierw cofnij zwrot.";
+  }
+  if (toGrosze(input.amount) < returned) {
+    return `Z tego wydatku wróciło już ${money(returned)}, więc kwota nie może być mniejsza.`;
+  }
+  if (entry.friend_transfer_id === null) return null;
+  if (type && input.type !== type) {
+    return "To przelew ze znajomym, więc rodzaju wpisu nie da się zmienić.";
+  }
+  return input.date > today ? "Przelew ze znajomym nie może mieć daty z przyszłości." : null;
 }

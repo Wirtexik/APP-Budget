@@ -12,33 +12,13 @@ Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w 
 - **Praca na gałęzi `v2`.** `main` ze starą aplikacją działa do dnia przełączenia. Nowe widoki mają własne adresy (`/pulpit`, `/transakcje`…), a pod `/` do przełączenia zostaje stary interfejs.
 - **Baza: tylko dokładamy.** Nowe tabele i opcjonalne kolumny; istniejących wierszy nie zmieniamy ani nie usuwamy, więc stara wersja działa na tej samej bazie. Przed każdą migracją kopia, po niej porównanie liczby i sumy wpisów. Schemat każdej migracji najpierw do akceptacji.
 - **Bezpieczeństwo na bieżąco.** Wykryte problemy naprawiamy od razu. Ciasteczka sesji tylko po HTTPS, nagłówki blokujące osadzanie strony (`next.config.ts`), `npm audit` bez podatności.
-- **Bez wyjątków do zapamiętania.** Gdy aplikacja nie wie, czy saldo konta już coś uwzględnia, pyta przed zapisem („Pytanie o saldo” w [ARCHITECTURE.md](ARCHITECTURE.md)). Każdy nowy sposób zapisu, który zmienia saldo, ma pytać tak samo: przyjęte przelewy (etap 4), wpłaty na cele (etap 5), przeciąganie wpisów i zlecenia stałe (etap 6), import (etap 7).
-
-### Znajomi i przelewy między użytkownikami
-
-Prawdziwy przelew idzie w banku. W Budżecie wpisujesz go raz, wybierasz znajomego, a zapis pojawia się u obu osób.
-
-- **Znajomi:** zaproszenie po dokładnym loginie, druga osoba je przyjmuje. Nie ma listy ani podpowiedzi użytkowników.
-- **Prośba o zwrot:** kwota i „za co”. Znajomy widzi ją od razu i wybiera „Oddaję” (z którego konta) albo „Odrzuć”.
-- **Przelew do znajomego** ma rodzaj, który nadawca wybiera przy wpisywaniu:
-  - **Darowizna** (prezent, wsparcie): u nadawcy wydatek, u odbiorcy przychód.
-  - **Zwrot** (oddaję swoją część): u odbiorcy pomniejsza wskazany wydatek zamiast być przychodem. Gdy zapłaci 100 zł za kolację i dostanie 50 zł, kolacja kosztowała go 50 zł. U nadawcy to wydatek w tej kategorii, czyli jego połowa kolacji.
-- **Zawsze z potwierdzeniem „Przyjmij”.** Odbiorca widzi przelew od razu, wybiera konto (przy zwrocie także wydatek, którego dotyczy) i dopiero wtedy zmieniają się jego salda. Może też odrzucić; nadawca dostaje o tym informację i może wpis usunąć lub zostawić. Nieprzyjęty przelew nadawca może cofnąć.
-- Każdy ma własny zapis i nie widzi kont, sald ani wpisów drugiej osoby. Zapis u drugiej osoby tworzy funkcja w bazie, nigdy przeglądarka nadawcy.
+- **Bez wyjątków do zapamiętania.** Gdy aplikacja nie wie, czy saldo konta już coś uwzględnia, pyta przed zapisem („Pytanie o saldo” w [ARCHITECTURE.md](ARCHITECTURE.md)). Każdy nowy sposób zapisu, który zmienia saldo, ma pytać tak samo: wpłaty na cele (etap 5), przeciąganie wpisów i zlecenia stałe (etap 6), import (etap 7).
 
 ## Etapy
 
-Etapy 1–3 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
+Etapy 1–4 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `build`) i akceptacja.
-
-### 4. Znajomi i przelewy (migracja)
-
-- [ ] Znajomi: zaproszenie po loginie, przyjęcie, usunięcie.
-- [ ] Przelew do znajomego jako darowizna albo zwrot, z potwierdzeniem „Przyjmij” i wyborem konta.
-- [ ] Prośby o zwrot.
-- [ ] Zwrot pomniejsza wydatek zamiast zwiększać przychody (także w raportach i budżetach).
-- [ ] Powiadomienia w aplikacji: prośby i przelewy czekające na decyzję.
 
 ### 5. Budżety i cele (migracja)
 
@@ -57,19 +37,24 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 
 ### 7. Import i Ustawienia
 
-- [ ] Import CSV z banku z podglądem, regułami kategorii i wykrywaniem duplikatów; eksport do CSV. „Import z banku” i „Wczytaj wyciąg” na Pulpicie otwierają wybór pliku.
+- [ ] Import CSV z banku z podglądem, regułami kategorii i wykrywaniem duplikatów; eksport do CSV. „Import z banku” i „Wczytaj wyciąg” na Pulpicie otwierają wybór pliku. Duplikatów szukamy po kwocie zapłaconej (`amount + refunded`, bo na wyciągu jest cała), a także wśród przyjętych zwrotów.
 - [ ] Ustawienia: kategorie z ikoną i kolorem (z potwierdzeniem usuwania), zmiana hasła, motyw, tło i animacja startowa (zawsze, raz dziennie albo wcale; powtórka po kliknięciu logo).
 
 ### 8. Telefon i przełączenie
 
-- [ ] Wersja na telefon: wszystkie gotowe widoki dopasowane do małego ekranu i dotyku.
+- [ ] Wersja na telefon: wszystkie gotowe widoki dopasowane do małego ekranu i dotyku, a także dzwonek z powiadomieniami (dziś jest tylko w menu na komputerze).
 - [ ] Przełączenie `/` na nowy interfejs i usunięcie `components/desktop`, `components/mobile` oraz nieużywanego kodu.
-- [ ] Usunięcie kopii tabel sprzed migracji kont: `drop schema kopia cascade`.
+- [ ] Usunięcie kopii tabel sprzed migracji kont, znajomych i salda: `drop schema kopia cascade`.
+- [ ] Usunięcie liczenia salda od dnia, gdy każde konto było już raz wyrównane (nie ma `opening_at` = null): `lib/server/settlement.ts`, `corrections` w `lib/balance-question.ts` i warunek w `account_balances()`.
 
 ## Odłożone (bez terminu)
 
-- Zakładanie kont przez użytkowników, np. link z zaproszeniem. Dziś konta powstają ręcznie w Supabase, a publiczna rejestracja jest wyłączona i ma taka zostać.
-- Tryb offline i powiadomienia push na telefon (powiadomienia w samej aplikacji: etap 4).
+- Tryb offline i powiadomienia push na telefon (w samej aplikacji powiadomienia już są).
+- Zakładanie kont przez samych użytkowników:
+  - rejestracja e-mailem z potwierdzeniem, logowanie e-mailem (dotychczasowe konta nadal loginem) i odzyskiwanie hasła,
+  - ochrona: Cloudflare Turnstile, limit nowych kont z jednego adresu i limit wierszy na osobę,
+  - usunięcie konta ze wszystkimi danymi,
+  - włączenie dopiero po przełączeniu (etap 8), bo ochrona przed botami w Supabase obejmuje też logowanie, a stara wersja jej nie zna; wcześniej potrzebne są własna poczta SMTP, klucze Turnstile i polityka prywatności.
 - Konta w innych walutach.
 - Tagi i podział jednego paragonu na kilka kategorii.
 - Aktualizacje do nowych wersji głównych: TypeScript 7, ESLint 10, Vitest 5.

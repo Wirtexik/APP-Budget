@@ -7,6 +7,7 @@ import {
   Repeat,
   Settings,
   Target,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -19,6 +20,7 @@ const ICONS: Record<ViewId, LucideIcon> = {
   analityka: ChartPie,
   kalendarz: CalendarDays,
   konta: Wallet,
+  znajomi: Users,
   budzety: Target,
   stale: Repeat,
   import: FileUp,

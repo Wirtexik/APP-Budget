@@ -114,7 +114,7 @@ export function AccountForm({
       />
 
       {!account && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           <Field
             label="Saldo w zł"
             className={SHEET_INPUT}
@@ -134,6 +134,11 @@ export function AccountForm({
             disabled={busy}
             onChange={(e) => set({ date: e.target.value })}
           />
+          <p className="col-span-2 text-[13px] text-ink-soft">
+            {values.date === today
+              ? "Podaj, ile masz tam teraz."
+              : "Podaj, ile było rano tego dnia. Policzą się wszystkie wpisy z tą datą i późniejsze."}
+          </p>
         </div>
       )}
 

@@ -32,6 +32,10 @@ export function AccountCard({ index, account }: { index: number; account: Accoun
           {account.name}
         </span>
         <span className="block truncate text-sm text-ink-soft">{kindLabel(account.kind)}</span>
+        {/* Saldo sprzed ukrytej chwili: po jednym wyrównaniu aplikacja przestaje pytać. */}
+        {account.opening_at === null && (
+          <span className="block truncate text-sm font-medium">do wyrównania</span>
+        )}
       </span>
       <span
         className={cn(

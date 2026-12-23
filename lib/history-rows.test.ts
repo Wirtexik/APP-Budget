@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CategoryType } from "@/lib/budget";
 import type { EntryGroup } from "@/lib/entry-groups";
 import { daySections, mergeRows, summarize } from "@/lib/history-rows";
+import type { RefundRow } from "@/lib/refunds";
 import type { TransferRow } from "@/lib/transfers";
 
 const group = (date: string, total: number, type: CategoryType | null = "wydatek"): EntryGroup => ({
@@ -21,6 +22,9 @@ const group = (date: string, total: number, type: CategoryType | null = "wydatek
       recurring_rule_id: null,
       account_id: null,
       transfer_id: null,
+      friend_transfer_id: null,
+      refunded: 0,
+      moment: null,
     },
   ],
 });
@@ -37,8 +41,28 @@ const transfer = (date: string, total: number): TransferRow => ({
     description: null,
     created_at: date,
     fee: null,
+    from_moment: null,
+    to_moment: null,
   },
 });
+
+const refund: RefundRow = {
+  key: "refund",
+  date: "2026-12-22",
+  total: 4_000,
+  refund: {
+    id: "r",
+    expense_id: "t",
+    account_id: "a",
+    amount: 40,
+    date: "2026-12-22",
+    friend_transfer_id: "f",
+    moment: null,
+    created_at: "2026-12-22",
+    expense: "Kolacja",
+    friend: "kuba",
+  },
+};
 
 const groups = [
   group("2026-12-23", 80_000, "przychod"),
@@ -68,10 +92,16 @@ describe("lista z transferami", () => {
     ]);
   });
 
-  it("w podsumowaniu transfery są tylko policzone", () => {
-    expect(summarize(mergeRows(groups, moves, null))).toEqual({
+  it("zwrot też nie wchodzi do sum, bo obniżył już swój wydatek", () => {
+    const [, day] = daySections(mergeRows(groups, [refund, ...moves], null));
+    expect([day.date, day.total, day.rows]).toEqual(["2026-12-22", null, [refund, moves[1]]]);
+  });
+
+  it("w podsumowaniu transfery i zwroty są tylko policzone", () => {
+    expect(summarize(mergeRows(groups, [refund, ...moves], null))).toEqual({
       entries: 4,
       transfers: 2,
+      refunds: 1,
       income: 80_000,
       expenses: 7_000,
     });

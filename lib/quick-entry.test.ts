@@ -34,6 +34,8 @@ const account = (id: string, name: string, is_hidden = false): Account => ({
   is_main: id === "main",
   is_hidden,
   opening_date: "2026-12-01",
+  opening_at: null,
+  opening_complete: false,
 });
 const accounts = [
   account("main", "Konto główne"),

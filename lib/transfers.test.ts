@@ -19,6 +19,8 @@ const account = (id: string, name: string, balance: number): AccountWithBalance 
   is_main: id === MAIN,
   is_hidden: false,
   opening_date: "2026-12-01",
+  opening_at: null,
+  opening_complete: false,
   balance,
 });
 const main = account(MAIN, "Konto główne", 30_000);
@@ -62,9 +64,10 @@ describe("parseTransferInput", () => {
 const settled = (next: TransferInput, previous: TransferInput | null = null, balance = main.balance) =>
   settle({
     accounts: [{ ...main, balance }, accounts[1]],
-    before: previous && transferMovement(previous),
+    before: previous ? transferMovement(previous) : [],
     after: transferMovement(next),
     today: TODAY,
+    now: new Date(`${TODAY}T12:00:00Z`),
     answer: {},
   }).outcomes;
 const missing = (...args: Parameters<typeof settled>) => shortage(settled(...args)[0]);
@@ -105,7 +108,7 @@ describe("transferMessage", () => {
   it("nie twierdzi, że suma się nie zmieniła, gdy jedno konto już to uwzględniało", () => {
     const later = [main, { ...accounts[1], opening_date: "2026-12-10" }];
     const old = input({ date: "2026-12-05" });
-    const outcomes = settle({ accounts: later, before: null, after: transferMovement(old), today: TODAY, answer: {} }).outcomes;
+    const outcomes = settle({ accounts: later, before: [], after: transferMovement(old), today: TODAY, now: new Date(`${TODAY}T12:00:00Z`), answer: {} }).outcomes;
     expect(message(old, outcomes)).toBe("Przelano 500,00 zł: Konto główne → Revolut");
   });
 });

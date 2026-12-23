@@ -21,6 +21,9 @@ const entry = (date: string, amount: number, description: string | null, categor
   recurring_rule_id: null,
   account_id: null,
   transfer_id: null,
+  friend_transfer_id: null,
+  refunded: 0,
+  moment: null,
 });
 
 describe("groupEntries", () => {
@@ -59,6 +62,17 @@ describe("groupEntries", () => {
       { ...entry("2026-12-23", 16, "Kawa"), account_id: null },
     ];
     expect(groupEntries(list, byId, true).map((g) => g.total)).toEqual([3050]);
+  });
+
+  it("nie łączy wpisów, z których coś wróciło, ani przelewów ze znajomymi", () => {
+    const list = [
+      entry("2026-12-23", 10, "Kawa"),
+      { ...entry("2026-12-23", 5, "Kawa"), refunded: 5 },
+      { ...entry("2026-12-23", 10, "Kawa"), friend_transfer_id: "f" },
+      entry("2026-12-23", 10, "Kawa"),
+    ];
+    // Suma jest po zwrocie, bo tyle ta kawa kosztowała.
+    expect(groupEntries(list, byId, true).map((g) => g.total)).toEqual([2000, 500, 1000]);
   });
 
   it("bez opisu łączy po samej kategorii", () => {

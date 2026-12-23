@@ -4,12 +4,18 @@
 // Schemat bazy używany przez aplikację (SQL: supabase/schema.sql):
 //   categories(id, user_id, name, type)
 //   transactions(id, user_id, amount, date, description, category_id, created_at,
-//                recurring_rule_id, account_id, transfer_id)
+//                recurring_rule_id, account_id, transfer_id, friend_transfer_id, refunded,
+//                moment)
 //   recurring_rules – zlecenia stałe, patrz lib/recurring.ts
 //   accounts, transfers – konta i transfery wersji 2.0, patrz lib/accounts.ts
-// `amount` zawsze jest dodatnie; czy to wydatek, czy przychód, wynika z `categories.type`.
+//   friendships, friend_transfers, refunds – znajomi, przelewy między nimi i zwroty,
+//   patrz lib/friend-transfers.ts i lib/refunds.ts
+// `amount` nigdy nie jest ujemne (0 ma tylko wydatek zwrócony w całości); czy to wydatek,
+// czy przychód, wynika z `categories.type`.
 // `created_at` musi być ustawiane automatycznie przez bazę (default now()) – aplikacja
 // używa go jako drugiego kryterium sortowania przy równych datach.
+
+import type { FriendLink } from "@/lib/friend-transfers";
 
 // Wszystkie klucze w bazie to `uuid`, a supabase-js zwraca je jako tekst.
 export type Id = string;
@@ -52,11 +58,22 @@ export interface Entry extends Transaction {
   /** null = konto główne (wszystkie wpisy sprzed kont i te ze starej wersji). */
   account_id: Id | null;
   transfer_id: Id | null;
+  /** Przelew do znajomego albo od niego. */
+  friend_transfer_id: Id | null;
+  /** Ile z zapłaconej kwoty wróciło. `amount` jest już po zwrotach: tyle wydatek kosztował. */
+  refunded: number;
+  /**
+   * Ukryta chwila: odpowiedź na pytanie, czy wpis był przed podaniem salda, czy po nim
+   * (lib/balance-question.ts). null = liczy się chwila zapisu, czyli `created_at`.
+   */
+  moment: string | null;
+  /** Z kim jest ten przelew; dopisuje serwer (lib/server/friend-links.ts). */
+  friend?: FriendLink;
 }
 
 /** Kolumny `transactions` odpowiadające typowi Entry. */
 export const ENTRY_COLUMNS =
-  "id, amount, date, description, category_id, created_at, recurring_rule_id, account_id, transfer_id";
+  "id, amount, date, description, category_id, created_at, recurring_rule_id, account_id, transfer_id, friend_transfer_id, refunded, moment";
 
 // Kategoria wpisu; `undefined`, gdy wpis nie ma kategorii albo nie ma jej na liście.
 export const categoryOf = (
@@ -156,6 +173,10 @@ export const toGrosze = (amount: number | string) =>
   Math.round(Number(amount) * 100);
 
 export const fromGrosze = (grosze: number) => grosze / 100;
+
+/** Ile zapłacono, w groszach: koszt razem z tym, co wróciło. Tyle zeszło z konta. */
+export const paidAmount = ({ amount, refunded }: Pick<Entry, "amount" | "refunded">) =>
+  toGrosze(amount) + toGrosze(refunded);
 
 // Polska odmiana po liczebniku: 1 wpis, 2–4 wpisy (bez 12–14), 5 wpisów.
 export function plural(n: number, one: string, few: string, many: string) {

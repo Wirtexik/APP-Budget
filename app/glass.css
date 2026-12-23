@@ -57,6 +57,10 @@
 [data-ui="glass"] [data-tone="dark"]:focus-visible {
   outline-color: #fff;
 }
+/* Jasny panel wewnątrz ciemnego menu (powiadomienia). */
+[data-ui="glass"] [data-tone="light"] :focus-visible {
+  outline-color: var(--ink);
+}
 /* Pole bez własnej ramki: fokus widać po kursorze i linii pod polem. */
 [data-ui="glass"] [data-bare]:focus-visible {
   outline: none;

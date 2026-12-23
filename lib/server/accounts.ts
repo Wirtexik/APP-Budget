@@ -8,11 +8,13 @@ import { toGrosze, type Id } from "@/lib/budget";
 import { errorMessage, type ErrorOverrides } from "@/lib/errors";
 import { done, fail, type Outcome } from "@/lib/server/outcome";
 import type { ServerSession } from "@/lib/server/session";
+import { warsawToday } from "@/lib/today";
 
 // Konta i ich salda. Salda liczy baza (`account_balances`), a dwa pierwsze konta
 // zakłada `ensure_accounts` przy pierwszym otwarciu.
 
-const ACCOUNT_COLUMNS = "id, name, kind, icon, color, is_main, is_hidden, opening_date";
+const ACCOUNT_COLUMNS =
+  "id, name, kind, icon, color, is_main, is_hidden, opening_date, opening_at, opening_complete";
 
 const ACCOUNT_ERRORS: ErrorOverrides = {
   "23503": "Konto ma wpisy albo transfery, więc nie da się go usunąć. Możesz je schować.",
@@ -83,6 +85,9 @@ export async function addAccount(
     user_id: user.id,
     opening_balance: input.balance,
     opening_date: input.date,
+    // Saldo na wcześniejszy dzień to stan z jego początku, więc liczą się wszystkie wpisy
+    // z tą datą. Dla dzisiejszego baza zapisuje chwilę, a aplikacja o resztę pyta.
+    opening_complete: input.date < warsawToday(),
   });
   return error ? fail(errorMessage(error, ACCOUNT_ERRORS)) : done(null);
 }

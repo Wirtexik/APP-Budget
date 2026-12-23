@@ -4,6 +4,7 @@ import { findAccount, type Account } from "@/lib/accounts";
 import type { SaveResult } from "@/lib/action-result";
 import {
   entryMovement,
+  refundMovement,
   settle,
   type BalanceAnswer,
   type BalanceQuestion,
@@ -12,6 +13,7 @@ import {
 import {
   ENTRY_COLUMNS,
   categoryOf,
+  fromGrosze,
   toGrosze,
   type Category,
   type Entry,
@@ -29,7 +31,7 @@ import {
   valueForCategory,
 } from "@/lib/categories";
 import { groupEntries } from "@/lib/entry-groups";
-import { newCategoryName, type EntryInput } from "@/lib/entry-input";
+import { linkedEntryError, newCategoryName, type EntryInput } from "@/lib/entry-input";
 import { buildMemory, type EntryDictionary } from "@/lib/entry-memory";
 import { savedMessage, unchangedNote, type SavedEntry } from "@/lib/entry-message";
 import { errorMessage, type ErrorOverrides } from "@/lib/errors";
@@ -37,11 +39,12 @@ import { signedMoney } from "@/lib/money";
 import { loadAccounts, loadBalances } from "@/lib/server/accounts";
 import { createCategory, loadCategories } from "@/lib/server/categories";
 import { done, fail, type Outcome } from "@/lib/server/outcome";
+import { refundsOf } from "@/lib/server/refunds";
 import type { ServerSession } from "@/lib/server/session";
 import { correctBalances } from "@/lib/server/settlement";
 import { warsawToday } from "@/lib/today";
 
-const NOT_FOUND = "Tego wpisu już nie ma – mógł zostać usunięty w innej karcie.";
+const NOT_FOUND = "Tego wpisu już nie ma albo zmienił się w innej karcie. Odśwież stronę.";
 const PICK_CATEGORY = "Wybierz kategorię.";
 const SAVE_ERRORS: ErrorOverrides = {
   "23503": "Wybrane konto albo kategoria już nie istnieje. Odśwież stronę i wybierz ponownie.",
@@ -74,10 +77,10 @@ export async function loadDictionary(session: ServerSession): Promise<Outcome<En
 
 // Kategoria wybrana w formularzu. Domyślna powstaje w bazie przy pierwszym
 // użyciu, nowa – jeśli takiej jeszcze nie ma.
-async function resolveCategory(
+export async function resolveCategory(
   session: ServerSession,
   categories: Category[],
-  { categoryValue, type }: EntryInput
+  { categoryValue, type }: Pick<EntryInput, "categoryValue" | "type">
 ): Promise<Outcome<Category>> {
   let wanted = categoryValue;
   const name = newCategoryName(categoryValue);
@@ -127,23 +130,21 @@ async function describeSaved(
   };
 }
 
-// Konto zapisujemy zawsze wprost, także główne. Puste zostaje więc tylko we
-// wpisach spoza wersji 2.0, a po tym poznaje je lib/server/missed.ts.
+// Konto zapisujemy zawsze wprost, także główne. Puste zostaje tylko we wpisach spoza
+// wersji 2.0.
 const accountColumn = (account: Account | undefined) =>
   account ? { account_id: account.id } : {};
 
+// W formularzu jest kwota zapłacona, także wtedy, gdy część już wróciła.
 const inputMovement = ({ amount, date, accountId, type }: EntryInput) =>
-  entryMovement({ amount, date, account_id: accountId }, type);
+  entryMovement({ amount, refunded: 0, date, account_id: accountId }, type);
 
 /** „Kawa, −14,50 zł” – o czym mówi pytanie o saldo. */
-const subjectOf = (title: string, movement: Movement | null) =>
-  `${title || "Wpis bez opisu"}, ${signedMoney(movement?.changes[0].amount ?? 0)}`;
+const subjectOf = (title: string, movement: Movement) =>
+  `${title || "Wpis bez opisu"}, ${signedMoney(movement[0]?.amount ?? 0)}`;
 
-const ask = (
-  kind: BalanceQuestion["kind"],
-  subject: string,
-  choices: BalanceQuestion["choices"]
-) => done<SaveResult>({ state: "question", question: { kind, subject, choices } });
+const ask = (subject: string, choices: BalanceQuestion["choices"]) =>
+  done<SaveResult>({ state: "question", question: { kind: "entry", subject, choices } });
 
 export async function addEntry(
   session: ServerSession,
@@ -160,10 +161,17 @@ export async function addEntry(
   const { accounts } = balances;
   const today = warsawToday();
   const after = inputMovement(input);
-  const { open, outcomes, corrections } = settle({ accounts, before: null, after, today, answer });
+  const { open, outcomes, corrections, moments } = settle({
+    accounts,
+    before: [],
+    after,
+    today,
+    now: new Date(),
+    answer,
+  });
   if (open.length > 0) {
     const label = newCategoryName(input.categoryValue) ?? labelForValue(input.categoryValue, categories);
-    return ask("new", subjectOf(input.description ?? label, after), open);
+    return ask(subjectOf(input.description ?? label, after), open);
   }
 
   const category = await resolveCategory(session, categories, input);
@@ -177,6 +185,7 @@ export async function addEntry(
       date: input.date,
       description: input.description,
       category_id: category.value.id,
+      moment: moments[0] ?? null,
       ...accountColumn(findAccount(accounts, input.accountId)),
     })
     .select("id")
@@ -193,7 +202,7 @@ export async function addEntry(
   return done({
     state: "saved",
     message: entry ? savedMessage(entry, today) : "Dodano wpis",
-    note: warning ?? unchangedNote(outcomes, { before: null, after }, today),
+    note: warning ?? unchangedNote(outcomes, { before: [], after }, today),
   });
 }
 
@@ -232,11 +241,19 @@ export async function updateEntry(
   if (isPiggyBreak(before)) return fail("Rozbicie skarbonki można tylko usunąć.");
 
   const today = warsawToday();
+  const locked = linkedEntryError(entry, before?.type, input, today);
+  if (locked) return fail(locked);
   const movement = { before: entryMovement(entry, before?.type), after: inputMovement(input) };
-  const { open, outcomes, corrections } = settle({ accounts, ...movement, today, answer });
+  const { open, outcomes, corrections, moments } = settle({
+    accounts,
+    ...movement,
+    today,
+    now: new Date(),
+    answer,
+  });
   if (open.length > 0) {
     const label = newCategoryName(input.categoryValue) ?? labelForValue(input.categoryValue, categories);
-    return ask("change", subjectOf(input.description ?? label, movement.after), open);
+    return ask(subjectOf(input.description ?? label, movement.after), open);
   }
 
   // Niezmieniona kategoria zostaje przy swoim wierszu: w bazie mogą być stare
@@ -250,14 +267,17 @@ export async function updateEntry(
   const saved = await supabase
     .from("transactions")
     .update({
-      amount: input.amount,
+      amount: fromGrosze(toGrosze(input.amount) - toGrosze(entry.refunded)),
       date: input.date,
       description: input.description,
       category_id: category.value.id,
+      ...(moments[0] !== undefined && { moment: moments[0] }),
       ...accountColumn(findAccount(accounts, input.accountId)),
     })
     .eq("id", id)
     .eq("user_id", user.id)
+    // Zwrot przyjęty w tej samej chwili zmienił koszt, więc ta kwota byłaby zła.
+    .eq("refunded", entry.refunded)
     .select("id");
   if (saved.error) return fail(errorMessage(saved.error, SAVE_ERRORS));
   // Przy braku uprawnień (RLS) baza nie zgłasza błędu, tylko zmienia 0 wierszy.
@@ -278,13 +298,22 @@ export async function removeEntry(
   const current = await loadCurrent(session, id);
   if (current.error !== null) return current;
   const { entry, category, accounts } = current.value;
+  const refunds = toGrosze(entry.refunded) > 0 ? await refundsOf(session, id) : done([]);
+  if (refunds.error !== null) return refunds;
 
   const today = warsawToday();
-  const movement = { before: entryMovement(entry, category?.type), after: null };
-  const { open, outcomes, corrections } = settle({ accounts, ...movement, today, answer });
+  const paid = entryMovement(entry, category?.type);
+  const movement = { before: [...paid, ...refunds.value.flatMap(refundMovement)], after: [] };
+  const { open, outcomes, corrections } = settle({
+    accounts,
+    ...movement,
+    today,
+    now: new Date(),
+    answer,
+  });
   if (open.length > 0) {
     const title = entry.description ?? category?.name ?? "";
-    return ask("change", subjectOf(title, movement.before), open);
+    return ask(subjectOf(title, paid), open);
   }
 
   const { data, error } = await supabase

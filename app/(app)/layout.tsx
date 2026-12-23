@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const [{ user }, store] = await Promise.all([requireSession(), cookies()]);
 
   return (
-    <Shell login={user.login} menuOpen={isMenuOpen(store.get(MENU_COOKIE)?.value)}>
+    <Shell userId={user.id} login={user.login} menuOpen={isMenuOpen(store.get(MENU_COOKIE)?.value)}>
       {children}
     </Shell>
   );

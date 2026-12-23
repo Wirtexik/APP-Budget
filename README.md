@@ -6,8 +6,8 @@ i roczne. Dwie wersje interfejsu (komputerowa i mobilna) na wspólnych danych;
 na telefonie da się ją zainstalować jak aplikację (PWA). Zbudowana w Next.js
 (App Router) z backendem w Supabase.
 
-> Na gałęzi `v2` powstaje wersja 2.0 z nowym interfejsem, kontami, transferami
-> i budżetami. Plan: [DO_ZROBIENIA.md](DO_ZROBIENIA.md), prototyp:
+> Na gałęzi `v2` powstaje wersja 2.0 z nowym interfejsem, kontami, transferami,
+> rozliczeniami ze znajomymi i budżetami. Plan: [DO_ZROBIENIA.md](DO_ZROBIENIA.md), prototyp:
 > [design/v2/index.html](design/v2/index.html). Co już w niej działa, opisuje
 > „Wersja 2.0”; „Funkcje” dotyczą obecnego interfejsu pod adresem `/`.
 
@@ -56,12 +56,21 @@ dopracowany na komputer.
 - **Konta** (`/konta`): bank, oszczędności, portfele typu Revolut i gotówka
   z saldem każdego z nich i wspólną sumą. Każdy zaczyna z „Kontem głównym”
   i „Gotówką”, a kolejne dodaje sam. Nieużywane konto można schować.
-- **Wyrównanie salda:** podajesz, ile naprawdę masz, i od tego dnia saldo liczy
-  się od tej kwoty. Gdy aplikacja nie może wiedzieć, czy saldo już coś uwzględnia,
-  pyta o to przed zapisem.
+- **Wyrównanie salda:** podajesz, ile naprawdę masz, i od tej chwili saldo liczy
+  się od tej kwoty. Godzin nie wpisujesz: aplikacja pamięta, co było zapisane
+  wcześniej. Pyta tylko o wpisy z dnia wyrównania, i to wtedy, gdy nie wie, czy były
+  przed nim, czy po nim. Budżet możesz też uzupełniać raz w tygodniu: wpisz wszystko,
+  a na końcu wyrównaj saldo.
 - **Transfery między kontami:** nie są wydatkiem ani przychodem, więc nie zmieniają
   raportów. Wydatkiem jest tylko opłata, jeśli ją podasz.
-- **Transakcje** (`/transakcje`): cała historia z transferami, wyszukiwarką,
+- **Znajomi** (`/znajomi`): zapraszasz kodem osobę, która też ma tu konto. Przelew
+  do niej wpisujesz raz; u niej zapisze się, gdy go przyjmie i wybierze konto. Nikt
+  nie widzi cudzych kont, sald ani innych wpisów.
+- **Zwroty:** gdy zapłacisz 100 zł za kolację i dostaniesz 50 zł, kolacja kosztuje
+  50 zł, a zwrot nie udaje przychodu. O zwrot możesz poprosić prosto z wpisu.
+- **Powiadomienia:** zaproszenia, prośby i przelewy, które czekają na Twoją decyzję,
+  są przy dzwonku w menu. Pojawiają się od razu, bez odświeżania strony.
+- **Transakcje** (`/transakcje`): cała historia z transferami i zwrotami, wyszukiwarką,
   filtrami (także jednego konta) i łączeniem takich samych wpisów z jednego dnia
   („Kawa ×3”).
 - **Wpisy z każdego widoku:** dodawanie z wyborem konta, edycja (także zmiana
@@ -98,9 +107,10 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
    [`supabase/schema.sql`](supabase/schema.sql) w *SQL Editor* i uruchom.
    Potem, w kolejności nazw, uruchom pliki z
    [`supabase/migrations/`](supabase/migrations/) (zlecenia stałe, `pg_cron`,
-   ograniczenia, indeksy i optymalizacja RLS, konta i transfery). Przy ostatniej
-   Supabase ostrzeże o tabeli `stan_przed` bez RLS: to tabela tymczasowa, więc
-   wybierz *Run without RLS*.
+   ograniczenia, indeksy i optymalizacja RLS, konta i transfery, znajomi i zwroty,
+   sygnał na żywo, kody znajomych, saldo co do chwili). Gdy Supabase ostrzeże
+   o tabeli `stan_przed` albo `salda_przed` bez RLS, wybierz *Run without RLS*:
+   to tabele tymczasowe.
 
 4. Dodaj użytkownika w *Authentication → Users → Add user*. Adres e-mail musi
    mieć postać `login@budzet.local` (użytkownik wpisze w aplikacji tylko
@@ -129,9 +139,10 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
-  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, zapis wpisów
+  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, Znajomi, zapis wpisów
 components/
-  dashboard/, transactions/, entry/, accounts/, glass/, shell/, start/, login/   wersja 2.0
+  dashboard/, transactions/, entry/, accounts/, friends/, notifications/,
+  glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
   mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)
@@ -144,7 +155,8 @@ design/v2/            prototyp wersji 2.0 (poza aplikacją)
 design/ikony/         źródła ikon aplikacji i skrypt, który z nich robi PNG
 supabase/
   schema.sql          schemat bazy + RLS
-  migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS, konta i transfery
+  migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS, konta i transfery,
+                      znajomi i zwroty, saldo co do chwili
 ```
 
 Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):
@@ -155,7 +167,7 @@ Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):
 
 - Klucz `NEXT_PUBLIC_SUPABASE_ANON_KEY` jest publiczny z założenia, więc
   bezpieczeństwo danych zapewniają reguły **Row Level Security** z
-  `supabase/schema.sql`. Bez nich każdy użytkownik zobaczyłby cudze wpisy.
+  `supabase/schema.sql` i migracji. Bez nich każdy użytkownik zobaczyłby cudze wpisy.
 - Przy wdrożeniu (np. na Vercel) ustaw te same zmienne środowiskowe co w
   `.env.local`.
 - Plik `.env.local` jest w `.gitignore` i nie powinien trafić do repozytorium.

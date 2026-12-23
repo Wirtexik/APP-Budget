@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { glassButton } from "@/components/glass/button";
 import { EntryRow } from "@/components/transactions/entry-row";
+import { RefundRow } from "@/components/transactions/refund-row";
 import { TransferRow } from "@/components/transactions/transfer-row";
 import type { Account } from "@/lib/accounts";
 import { signedMoney } from "@/lib/money";
@@ -16,7 +17,7 @@ import {
   type Id,
 } from "@/lib/budget";
 import { historyParams, type HistoryQuery } from "@/lib/history-query";
-import { daySections, isTransferRow, type HistoryRow } from "@/lib/history-rows";
+import { daySections, isRefundRow, isTransferRow, type HistoryRow } from "@/lib/history-rows";
 import type { HistoryPage } from "@/lib/server/history";
 import { dayLabel } from "@/lib/transaction-groups";
 
@@ -130,9 +131,13 @@ export function HistoryList({
 
   const show = (row: HistoryRow) => {
     const when = byAmount ? formatDate(row.date) : undefined;
-    return isTransferRow(row) ? (
-      <TransferRow key={row.key} transfer={row.transfer} accounts={accounts} when={when} />
-    ) : (
+    if (isTransferRow(row)) {
+      return <TransferRow key={row.key} transfer={row.transfer} accounts={accounts} when={when} />;
+    }
+    if (isRefundRow(row)) {
+      return <RefundRow key={row.key} refund={row.refund} accounts={accounts} when={when} />;
+    }
+    return (
       <EntryRow
         key={row.key}
         group={row}

@@ -7,6 +7,7 @@ import { ChevronLeft, LogOut, Search } from "lucide-react";
 import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glass } from "@/components/glass/glass";
 import { LogoMark } from "@/components/glass/logo-mark";
+import { Bell } from "@/components/notifications/bell";
 import { ViewIcon } from "@/components/shell/view-icon";
 import { NAV_SECTIONS, viewHref, type AppView } from "@/lib/navigation";
 import { signOut } from "@/lib/supabase";
@@ -148,6 +149,11 @@ export function SideNav({
             </span>
             <span className={cn("truncate text-[15px]", label)}>{login}</span>
           </div>
+          <Bell
+            open={open}
+            className={cn(ROW, "text-white/90 hover:bg-white/15")}
+            labelClassName={label}
+          />
           <button
             type="button"
             onClick={signOut}

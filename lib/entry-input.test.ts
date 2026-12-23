@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { isId, newCategoryName, newCategoryValue, parseEntryInput } from "@/lib/entry-input";
-import { savedMessage, type SavedEntry } from "@/lib/entry-message";
+import type { CategoryType } from "@/lib/budget";
+import { isId, linkedEntryError, newCategoryName, newCategoryValue, parseEntryInput } from "@/lib/entry-input";
+import { removalQuestion, savedMessage, type SavedEntry } from "@/lib/entry-message";
 
 const good = { amount: "14,50", type: "wydatek", categoryValue: "default:wydatek:Jedzenie", date: "2026-12-23", description: "  Kawa " };
 const error = (patch: Record<string, unknown>) => {
@@ -58,5 +59,45 @@ describe("savedMessage", () => {
     expect(text({ count: 4, total: 5950 })).toBe("Kawa: to już 4. raz dziś, razem 59,50 zł");
     expect(text({ count: 2, total: 2900, date: "2026-12-22" })).toBe("Kawa: to już 2. raz wczoraj, razem 29,00 zł");
     expect(text({ count: 2, total: 2900, date: "2026-12-01" })).toBe("Kawa: to już 2. raz tego dnia, razem 29,00 zł");
+  });
+});
+
+describe("wpis ze zwrotem albo z przelewu ze znajomym", () => {
+  const today = "2026-12-23";
+  const check = (
+    entry: { refunded?: number; friend_transfer_id?: string | null },
+    input: { amount?: number; type?: CategoryType; date?: string },
+    type: CategoryType = "wydatek"
+  ) =>
+    linkedEntryError(
+      { refunded: 0, friend_transfer_id: null, ...entry },
+      type,
+      { amount: 100, type: "wydatek", date: today, ...input },
+      today
+    );
+
+  it("zwykły wpis można zmienić dowolnie", () => {
+    expect(check({}, { type: "przychod", amount: 0.01, date: "2027-01-05" })).toBeNull();
+  });
+
+  it("wydatek ze zwrotem nie może kosztować mniej, niż wróciło, ani stać się przychodem", () => {
+    expect(check({ refunded: 40 }, { amount: 40 })).toBeNull();
+    expect(check({ refunded: 40 }, { amount: 39.99 })?.replace(/\s/g, " ")).toMatch(/wróciło już 40,00 zł/);
+    expect(check({ refunded: 40 }, { type: "przychod" })).toMatch(/cofnij zwrot/);
+  });
+
+  it("przed usunięciem mówi, co stanie się poza samym wpisem", () => {
+    const friend = { friend: "kuba", outgoing: true, status: "wyslany" } as const;
+    expect(removalQuestion({ refunded: 0 })).toBe("Na pewno usunąć ten wpis?");
+    expect(removalQuestion({ refunded: 0, friend })).toBe("Usunąć ten wpis? Przelew zniknie też u drugiej osoby.");
+    expect(removalQuestion({ refunded: 5 })).toBe("Usunąć ten wpis? Zwrot znów będzie czekał na Twoją decyzję.");
+  });
+
+  it("przelew ze znajomym ma stały rodzaj i nie może być z przyszłości", () => {
+    const linked = { friend_transfer_id: "f" };
+    expect(check(linked, { amount: 5, date: "2026-12-01" })).toBeNull();
+    expect(check(linked, { type: "przychod" })).toMatch(/rodzaju/);
+    expect(check(linked, { type: "wydatek" }, "przychod")).toMatch(/rodzaju/);
+    expect(check(linked, { date: "2026-12-24" })).toMatch(/przyszłości/);
   });
 });

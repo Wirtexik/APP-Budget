@@ -21,6 +21,9 @@ export const warsawDay = (moment: Date) => DAY.format(moment);
 
 export const warsawToday = () => warsawDay(new Date());
 
+/** „18:40” w polskiej strefie. */
+export const warsawTime = (moment: Date) => TIME.format(moment);
+
 /** „Dzień dobry” od 5 do 18, poza tym „Dobry wieczór”. */
 export function greeting(moment = new Date()) {
   const hour = Number(HOUR.format(moment));

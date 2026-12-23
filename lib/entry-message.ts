@@ -1,6 +1,6 @@
-import type { AccountOutcome, Movement } from "@/lib/balance-question";
-import { shiftDay, type CategoryType } from "@/lib/budget";
-import { pastDayLabel } from "@/lib/dashboard";
+import { settingLabel, type AccountOutcome, type Movement } from "@/lib/balance-question";
+import { shiftDay, toGrosze, type CategoryType, type Entry } from "@/lib/budget";
+import { friendRemovalNote } from "@/lib/friend-transfers";
 import { money, signedMoney } from "@/lib/money";
 
 /** Zapisany wpis razem z takimi samymi z tego dnia (patrz lib/entry-groups.ts). */
@@ -21,23 +21,35 @@ function dayWord(date: string, today: string) {
   return date === shiftDay(today, -1) ? "wczoraj" : "tego dnia";
 }
 
+/** Same kwoty i konta, bez dat. */
+const amounts = (movement: Movement) =>
+  JSON.stringify(movement.map(({ accountId, amount }) => [accountId, amount]));
+
 /**
- * Dlaczego saldo stoi w miejscu, choć zmieniły się kwoty: wpis jest sprzed dnia,
- * w którym je ustawiono, więc saldo już go uwzględnia. null, gdy nie ma czego
+ * Dlaczego saldo stoi w miejscu, choć zmieniły się kwoty: wpis jest sprzed chwili,
+ * w której je ustawiono, więc saldo już go uwzględnia. null, gdy nie ma czego
  * tłumaczyć, np. po poprawce samego opisu.
  */
 export function unchangedNote(
   outcomes: AccountOutcome[],
-  { before, after }: { before: Movement | null; after: Movement | null },
+  { before, after }: { before: Movement; after: Movement },
   today: string
 ) {
-  if (JSON.stringify(before?.changes) === JSON.stringify(after?.changes)) return null;
-  const latest = [before?.date ?? "", after?.date ?? ""].sort()[1];
-  const older = outcomes.filter(({ account }) => latest < account.opening_date);
-  if (older.length === 0) return null;
-  if (older.length > 1) return "Salda obu kont bez zmian: ustawiono je później.";
-  const [{ account }] = older;
-  return `Saldo konta ${account.name} bez zmian: ustawiono je ${pastDayLabel(account.opening_date, today)}, a to było wcześniej.`;
+  if (amounts(before) === amounts(after)) return null;
+  const still = outcomes.filter(({ included }) => included);
+  if (still.length === 0) return null;
+  if (still.length > 1) return "Salda obu kont bez zmian: ustawiono je później.";
+  const [{ account }] = still;
+  return `Saldo konta ${account.name} bez zmian: ustawiono je ${settingLabel(account, today)}, a to było wcześniej.`;
+}
+
+/** Pytanie przed usunięciem, razem z tym, co stanie się poza samym wpisem. */
+export function removalQuestion(entry: Pick<Entry, "refunded" | "friend">) {
+  const notes = [
+    entry.friend && friendRemovalNote(entry.friend),
+    toGrosze(entry.refunded) > 0 && "Zwrot znów będzie czekał na Twoją decyzję.",
+  ].filter(Boolean);
+  return notes.length > 0 ? `Usunąć ten wpis? ${notes.join(" ")}` : "Na pewno usunąć ten wpis?";
 }
 
 /** Komunikat po dodaniu, np. „Kawa: to już 4. raz dziś, razem 59,50 zł”. */

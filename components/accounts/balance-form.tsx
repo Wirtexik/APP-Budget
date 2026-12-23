@@ -6,6 +6,7 @@ import { Pencil, ReceiptText } from "lucide-react";
 
 import { alignAccountAction } from "@/app/(app)/konta/actions";
 import { AccountIcon } from "@/components/accounts/account-icon";
+import { CompletePicker } from "@/components/accounts/complete-picker";
 import { SettlingList } from "@/components/accounts/settling-list";
 import { useSave } from "@/components/accounts/use-save";
 import { AmountField } from "@/components/glass/amount-field";
@@ -13,7 +14,8 @@ import { glassButton } from "@/components/glass/button";
 import { SheetForm } from "@/components/glass/sheet-form";
 import { parseBalance } from "@/lib/account-input";
 import { pendingTotal, type AccountToAlign } from "@/lib/alignment";
-import { formatDate, toGrosze, type Id } from "@/lib/budget";
+import { settingLabel } from "@/lib/balance-question";
+import { toGrosze, type Id } from "@/lib/budget";
 import { EMPTY_QUERY, historyParams } from "@/lib/history-query";
 import { money, signedMoney } from "@/lib/money";
 
@@ -35,7 +37,7 @@ function resultText(typed: string, pending: number, account: AccountToAlign) {
 }
 
 /**
- * „Wyrównaj saldo”: konto dostaje podaną kwotę i od dziś liczy się od niej.
+ * „Wyrównaj saldo”: konto dostaje podaną kwotę i od tej chwili liczy się od niej.
  * W historii nic nie przybywa, więc dopisany później stary wpis nie zepsuje salda.
  */
 export function BalanceForm({
@@ -53,6 +55,7 @@ export function BalanceForm({
 }) {
   const [typed, setTyped] = useState("");
   const [pending, setPending] = useState<ReadonlySet<Id>>(new Set());
+  const [complete, setComplete] = useState<boolean | null>(null);
   const { busy, notice, clearNotice, run } = useSave({ onBusyChange, onDone: onClose });
   const entries = historyParams({ ...EMPTY_QUERY, accountId: account.id });
 
@@ -62,7 +65,7 @@ export function BalanceForm({
       submitLabel="Wyrównaj saldo"
       busy={busy}
       error={notice?.text ?? null}
-      onSubmit={() => run(() => alignAccountAction(account.id, typed, [...pending]))}
+      onSubmit={() => run(() => alignAccountAction(account.id, typed, [...pending], complete))}
       onClose={onClose}
     >
       <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-[inset_0_0_0_1px_var(--ink-line)]">
@@ -70,7 +73,7 @@ export function BalanceForm({
         <span className="min-w-0 flex-1">
           <span className="block font-medium">Saldo w aplikacji</span>
           <span className="block text-[13px] text-ink-soft">
-            liczone od {formatDate(account.opening_date)}
+            ustawione {settingLabel(account, today)}
           </span>
         </span>
         <span className="text-xl font-semibold tracking-[-0.02em] whitespace-nowrap tabular-nums">
@@ -108,10 +111,18 @@ export function BalanceForm({
         />
       )}
 
+      <CompletePicker
+        value={complete}
+        disabled={busy}
+        onChange={(next) => {
+          clearNotice();
+          setComplete(next);
+        }}
+      />
+
       <p className="text-[13px] text-ink-soft">
-        Od dziś saldo liczy się od tej kwoty. Wcześniejsze wpisy zostają w historii i raportach, ale
-        już go nie zmieniają. Gdy dodasz coś jeszcze z dzisiejszą datą, aplikacja zapyta, czy było to
-        przed wyrównaniem.
+        Od tej chwili saldo liczy się od tej kwoty. To, co jest już wpisane, zostaje w historii
+        i raportach, ale salda nie zmieni, nawet gdy coś poprawisz albo usuniesz.
       </p>
 
       <div className="flex flex-wrap gap-2">

@@ -7,9 +7,10 @@ import { useEntryEditor } from "@/components/entry/entry-provider";
 import { ROW, ROW_BUTTON, ROW_ITEM, ROW_PENCIL } from "@/components/transactions/row-style";
 import { findAccount, type Account } from "@/lib/accounts";
 import { money, signedMoney } from "@/lib/money";
-import { pluralEntries, toGrosze, type Category, type Id } from "@/lib/budget";
+import { paidAmount, pluralEntries, toGrosze, type Category, type Id } from "@/lib/budget";
 import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
 import { groupDescription, signedTotal, type EntryGroup } from "@/lib/entry-groups";
+import { friendLinkText } from "@/lib/friend-transfers";
 import { savedLabel } from "@/lib/today";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,15 @@ export function EntryRow({
   const from = [...new Set(group.entries.map((entry) => accountOf(entry.account_id)))]
     .filter(Boolean)
     .join(", ");
-  const subtitle = [description && (category?.name ?? "Bez kategorii"), when, from].filter(Boolean);
+  // Wpis ze zwrotem albo z przelewu ze znajomym nie łączy się z innymi, więc jest pierwszy.
+  const returned = toGrosze(first.refunded);
+  const subtitle = [
+    description && (category?.name ?? "Bez kategorii"),
+    when,
+    from,
+    first.friend && friendLinkText(first.friend),
+    returned > 0 && `wróciło ${money(returned)} z ${money(paidAmount(first))}`,
+  ].filter(Boolean);
   const recurring = group.entries.some((t) => t.recurring_rule_id !== null);
 
   const content = (

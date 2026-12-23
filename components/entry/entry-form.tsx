@@ -1,17 +1,21 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
+import { HandCoins } from "lucide-react";
 
 import { AccountPicker } from "@/components/accounts/account-picker";
 import { CategoryPicker } from "@/components/entry/category-picker";
+import { EntryStory } from "@/components/entry/entry-story";
 import { AmountField } from "@/components/glass/amount-field";
+import { glassButton } from "@/components/glass/button";
 import { DateField } from "@/components/glass/date-field";
 import { Field, SHEET_INPUT } from "@/components/glass/field";
 import { Segmented } from "@/components/glass/segmented";
 import { SheetForm } from "@/components/glass/sheet-form";
-import type { CategoryType } from "@/lib/budget";
+import { toGrosze, type CategoryType, type Entry } from "@/lib/budget";
 import { MAX_DESCRIPTION, type EntryFormValues } from "@/lib/entry-input";
 import { guessCategory, type EntryDictionary } from "@/lib/entry-memory";
+import { removalQuestion } from "@/lib/entry-message";
 
 const TYPES: { value: CategoryType; label: string }[] = [
   { value: "wydatek", label: "Wydatek" },
@@ -22,17 +26,19 @@ const TYPES: { value: CategoryType; label: string }[] = [
 // użytkownik sam jej nie wybierze. Przy edycji zmiana typu czyści kategorię,
 // a powrót do pierwotnego typu ją przywraca.
 export function EntryForm({
-  editing,
+  entry,
   typeChosen,
   initial,
   dictionary,
   today,
   onSubmit,
   onDelete,
+  onAskRefund,
   onClose,
   onBusyChange,
 }: {
-  editing: boolean;
+  /** Edytowany wpis; null = nowy. */
+  entry: Entry | null;
   /** Typ wybrał użytkownik, więc podpowiedź z opisu go nie zmieni. */
   typeChosen: boolean;
   initial: EntryFormValues;
@@ -41,9 +47,15 @@ export function EntryForm({
   /** Zwraca komunikat błędu; null po zapisie albo po powrocie z pytania o saldo. */
   onSubmit: (values: EntryFormValues) => Promise<string | null>;
   onDelete: () => Promise<string | null>;
+  /** „Poproś o zwrot”; bez znajomych nie ma kogo prosić. */
+  onAskRefund?: () => void;
   onClose: () => void;
   onBusyChange: (busy: boolean) => void;
 }) {
+  const editing = entry !== null;
+  // Rodzaj przelewu ze znajomym i wydatku, z którego coś wróciło, jest ustalony.
+  const fixedType =
+    entry !== null && (entry.friend_transfer_id !== null || toGrosze(entry.refunded) > 0);
   const [values, setValues] = useState(initial);
   const [picked, setPicked] = useState(editing || initial.categoryValue !== null);
   const [typePicked, setTypePicked] = useState(typeChosen);
@@ -97,10 +109,10 @@ export function EntryForm({
       busy={busy}
       error={error}
       removal={
-        editing
+        entry
           ? {
               label: "Usuń wpis",
-              question: "Na pewno usunąć ten wpis?",
+              question: removalQuestion(entry),
               onConfirm: () => run(onDelete),
             }
           : undefined
@@ -114,7 +126,11 @@ export function EntryForm({
         onChange={(amount) => set({ amount })}
       />
 
-      <Segmented solid label="Rodzaj wpisu" options={TYPES} value={values.type} onChange={changeType} />
+      {entry && <EntryStory entry={entry} />}
+
+      {!fixedType && (
+        <Segmented solid label="Rodzaj wpisu" options={TYPES} value={values.type} onChange={changeType} />
+      )}
 
       <Field
         label="Opis (opcjonalnie)"
@@ -159,6 +175,18 @@ export function EntryForm({
         disabled={busy}
         onChange={(date) => set({ date })}
       />
+
+      {onAskRefund && editing && values.type === "wydatek" && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onAskRefund}
+          className={glassButton({ tone: "quiet", className: "justify-self-start" })}
+        >
+          <HandCoins aria-hidden />
+          Poproś znajomego o zwrot
+        </button>
+      )}
     </SheetForm>
   );
 }

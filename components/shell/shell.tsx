@@ -8,23 +8,28 @@ import { MissedEntries } from "@/components/accounts/missed-entries";
 import { TransferProvider } from "@/components/accounts/transfer-provider";
 import { DictionaryProvider } from "@/components/entry/dictionary-provider";
 import { EntryProvider } from "@/components/entry/entry-provider";
+import { FriendProvider } from "@/components/friends/friend-provider";
 import { Glass } from "@/components/glass/glass";
 import { Scene } from "@/components/glass/scene";
+import { NotificationsProvider } from "@/components/notifications/notifications-provider";
 import { Dock } from "@/components/shell/dock";
 import { SideNav } from "@/components/shell/side-nav";
 import { useDueRecurring } from "@/components/shell/use-due-recurring";
 import { useSignedOutRedirect } from "@/components/shell/use-signed-out-redirect";
 import { revealShell } from "@/components/start/reveal-shell";
+import type { Id } from "@/lib/budget";
 import { activeView } from "@/lib/navigation";
 import { MENU_COOKIE, saveUiCookie } from "@/lib/ui-cookies";
 
 // Powłoka wersji 2.0: tło, menu (z boku albo na dole) i szklana tafla
 // z widokiem. Przewija się tafla, nie strona.
 export function Shell({
+  userId,
   login,
   menuOpen,
   children,
 }: {
+  userId: Id;
   login: string;
   menuOpen: boolean;
   children: ReactNode;
@@ -62,30 +67,34 @@ export function Shell({
       <DictionaryProvider>
         <BalanceQuestionProvider>
           <MissedEntries />
-          <EntryProvider>
-            <TransferProvider>
-              <div className="absolute inset-0 flex flex-col-reverse gap-2.5 pt-(--shell-top) pr-(--shell-right) pb-(--shell-bottom) pl-(--shell-left) md:flex-row md:gap-4">
-                <SideNav
-                  ref={side}
-                  logoRef={logo}
-                  login={login}
-                  active={active}
-                  open={open}
-                  onToggle={toggleMenu}
-                />
-                <Dock login={login} active={active} />
-                <main className="relative isolate min-h-0 min-w-0 flex-1 rounded-[28px] shadow-[0_40px_80px_-40px_rgb(20_18_15/0.55)] md:rounded-[34px]">
-                  <Glass anchor="panel" />
-                  <div
-                    ref={scroller}
-                    className="@container scroll-thin h-full overflow-x-hidden overflow-y-auto rounded-[inherit]"
-                  >
-                    <div className="p-[clamp(18px,2.6cqi,34px)]">{children}</div>
+          <NotificationsProvider userId={userId}>
+            <FriendProvider>
+              <EntryProvider>
+                <TransferProvider>
+                  <div className="absolute inset-0 flex flex-col-reverse gap-2.5 pt-(--shell-top) pr-(--shell-right) pb-(--shell-bottom) pl-(--shell-left) md:flex-row md:gap-4">
+                    <SideNav
+                      ref={side}
+                      logoRef={logo}
+                      login={login}
+                      active={active}
+                      open={open}
+                      onToggle={toggleMenu}
+                    />
+                    <Dock login={login} active={active} />
+                    <main className="relative isolate min-h-0 min-w-0 flex-1 rounded-[28px] shadow-[0_40px_80px_-40px_rgb(20_18_15/0.55)] md:rounded-[34px]">
+                      <Glass anchor="panel" />
+                      <div
+                        ref={scroller}
+                        className="@container scroll-thin h-full overflow-x-hidden overflow-y-auto rounded-[inherit]"
+                      >
+                        <div className="p-[clamp(18px,2.6cqi,34px)]">{children}</div>
+                      </div>
+                    </main>
                   </div>
-                </main>
-              </div>
-            </TransferProvider>
-          </EntryProvider>
+                </TransferProvider>
+              </EntryProvider>
+            </FriendProvider>
+          </NotificationsProvider>
         </BalanceQuestionProvider>
       </DictionaryProvider>
     </div>

@@ -29,9 +29,10 @@ async function shiftOpening(
 }
 
 /**
- * Saldo już uwzględniało zapisany ruch: przesuwa saldo początkowe, żeby dzisiejsze
- * zostało takie, jak wskazał użytkownik. Zwraca ostrzeżenie, gdy się nie udało;
- * sam wpis jest już wtedy zapisany.
+ * Tylko konta z saldem sprzed ukrytej chwili (`opening_at` = null), do pierwszego
+ * wyrównania. Saldo już uwzględniało zapisany ruch: przesuwa saldo początkowe, żeby
+ * dzisiejsze zostało takie, jak wskazał użytkownik. Zwraca ostrzeżenie, gdy się nie
+ * udało; sam wpis jest już wtedy zapisany.
  */
 export async function correctBalances(
   session: ServerSession,

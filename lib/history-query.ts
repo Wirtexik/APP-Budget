@@ -24,6 +24,7 @@ import {
   writeFilterParams,
   type HistoryFilters,
 } from "@/lib/filters";
+import { refundRow, refundTitle, type RefundDetails, type RefundRow } from "@/lib/refunds";
 import { transferRow, transferTitle, type Transfer, type TransferRow } from "@/lib/transfers";
 
 export interface HistoryQuery extends HistoryFilters {
@@ -151,6 +152,9 @@ export const isPlain = (q: HistoryQuery) => !isNarrowed(q) && q.sort === null;
 export const showsTransfers = (q: HistoryQuery) =>
   q.type === null && !q.recurring && q.categoryIds.length === 0;
 
+/** Zwrot też nie, a przy „Transfery” chodzi tylko o transfery między własnymi kontami. */
+export const showsRefunds = (q: HistoryQuery) => showsTransfers(q) && !q.transfersOnly;
+
 /** Tylko transfery, bez kategorii, typu i zleceń, które ich nie dotyczą. */
 export const onlyTransfers = (q: HistoryQuery): HistoryQuery => ({
   ...q,
@@ -201,6 +205,18 @@ export function selectTransfers(
         `transfer ${transfer.description ?? ""} ${transferTitle(transfer, accounts)}`,
         query.query
       )
+  );
+}
+
+/** Zwroty pasujące do zapytania; szukanie obejmuje wydatek i nazwę znajomego. */
+export function selectRefunds(refunds: RefundDetails[], query: HistoryQuery): RefundRow[] {
+  if (!showsRefunds(query)) return [];
+  return refunds.map(refundRow).filter(
+    ({ date, total, refund }) =>
+      inDates(date, query) &&
+      inAmounts(total, query) &&
+      (!query.accountId || refund.account_id === query.accountId) &&
+      matchesQuery(`${refundTitle(refund)} ${refund.friend ?? ""}`, query.query)
   );
 }
 

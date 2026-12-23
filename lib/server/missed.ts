@@ -14,16 +14,12 @@ import { loadBalances } from "@/lib/server/accounts";
 import { loadCategories } from "@/lib/server/categories";
 import { done, fail, type Outcome } from "@/lib/server/outcome";
 import type { ServerSession } from "@/lib/server/session";
-import { correctBalances } from "@/lib/server/settlement";
 import { warsawToday } from "@/lib/today";
 
-// Wpisy, o które nikt nie zapytał: dodane przez starą wersję albo zlecenie stałe
-// z datą dnia, w którym ustawiono saldo konta głównego. Wersja 2.0 zapisuje konto
-// zawsze wprost, a wyrównanie robi to samo z wpisami, które już uwzględnia, więc
-// puste `account_id` z tego dnia znaczy „doszło później i bez pytania”.
-
-/** Do tego dnia włącznie wyrównanie nie oznaczało jeszcze wpisów, więc nie ma jak ich odróżnić. */
-const UNMARKED_UNTIL = "2026-12-23";
+// Wpisy, o które nikt nie zapytał: dodane przez starą wersję albo zlecenie stałe z datą
+// dnia, w którym podano saldo, już po tej chwili. Wersja 2.0 zapisuje przy takich wpisach
+// odpowiedź (`moment`), więc jej brak znaczy „nikt nie zapytał”. Konta, na których
+// wszystko z tego dnia było już wpisane, pytań nie potrzebują.
 
 export interface MissedEntry {
   id: Id;
@@ -34,43 +30,47 @@ async function findMissed(session: ServerSession, answer: BalanceAnswer) {
   const { supabase, user } = session;
   const { error, accounts } = await loadBalances(session);
   if (error) return fail(error);
-  const main = findAccount(accounts, null);
-  if (!main || main.opening_date <= UNMARKED_UNTIL) return done(null);
+  const unsure = accounts.filter((a) => a.opening_at !== null && !a.opening_complete);
+  if (unsure.length === 0) return done(null);
 
-  const [known, created, rows] = await Promise.all([
+  const [known, rows] = await Promise.all([
     loadCategories(session),
-    supabase.from("accounts").select("created_at").eq("id", main.id).eq("user_id", user.id).single(),
     supabase
       .from("transactions")
       .select(ENTRY_COLUMNS)
       .eq("user_id", user.id)
-      .is("account_id", null)
-      .eq("date", main.opening_date)
+      .is("moment", null)
+      .in("date", [...new Set(unsure.map((account) => account.opening_date))])
       .order("created_at")
       .order("id"),
   ]);
   if (known.error) return fail(known.error);
-  const failure = created.error ?? rows.error;
-  if (failure) return fail(errorMessage(failure));
+  if (rows.error) return fail(errorMessage(rows.error));
 
   const byId = new Map(known.categories.map((c) => [c.id, c]));
-  // Wpisy starsze niż samo konto uwzględniło już jego założenie.
-  const since = Date.parse(created.data?.created_at as string);
+  const today = warsawToday();
   for (const entry of (rows.data ?? []) as Entry[]) {
     const category = categoryOf(entry, byId);
-    const movement = entryMovement(entry, category?.type);
-    if (!movement || Date.parse(entry.created_at) <= since) continue;
+    const saved = entryMovement(entry, category?.type);
+    const account = findAccount(unsure, entry.account_id);
+    if (saved.length === 0 || account?.opening_date !== saved[0].date) continue;
+    // Baza liczy go już do salda. Zapisany przed jego podaniem nic nie zmienia, więc nie
+    // ma o co pytać.
+    const { outcomes } = settle({ accounts, before: saved, after: [], today, now: new Date(), answer: {} });
+    if (outcomes[0].included) continue;
 
-    const { amount } = movement.changes[0];
+    const [{ amount }] = saved;
     const settlement = settle({
-      // Ten wpis jest już w saldzie, więc pytanie liczymy od salda bez niego.
-      accounts: accounts.map((a) => (a.id === main.id ? { ...a, balance: a.balance - amount } : a)),
-      before: null,
-      after: movement,
-      today: warsawToday(),
+      accounts: accounts.map((a) =>
+        a.id === account.id ? { ...a, balance: a.balance - amount } : a
+      ),
+      before: [],
+      after: saved.map((change) => ({ ...change, moment: null })),
+      today,
+      now: new Date(),
       answer,
     });
-    return done({ entry, main, category, amount, settlement });
+    return done({ entry, category, amount, settlement });
   }
   return done(null);
 }
@@ -85,7 +85,7 @@ export async function nextMissed(session: ServerSession): Promise<Outcome<Missed
   return done({
     id: entry.id,
     question: {
-      kind: "new",
+      kind: "entry",
       subject: `${title}, ${signedMoney(amount)}`,
       choices: settlement.open,
     },
@@ -104,17 +104,11 @@ export async function settleMissed(
   if (!value || value.entry.id !== id || value.settlement.open.length > 0) return nextMissed(session);
 
   const { supabase, user } = session;
-  const mark = (account_id: Id | null) =>
-    supabase.from("transactions").update({ account_id }).eq("id", id).eq("user_id", user.id);
-  const marked = await mark(value.main.id).is("account_id", null).select("id");
-  if (marked.error) return fail(errorMessage(marked.error));
-  if (marked.data.length > 0) {
-    const warning = await correctBalances(session, value.settlement.corrections);
-    if (warning) {
-      // Bez poprawki salda pytanie musi wrócić.
-      await mark(null);
-      return fail(warning);
-    }
-  }
-  return nextMissed(session);
+  const marked = await supabase
+    .from("transactions")
+    .update({ moment: value.settlement.moments[0] })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .is("moment", null);
+  return marked.error ? fail(errorMessage(marked.error)) : nextMissed(session);
 }

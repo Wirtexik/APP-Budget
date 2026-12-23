@@ -17,6 +17,9 @@ export interface Transfer {
   date: string;
   description: string | null;
   created_at: string;
+  /** Ukryta chwila, jak we wpisie (lib/budget.ts), osobno dla każdego konta. */
+  from_moment: string | null;
+  to_moment: string | null;
   /** Kwota wpisu z opłatą; null, gdy opłaty nie było. */
   fee: number | null;
 }

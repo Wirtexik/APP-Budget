@@ -2,6 +2,7 @@
 // liście jeden wiersz z sumą; po rozwinięciu widać każdą osobno. Łączy tylko
 // widok – w bazie wpisy zostają osobne, więc działa to też dla starych. Konto nie
 // ma znaczenia: kawa z karty i kawa z gotówki to jeden wiersz, a konta widać w nim.
+// Sumy są po zwrotach, bo tyle wydatek kosztował.
 
 import {
   categoryOf,
@@ -34,6 +35,10 @@ function sameKey(t: Entry, category: Category | undefined) {
   return `${t.date.slice(0, 10)}|${kind}|${normalizeText(t.description ?? "")}`;
 }
 
+// Wpis z własną historią: część wróciła albo to przelew ze znajomym. Stoi osobno, bo
+// w połączonym wierszu nie byłoby widać, którego wpisu to dotyczy.
+const hasStory = (t: Entry) => t.friend_transfer_id !== null || toGrosze(t.refunded) > 0;
+
 // Wiersz stoi tam, gdzie pierwszy z jego wpisów. `merge === false` – każdy
 // wpis osobno, w tym samym kształcie danych.
 export function groupEntries(
@@ -44,7 +49,7 @@ export function groupEntries(
   const groups = new Map<string, EntryGroup>();
   for (const t of entries) {
     const category = categoryOf(t, categoryById);
-    const key = merge ? sameKey(t, category) : t.id;
+    const key = merge && !hasStory(t) ? sameKey(t, category) : t.id;
     const group = groups.get(key);
     if (group) {
       group.entries.push(t);

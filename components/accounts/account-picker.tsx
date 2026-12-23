@@ -7,11 +7,13 @@ import type { Id } from "@/lib/budget";
 
 /** Konto wpisu jako przyciski. Bez wyboru (`null`) zaznaczone jest główne. */
 export function AccountPicker({
+  label = "Konto",
   accounts,
   value,
   disabled,
   onChange,
 }: {
+  label?: string;
   accounts: Account[];
   value: Id | null;
   disabled: boolean;
@@ -24,7 +26,7 @@ export function AccountPicker({
 
   return (
     <fieldset disabled={disabled} className="grid min-w-0 gap-2">
-      <legend className="mb-2 text-sm text-ink-soft">Konto</legend>
+      <legend className="mb-2 text-sm text-ink-soft">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {choices.map((account) => {
           const active = account.id === chosen?.id;

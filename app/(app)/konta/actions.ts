@@ -59,19 +59,26 @@ export async function deleteAccountAction(id: unknown): Promise<ActionResult> {
   return error === null ? saved("Usunięto konto") : failed(error);
 }
 
-/** „Wyrównaj saldo”: `balance` to tekst z pola, `pending` – id ruchów, których bank jeszcze nie rozliczył. */
+/**
+ * „Wyrównaj saldo”: `balance` to tekst z pola, `pending` – id ruchów, których bank
+ * jeszcze nie rozliczył, `complete` – czy wszystko z dziś jest już wpisane.
+ */
 export async function alignAccountAction(
   id: unknown,
   balance: unknown,
-  pending: unknown
+  pending: unknown,
+  complete: unknown
 ): Promise<ActionResult> {
   const session = await readSession();
   if (!session) return failed(SESSION_EXPIRED);
   if (!isId(id)) return failed(BAD_ACCOUNT);
   const target = typeof balance === "string" ? parseBalance(balance) : null;
   if (target === null) return failed(BALANCE_ERROR);
+  if (typeof complete !== "boolean") {
+    return failed("Zaznacz, czy wszystko z dziś jest już wpisane.");
+  }
   const waiting = new Set(Array.isArray(pending) ? pending.filter(isId) : []);
-  return reply(await alignAccount(session, id, target, waiting));
+  return reply(await alignAccount(session, id, target, waiting, complete));
 }
 
 /** `id === null` – nowy transfer; `confirmed` – zapisz, nawet gdy na koncie jest za mało. */

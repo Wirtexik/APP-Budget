@@ -79,6 +79,8 @@ export function HistoryView({
               summary.income > 0 && `przychody ${money(summary.income)}`,
               (query.transfersOnly || summary.transfers > 0) &&
                 `${summary.transfers} ${plural(summary.transfers, "transfer", "transfery", "transferów")}`,
+              summary.refunds > 0 &&
+                `${summary.refunds} ${plural(summary.refunds, "zwrot", "zwroty", "zwrotów")}`,
             ]
               .filter(Boolean)
               .join(" · ")}

@@ -20,13 +20,17 @@ import { CommandPalette } from "@/components/entry/command-palette";
 import { DictionaryStatus, useDictionary } from "@/components/entry/dictionary-provider";
 import { EntryForm } from "@/components/entry/entry-form";
 import { PiggyBreak } from "@/components/entry/piggy-break";
+import { useFriendSheets } from "@/components/friends/friend-provider";
 import { GlassDialog } from "@/components/glass/dialog";
 import { FORM_SHEET } from "@/components/glass/sheet-form";
+import { useNotifications } from "@/components/notifications/notifications-provider";
 import type { ActionResult } from "@/lib/action-result";
-import { categoryOf, type Entry } from "@/lib/budget";
+import { categoryOf, paidAmount, toGrosze, type Entry } from "@/lib/budget";
 import { isPiggyBreak, valueForCategory } from "@/lib/categories";
 import type { EntryFormValues } from "@/lib/entry-input";
 import type { EntryDictionary } from "@/lib/entry-memory";
+import { friendsOnly } from "@/lib/friends";
+import { formatGrosze } from "@/lib/history-query";
 import { warsawToday } from "@/lib/today";
 
 interface EntryEditor {
@@ -64,7 +68,8 @@ function initialValues(target: Target, dictionary: EntryDictionary, today: strin
   const { entry } = target;
   const category = categoryOf(entry, new Map(dictionary.categories.map((c) => [c.id, c])));
   return {
-    amount: String(entry.amount).replace(".", ","),
+    // Kwota zapłacona: ta sama, co na wyciągu, także gdy część już wróciła.
+    amount: formatGrosze(paidAmount(entry)),
     type: category?.type ?? "wydatek",
     categoryValue: category ? valueForCategory(category) : null,
     accountId: entry.account_id,
@@ -75,6 +80,8 @@ function initialValues(target: Target, dictionary: EntryDictionary, today: strin
 
 export function EntryProvider({ children }: { children: ReactNode }) {
   const { dictionary, reload } = useDictionary();
+  const { inbox, reload: reloadInbox } = useNotifications();
+  const { openRequest } = useFriendSheets();
   const save = useAnsweredSave();
   // `key` wymusza świeży formularz i pustą paletę przy każdym otwarciu.
   const [form, setForm] = useState<{ key: number; open: boolean; target: Target }>({
@@ -133,7 +140,8 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   );
 
   const { target } = form;
-  const entryId = target.kind === "edit" ? target.entry.id : null;
+  const entry = target.kind === "edit" ? target.entry : null;
+  const entryId = entry?.id ?? null;
 
   const saveFromPalette = useCallback(
     async (values: EntryFormValues) => {
@@ -153,8 +161,8 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   );
 
   const editedCategory =
-    target.kind === "edit" && dictionary
-      ? dictionary.categories.find((c) => c.id === target.entry.category_id)
+    entry && dictionary
+      ? dictionary.categories.find((c) => c.id === entry.category_id)
       : undefined;
 
   // „Wróć” z pytania o saldo zostawia formularz taki, jaki był.
@@ -164,8 +172,24 @@ export function EntryProvider({ children }: { children: ReactNode }) {
   };
   const remove = async () => {
     const saved = await save((answer) => deleteEntryAction(entryId, answer));
-    return saved && finish(saved.result);
+    const error = saved && finish(saved.result);
+    // Usunięcie cofa przelew albo zwroty, więc sprawa wraca do powiadomień.
+    if (entry && (entry.friend_transfer_id !== null || toGrosze(entry.refunded) > 0)) {
+      void reloadInbox();
+    }
+    return error;
   };
+
+  // O zwrot prosi się za zapisany wydatek: z niego są tytuł i dzień.
+  const canAsk = entry !== null && friendsOnly(inbox?.friends ?? []).length > 0;
+  function askRefund() {
+    if (!entry) return;
+    closeForm();
+    openRequest({
+      title: entry.description?.trim() || (editedCategory?.name ?? ""),
+      expenseDate: entry.date.slice(0, 10),
+    });
+  }
 
   return (
     <EntryContext.Provider value={editor}>
@@ -189,7 +213,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
           ) : dictionary ? (
             <EntryForm
               key={form.key}
-              editing={target.kind === "edit"}
+              entry={entry}
               typeChosen={target.kind === "edit" || target.typeChosen === true}
               initial={initialValues(target, dictionary, today)}
               dictionary={dictionary}
@@ -198,6 +222,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
               onBusyChange={setBusy}
               onSubmit={submit}
               onDelete={remove}
+              onAskRefund={canAsk ? askRefund : undefined}
             />
           ) : (
             <DictionaryStatus onClose={closeForm} />

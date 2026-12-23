@@ -78,7 +78,7 @@ export default async function DashboardPage() {
   const [totalBefore, ...totalTrend] = totalsOn(
     [until, ...monthEnds(today, TREND_MONTHS)],
     total,
-    totalChanges(rows, money.transfers, byId, money.accounts)
+    totalChanges(rows, money.transfers, money.refunds, byId, money.accounts)
   );
 
   const [thisMonth] = periodPresets(today);

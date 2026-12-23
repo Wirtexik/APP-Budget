@@ -116,7 +116,7 @@ export interface CategoryTotal {
   total: number;
 }
 
-/** Wydatki bieżącego miesiąca wg kategorii, od największych. */
+/** Wydatki bieżącego miesiąca wg kategorii, od największych. Bez tych, które wróciły w całości. */
 export function expensesByCategory(
   rows: FlowRow[],
   categoryById: Categories,
@@ -132,9 +132,9 @@ export function expensesByCategory(
     entry.total += toGrosze(row.amount);
     totals.set(key, entry);
   }
-  return [...totals.values()].sort(
-    (a, b) => b.total - a.total || a.category.name.localeCompare(b.category.name, "pl")
-  );
+  return [...totals.values()]
+    .filter(({ total }) => total > 0)
+    .sort((a, b) => b.total - a.total || a.category.name.localeCompare(b.category.name, "pl"));
 }
 
 export interface ExpenseSlice {

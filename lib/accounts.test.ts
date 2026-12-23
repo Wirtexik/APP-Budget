@@ -23,6 +23,8 @@ const account = (id: string, balance: number, patch: Partial<AccountWithBalance>
   is_main: false,
   is_hidden: false,
   opening_date: "2026-12-01",
+  opening_at: null,
+  opening_complete: false,
   balance,
   ...patch,
 });
@@ -64,9 +66,10 @@ describe("suma w czasie", () => {
     ["food", { id: "food", name: "Jedzenie", type: "wydatek" }],
     ["pay", { id: "pay", name: "Wynagrodzenie", type: "przychod" }],
   ]);
-  const entry = (date: string, amount: number, category_id: string | null, account_id: string | null = null) => ({
+  const entry = (date: string, amount: number, category_id: string | null, account_id: string | null = null, refunded = 0) => ({
     date,
     amount,
+    refunded,
     category_id,
     account_id,
   });
@@ -86,11 +89,26 @@ describe("suma w czasie", () => {
         entry("2026-12-20", 50, "food", "old"),
       ],
       [],
+      [],
       byId,
       accounts
     );
     expect(totalsOn(["2026-11-30", "2026-12-10", "2026-12-23"], 1_000_000, changes)).toEqual([
       300_050, 1_040_050, 1_000_000,
+    ]);
+  });
+
+  it("wydatek liczy się w całości, a zwrot w dniu, w którym przyszedł", () => {
+    const refund = (date: string, amount: number, account_id: string) => ({ date, amount, account_id });
+    const changes = totalChanges(
+      [entry("2026-12-10", 60, "food", "main", 40)],
+      [],
+      [refund("2026-12-15", 40, "savings"), refund("2026-12-16", 5, "old")],
+      byId,
+      accounts
+    );
+    expect(totalsOn(["2026-12-09", "2026-12-10", "2026-12-15"], 100_000, changes)).toEqual([
+      106_000, 96_000, 100_000,
     ]);
   });
 
@@ -102,6 +120,7 @@ describe("suma w czasie", () => {
         move("2026-12-06", 100, "main", "old"),
         move("2026-12-07", 30, "old", "main"),
       ],
+      [],
       byId,
       accounts
     );

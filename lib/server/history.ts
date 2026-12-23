@@ -9,7 +9,9 @@ import {
   isPlain,
   knownAccount,
   selectGroups,
+  selectRefunds,
   selectTransfers,
+  showsRefunds,
   showsTransfers,
   sliceRows,
   wholeDays,
@@ -18,8 +20,11 @@ import {
 } from "@/lib/history-query";
 import { mergeRows, summarize, type HistoryRow, type HistorySummary } from "@/lib/history-rows";
 import { PAGE_SIZE, fetchAllPages } from "@/lib/paging";
+import { refundRow } from "@/lib/refunds";
 import { loadAccounts } from "@/lib/server/accounts";
 import { loadCategories } from "@/lib/server/categories";
+import { withFriendLinks } from "@/lib/server/friend-links";
+import { loadRefunds } from "@/lib/server/refunds";
 import type { ServerSession } from "@/lib/server/session";
 import { loadTransfers } from "@/lib/server/transfers";
 import { transferRow } from "@/lib/transfers";
@@ -56,7 +61,8 @@ function baseQuery({ supabase, user }: ServerSession, query: HistoryQuery, accou
 }
 
 // Kolejna porcja pełnej historii, zakończona pełnym dniem, razem z transferami
-// z tych samych dni. Porcja rośnie, gdyby jeden dzień miał więcej wpisów niż limit.
+// i zwrotami z tych samych dni. Porcja rośnie, gdyby jeden dzień miał więcej wpisów niż
+// limit.
 async function loadPlain(
   session: ServerSession,
   query: HistoryQuery,
@@ -74,13 +80,19 @@ async function loadPlain(
     const page = wholeDays(rows, limit);
     if (!page && limit < PAGE_SIZE) continue;
     const next = page ? page.next : rows[rows.length - 1].date.slice(0, 10);
-    // Bez `next` to ostatnia strona, więc bierze też wszystkie starsze transfery.
-    const moved = await loadTransfers(session, { before, from: next });
-    if (moved.error) return failed(moved.error);
-    const groups = groupEntries(page?.items ?? rows, byId, merge);
+    // Bez `next` to ostatnia strona, więc bierze też wszystkie starsze transfery i zwroty.
+    const range = { before, from: next };
+    const [moved, returned, linked] = await Promise.all([
+      loadTransfers(session, range),
+      loadRefunds(session, range),
+      withFriendLinks(session, page?.items ?? rows),
+    ]);
+    const failure = moved.error ?? returned.error ?? linked.error;
+    if (failure) return failed(failure);
+    const others = [...returned.refunds.map(refundRow), ...moved.transfers.map(transferRow)];
     return {
       error: null,
-      rows: mergeRows(groups, moved.transfers.map(transferRow), null),
+      rows: mergeRows(groupEntries(linked.entries, byId, merge), others, null),
       next,
       summary: null,
     };
@@ -89,6 +101,7 @@ async function loadPlain(
 
 const NO_ENTRIES = { error: null, rows: [] as Entry[] };
 const NO_TRANSFERS = { error: null, transfers: [] };
+const NO_REFUNDS = { error: null, refunds: [] };
 
 export async function loadHistory(
   session: ServerSession,
@@ -111,18 +124,23 @@ export async function loadHistory(
   }
 
   const account = query.accountId ? findAccount(accounts, query.accountId) : undefined;
-  const [entries, moved] = await Promise.all([
+  const [entries, moved, returned] = await Promise.all([
     query.transfersOnly
       ? NO_ENTRIES
       : fetchAllPages<Entry>((from, to) => baseQuery(session, query, account).range(from, to)),
     showsTransfers(query) ? loadTransfers(session, query) : NO_TRANSFERS,
+    showsRefunds(query) ? loadRefunds(session, query) : NO_REFUNDS,
   ]);
-  const failure = entries.error ?? moved.error;
+  const linked = await withFriendLinks(session, entries.rows);
+  const failure = entries.error ?? moved.error ?? returned.error ?? linked.error;
   if (failure) return failed(failure);
 
   const rows = mergeRows(
-    selectGroups(entries.rows, byId, query, merge),
-    selectTransfers(moved.transfers, accounts, query),
+    selectGroups(linked.entries, byId, query, merge),
+    [
+      ...selectRefunds(returned.refunds, query),
+      ...selectTransfers(moved.transfers, accounts, query),
+    ],
     query.sort
   );
   const { items, next } = sliceRows(rows, query, cursor, GROUPS);

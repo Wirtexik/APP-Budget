@@ -1,13 +1,18 @@
-// Lista Transakcji: wiersze wpisów i transferów razem (czysta logika). Transfer
-// stoi pod datą jak wpis, ale nie łączy się z niczym i nie wchodzi do sum.
+// Lista Transakcji: wiersze wpisów, transferów i zwrotów razem (czysta logika).
+// Transfer i zwrot stoją pod datą jak wpis, ale nie łączą się z niczym i nie wchodzą do
+// sum: transfer nic nie kosztuje, a zwrot obniżył już swój wydatek.
 
 import { signedTotal, type EntryGroup } from "@/lib/entry-groups";
 import type { SortKey } from "@/lib/filters";
+import type { RefundRow } from "@/lib/refunds";
 import type { TransferRow } from "@/lib/transfers";
 
-export type HistoryRow = EntryGroup | TransferRow;
+export type HistoryRow = EntryGroup | TransferRow | RefundRow;
 
 export const isTransferRow = (row: HistoryRow): row is TransferRow => "transfer" in row;
+export const isRefundRow = (row: HistoryRow): row is RefundRow => "refund" in row;
+/** Tylko wpisy wchodzą do sum. */
+const isEntryRow = (row: HistoryRow): row is EntryGroup => "entries" in row;
 
 const ORDER: Record<SortKey, (a: HistoryRow, b: HistoryRow) => number> = {
   date_desc: (a, b) => b.date.localeCompare(a.date),
@@ -17,16 +22,16 @@ const ORDER: Record<SortKey, (a: HistoryRow, b: HistoryRow) => number> = {
 };
 
 // Sortowanie jest stabilne, więc w obrębie dnia zostaje kolejność wpisów,
-// a transfery stoją pod nimi.
+// a pod nimi stoją zwroty i transfery.
 export const mergeRows = (
   groups: EntryGroup[],
-  transfers: TransferRow[],
+  others: (TransferRow | RefundRow)[],
   sort: SortKey | null
-): HistoryRow[] => [...groups, ...transfers].sort(ORDER[sort ?? "date_desc"]);
+): HistoryRow[] => [...groups, ...others].sort(ORDER[sort ?? "date_desc"]);
 
 export interface DaySection {
   date: string;
-  /** Przychody − wydatki dnia, w groszach; null, gdy tego dnia były same transfery. */
+  /** Przychody − wydatki dnia, w groszach; null, gdy tego dnia nie było wpisów. */
   total: number | null;
   rows: HistoryRow[];
 }
@@ -41,7 +46,7 @@ export function daySections(rows: HistoryRow[]): DaySection[] {
       sections.push(section);
     }
     section.rows.push(row);
-    if (!isTransferRow(row)) section.total = (section.total ?? 0) + signedTotal(row);
+    if (isEntryRow(row)) section.total = (section.total ?? 0) + signedTotal(row);
   }
   return sections;
 }
@@ -50,16 +55,24 @@ export interface HistorySummary {
   /** Liczba pojedynczych wpisów. */
   entries: number;
   transfers: number;
+  refunds: number;
   /** W groszach. */
   income: number;
   expenses: number;
 }
 
 export function summarize(rows: HistoryRow[]): HistorySummary {
-  const summary: HistorySummary = { entries: 0, transfers: 0, income: 0, expenses: 0 };
+  const summary: HistorySummary = {
+    entries: 0,
+    transfers: 0,
+    refunds: 0,
+    income: 0,
+    expenses: 0,
+  };
   for (const row of rows) {
-    if (isTransferRow(row)) {
-      summary.transfers++;
+    if (!isEntryRow(row)) {
+      if (isTransferRow(row)) summary.transfers++;
+      else summary.refunds++;
       continue;
     }
     summary.entries += row.entries.length;

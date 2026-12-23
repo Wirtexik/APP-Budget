@@ -2,7 +2,16 @@
 // się suma na kontach. Kwoty w groszach. Same salda liczy baza (`account_balances`
 // w migracji 20261223120000_accounts_transfers.sql), pobiera je lib/server/accounts.ts.
 
-import { categoryOf, plural, toGrosze, type Category, type Entry, type Id } from "@/lib/budget";
+import {
+  categoryOf,
+  paidAmount,
+  plural,
+  toGrosze,
+  type Category,
+  type Entry,
+  type Id,
+} from "@/lib/budget";
+import type { Refund } from "@/lib/refunds";
 import type { Transfer } from "@/lib/transfers";
 
 export type AccountKind = "bank" | "oszczednosci" | "portfel" | "gotowka" | "inne";
@@ -29,8 +38,15 @@ export interface Account {
   /** Konto główne: zawsze jedno i zawsze widoczne. Należą do niego wpisy bez konta. */
   is_main: boolean;
   is_hidden: boolean;
-  /** Do salda liczą się wpisy i transfery od tego dnia. */
+  /** Dzień, w którym podano saldo. Wcześniejsze wpisy go nie zmieniają. */
   opening_date: string;
+  /**
+   * Chwila podania salda: w tym dniu decyduje ona, co jest już w saldzie. null = podano je
+   * przed migracją 20261223220000, więc do wyrównania liczy się cały dzień.
+   */
+  opening_at: string | null;
+  /** Wszystko z tego dnia było już wtedy wpisane, więc o późniejsze wpisy nie trzeba pytać. */
+  opening_complete: boolean;
 }
 
 export interface AccountWithBalance extends Account {
@@ -63,14 +79,20 @@ export interface TotalChange {
 }
 
 /** Tyle z wpisu wystarcza do sum; pobiera je Pulpit. */
-export type EntryFlow = Pick<Entry, "amount" | "date" | "category_id" | "account_id">;
+export type EntryFlow = Pick<
+  Entry,
+  "amount" | "refunded" | "date" | "category_id" | "account_id"
+>;
 type TransferFlow = Pick<Transfer, "amount" | "date" | "from_account_id" | "to_account_id">;
+type RefundFlow = Pick<Refund, "amount" | "date" | "account_id">;
 
-// Co zmieniało sumę: wpisy z widocznych kont oraz transfery z konta schowanego
-// albo na schowane. Transfer między widocznymi sumy nie rusza.
+// Co zmieniało sumę: wpisy i zwroty na widocznych kontach oraz transfery z konta
+// schowanego albo na schowane. Transfer między widocznymi sumy nie rusza. Wydatek liczy
+// się w całości, bo zwrot przychodzi później i nieraz na inne konto.
 export function totalChanges(
   entries: EntryFlow[],
   transfers: TransferFlow[],
+  refunds: RefundFlow[],
   categoryById: Map<Id, Category>,
   accounts: Account[]
 ): TotalChange[] {
@@ -79,8 +101,12 @@ export function totalChanges(
   for (const entry of entries) {
     const type = categoryOf(entry, categoryById)?.type;
     if (!type || (entry.account_id && hidden.has(entry.account_id))) continue;
-    const amount = toGrosze(entry.amount);
+    const amount = paidAmount(entry);
     changes.push({ date: entry.date.slice(0, 10), amount: type === "przychod" ? amount : -amount });
+  }
+  for (const refund of refunds) {
+    if (hidden.has(refund.account_id)) continue;
+    changes.push({ date: refund.date.slice(0, 10), amount: toGrosze(refund.amount) });
   }
   for (const transfer of transfers) {
     const [from, to] = [hidden.has(transfer.from_account_id), hidden.has(transfer.to_account_id)];

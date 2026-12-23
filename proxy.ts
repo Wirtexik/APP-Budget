@@ -52,6 +52,7 @@ export const config = {
     "/kalendarz/:path*",
     "/budzety/:path*",
     "/konta/:path*",
+    "/znajomi/:path*",
     "/stale/:path*",
     "/import/:path*",
     "/ustawienia/:path*",
