@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 import { THEME_COLORS } from "@/lib/theme";
 
 // Manifest PWA (bez trybu offline i powiadomień). Ikony w public/icons/ powstają
-// jednorazowo skryptem design/mobile/render-icons.sh. Kolory jak `viewport`
+// jednorazowo skryptem design/ikony/render-icons.mjs. Kolory jak `viewport`
 // w app/layout.tsx, żeby pasek i ekran startowy nie odbiegały od strony.
 export default function manifest(): MetadataRoute.Manifest {
   return {

@@ -1,0 +1,203 @@
+/*
+ * Wygląd wersji 2.0 (wzór: design/v2/index.html). Tokeny działają tylko pod
+ * [data-ui="glass"], więc nie zmieniają starych interfejsów. Zmiana kolorów
+ * aplikacji = zmiana tych kilku zmiennych.
+ */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-line: var(--ink-line);
+  --color-danger: var(--danger);
+  --color-positive: var(--positive);
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: linear(0, 0.36 12%, 0.83 28%, 1.02 42%, 1.035 52%, 1.005 72%, 1);
+}
+
+[data-ui="glass"] {
+  color-scheme: light;
+  color: var(--ink);
+
+  --ink: #17181c;
+  --ink-soft: #43444a;
+  --ink-line: rgb(23 24 28 / 0.11);
+  --danger: #a3271c;
+  --positive: #0b6b3a;
+  --accent-a: #4b4f5a;
+  --accent-b: #191b20;
+  --night-a: #33363e;
+  --night-b: #0e0f12;
+  --scene-base: #cbc4ba;
+  --side-glass: rgb(38 38 43 / 0.62);
+
+  /* Marginesy powłoki. Szkło przesuwa o nie rozmyte tło, żeby trafiło w ostre. */
+  --shell-top: max(10px, env(safe-area-inset-top));
+  --shell-right: 10px;
+  --shell-bottom: max(10px, env(safe-area-inset-bottom));
+  --shell-left: 10px;
+}
+
+@media (min-width: 48rem) {
+  [data-ui="glass"] {
+    --shell-top: 20px;
+    --shell-right: clamp(20px, 4.6vw, 92px);
+    --shell-bottom: 20px;
+    --shell-left: clamp(20px, 3vw, 56px);
+  }
+}
+
+[data-ui="glass"] :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+[data-ui="glass"] [data-tone="dark"] :focus-visible,
+[data-ui="glass"] [data-tone="dark"]:focus-visible {
+  outline-color: #fff;
+}
+
+.scene {
+  background: var(--scene-base) url("./tlo/scena.jpg") center / cover;
+}
+
+/*
+ * Szkło: obraz tła rozmyty raz, przy tworzeniu pliku, i ustawiony dokładnie
+ * tam, gdzie tło ekranu. `backdrop-filter` rozmywałby je od nowa w każdej
+ * klatce – bez akceleracji sprzętowej gubiło to 65% klatek animacji (teraz 6%).
+ * `data-anchor` mówi, od której krawędzi ekranu liczyć przesunięcie; dzięki
+ * temu rozwinięcie menu nie wymaga przeliczania w JS.
+ */
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  width: 100vw;
+  height: 100dvh;
+  background: url("./tlo/szklo.jpg") center / cover;
+}
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tint);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    inset 0 1.5px 0 var(--shine);
+}
+.glass[data-anchor="panel"] {
+  --tint: linear-gradient(160deg, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.13));
+  --edge: rgb(255 255 255 / 0.34);
+  --shine: rgb(255 255 255 / 0.65);
+}
+.glass[data-anchor="panel"]::before {
+  top: calc(-1 * var(--shell-top));
+  right: calc(-1 * var(--shell-right));
+}
+.glass[data-anchor="side"],
+.glass[data-anchor="dock"] {
+  --tint: var(--side-glass);
+  --edge: rgb(255 255 255 / 0.16);
+  --shine: rgb(255 255 255 / 0.3);
+}
+.glass[data-anchor="side"]::before {
+  top: calc(-1 * var(--shell-top));
+  left: calc(-1 * var(--shell-left));
+}
+.glass[data-anchor="dock"]::before {
+  bottom: calc(-1 * var(--shell-bottom));
+  left: calc(-1 * var(--shell-left));
+}
+.glass[data-anchor="center"] {
+  --tint: linear-gradient(160deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.34));
+  --edge: rgb(255 255 255 / 0.45);
+  --shine: rgb(255 255 255 / 0.85);
+}
+.glass[data-anchor="center"]::before {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+/* Karta na szkle: samo rozjaśnienie, bez własnego rozmycia. */
+.glass-card {
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.4));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.85),
+    0 22px 44px -32px rgb(30 25 20 / 0.6);
+}
+
+.night {
+  background: radial-gradient(60% 60% at 50% 45%, var(--night-a), var(--night-b));
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 10px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgb(23 24 28 / 0.28);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 9px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  margin-block: 30px;
+}
+
+/*
+ * Wejście widoku: elementy z klasą `rise` wsuwają się kolejno (`--i` = numer),
+ * a słowa z klasą `word` jedno po drugim. Animujemy celowo tylko `transform`
+ * i `opacity`. Animowane `filter: blur` wygląda ładnie, ale za pierwszym razem
+ * karta graficzna przygotowuje osobny efekt dla każdego stopnia rozmycia
+ * i staje na 100–280 ms (pomiar 2026-12-23).
+ * W czasie animacji startowej wejście czeka, aż koło odsłoni aplikację.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.95);
+  }
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+.rise {
+  animation: rise 0.85s var(--ease-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 65ms);
+}
+.word {
+  display: inline-block;
+  animation: word 0.6s var(--ease-soft) backwards;
+  animation-delay: calc(220ms + var(--i, 0) * 95ms);
+}
+/* Rozwijana treść (szczegóły wiersza, panel filtrów). */
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.drop {
+  animation: drop 0.3s var(--ease-soft);
+}
+[data-start="waiting"] :is(.rise, .word) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ui="glass"],
+  [data-ui="glass"] *,
+  [data-ui="glass"] ::before,
+  [data-ui="glass"] ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

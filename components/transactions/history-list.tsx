@@ -1,0 +1,133 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import { glassButton } from "@/components/glass/button";
+import { EntryRow } from "@/components/transactions/entry-row";
+import { signedMoney } from "@/lib/money";
+import {
+  MONTH_NAMES,
+  categoryOf,
+  parseDateKey,
+  type Category,
+  type Id,
+} from "@/lib/budget";
+import { daySections, type EntryGroup } from "@/lib/entry-groups";
+import { historyParams, type HistoryQuery } from "@/lib/history-query";
+import type { HistoryPage } from "@/lib/server/history";
+import { dayLabel } from "@/lib/transaction-groups";
+
+interface Loaded {
+  /** Pierwsza strona, do której należą dociągnięte starsze wpisy. */
+  first: HistoryPage;
+  older: EntryGroup[];
+  next: string | null;
+}
+
+const monthOf = (date: string) => date.slice(0, 7);
+
+function monthLabel(date: string) {
+  const day = parseDateKey(date);
+  return `${MONTH_NAMES[day.getMonth()]} ${day.getFullYear()}`;
+}
+
+export function HistoryList({
+  page,
+  query,
+  categoryById,
+  today,
+}: {
+  page: HistoryPage;
+  query: HistoryQuery;
+  categoryById: Map<Id, Category>;
+  today: string;
+}) {
+  const [loaded, setLoaded] = useState<Loaded>({ first: page, older: [], next: page.next });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Nowa pierwsza strona (inne filtry, nowy wpis) unieważnia dociągnięte strony.
+  if (loaded.first !== page) {
+    setLoaded({ first: page, older: [], next: page.next });
+    setError(null);
+  }
+
+  async function loadOlder(cursor: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const params = historyParams(query);
+      params.set("kursor", cursor);
+      const response = await fetch(`/transakcje/strona?${params}`);
+      const next = (await response.json()) as HistoryPage;
+      if (next.error) throw new Error(next.error);
+      setLoaded((prev) =>
+        prev.first === page
+          ? { first: page, older: [...prev.older, ...next.groups], next: next.next }
+          : prev
+      );
+    } catch {
+      setError("Nie udało się pobrać starszych wpisów. Spróbuj ponownie.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const groups = useMemo(() => [...page.groups, ...loaded.older], [page.groups, loaded.older]);
+  const sections = useMemo(() => daySections(groups), [groups]);
+  const byAmount = query.sort === "amount_asc" || query.sort === "amount_desc";
+  const now = useMemo(() => parseDateKey(today), [today]);
+
+  const row = (group: EntryGroup) => (
+    <EntryRow
+      key={group.key}
+      group={group}
+      category={categoryOf(group.entries[0], categoryById)}
+      showDate={byAmount}
+    />
+  );
+
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      {byAmount ? (
+        <ul className="grid grid-cols-1 gap-2">{groups.map(row)}</ul>
+      ) : (
+        sections.map((section, i) => (
+          <section key={section.date}>
+            {(i === 0 || monthOf(sections[i - 1].date) !== monthOf(section.date)) && (
+              <h2 className="mb-3 px-3.5 pt-1 text-xl font-semibold tracking-[-0.02em]">
+                {monthLabel(section.date)}
+              </h2>
+            )}
+            <div className="mb-2 flex items-baseline justify-between gap-3 px-3.5">
+              <h3 className="text-[15px] font-medium first-letter:uppercase">
+                {dayLabel(section.date, now)}
+              </h3>
+              <span className="text-sm whitespace-nowrap tabular-nums">
+                <span className="sr-only">Razem </span>
+                {signedMoney(section.total)}
+              </span>
+            </div>
+            <ul className="grid grid-cols-1 gap-2">{section.groups.map(row)}</ul>
+          </section>
+        ))
+      )}
+
+      {error && (
+        <p role="alert" className="text-center text-[15px] font-medium text-danger">
+          {error}
+        </p>
+      )}
+      {loaded.next && (
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => loaded.next && void loadOlder(loaded.next)}
+          className={glassButton({ tone: "light", className: "justify-self-center" })}
+        >
+          {loading ? "Wczytywanie…" : byAmount ? "Pokaż więcej" : "Pokaż następne dni"}
+        </button>
+      )}
+    </div>
+  );
+}

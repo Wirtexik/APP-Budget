@@ -1,6 +1,8 @@
 # Architektura – Budżet
 
-Aplikacja do prowadzenia domowego budżetu (przychody, wydatki, kategorie, historia, raporty). Interfejs po polsku. Dwie wersje interfejsu na tej samej warstwie danych: komputerowa (zakładki, tabele, okna dialogowe) i mobilna (etap 4: dolna nawigacja, pełnoekranowe formularze, panele z dołu, gesty, PWA). Opis wersji mobilnej: sekcja „Wersja mobilna”. Otwarte zadania: [DO_ZROBIENIA.md](DO_ZROBIENIA.md); przebieg zrobionych etapów 0–4 jest w historii gita (dawne `PLAN.md` i `ETAP4_MOBILE.md`).
+Aplikacja do prowadzenia domowego budżetu (przychody, wydatki, kategorie, historia, raporty). Interfejs po polsku.
+
+Ten plik opisuje to, **co działa dziś**: jedną warstwę danych i dwa interfejsy, komputerowy i mobilny. Trwa przebudowa na wersję 2.0 z jednym nowym interfejsem (gałąź `v2`); jej ustalenia i etapy są w [DO_ZROBIENIA.md](DO_ZROBIENIA.md), a wzór wyglądu w [design/v2/index.html](design/v2/index.html). Baza, `lib/` i konwencje poniżej obowiązują w obu wersjach; oba obecne interfejsy znikną po przełączeniu.
 
 ## Stack
 
@@ -69,37 +71,39 @@ Opisy poniżej dotyczą wersji komputerowej (poza „Wyborem wersji” i „Moty
 
 **Wybór wersji** (komputerowa / mobilna) – po stronie klienta, bez `proxy.ts` i User-Agent (`lib/ui-variant.ts`, hook `useUiVariant`). Ręczny wybór w `localStorage` (`wersja`) ma pierwszeństwo; bez niego decyduje `matchMedia("(max-width: 767px)")`, na bieżąco (obrót tabletu, zwężenie okna). Powód: sesja Supabase jest w przeglądarce, więc pulpit i tak renderuje się dopiero po jej sprawdzeniu, a serwer nie ma nic do pokazania wcześniej; `/` zostaje statyczne. Grupy tras `(desktop)`/`(mobile)` pod tym samym `/` odpadają (konflikt ścieżek). Przełącznik „Automatycznie / Komputerowa / Mobilna” (`UI_CHOICES`) jest w menu konta na desktopie (`AccountMenu` w nagłówku: login, wersja, wylogowanie) i w mobilnym ekranie „Więcej”. Przełączenie nie gubi stanu: widok, okres i filtry są w URL, a dane w providerze nad obiema wersjami.
 
+## Wersja 2.0 (w budowie, gałąź `v2`)
+
+Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod `/` do etapu przełączenia. Lista widoków, ich adresy, miejsce w menu i odpowiednik w starej wersji są w jednym pliku, `lib/navigation.ts`. Widok, którego jeszcze nie ma, pokazuje `app/(app)/[widok]/page.tsx` z odnośnikiem do starej wersji; gotowy dostaje własny folder (np. `app/(app)/transakcje/`), który ma pierwszeństwo.
+
+**Sesja** jest w ciasteczkach (`@supabase/ssr`), więc widzi ją i przeglądarka (`lib/supabase.ts`), i serwer (`lib/server/session.ts`). `proxy.ts` działa przed widokami 2.0 i `/login`: odświeża wygasłą sesję (komponent serwerowy nie może zapisać ciasteczek) i kieruje niezalogowanych na `/login`, a zalogowanych stamtąd na `/pulpit`. Nowy widok trzeba dopisać do `matcher`; pilnuje tego `lib/navigation.test.ts`. Każde czytanie danych na serwerze zaczyna się od `requireSession()` (układ nie wykonuje się ponownie przy zmianie widoku, więc nie jest zabezpieczeniem), a dane i tak chroni RLS. Ciasteczka mają `Secure` tylko przy HTTPS (`lib/session-cookies.ts`).
+
+**Logowanie i animacja startowa.** Animacja gra wyłącznie po zalogowaniu; otwarcie z aktywną sesją jej nie ma. Trwa w poprzek zmiany adresu, więc jej stan żyje w module `components/start/start-store.ts`: `LoginForm` woła `beginStart`, zasłona `StartOverlay` stoi w głównym układzie, a powłoka po zamontowaniu woła `revealShell` (logo leci do rogu, koło odsłania aplikację, menu rośnie w dół). Esc albo kliknięcie pomija ją, „ogranicz ruch” w systemie wyłącza, a po 12 s bez nowego widoku zasłona sama znika. `StartWarmup` rysuje zasłonę niewidocznie już na ekranie logowania, żeby pierwsze przygotowanie efektów przez kartę graficzną nie wypadło w animacji.
+
+**Powłoka** (`components/shell/`): menu boczne od 768 px (stan zwinięcia w ciasteczku `menu`, więc serwer od razu renderuje właściwą szerokość), niżej dolny pasek z „Więcej” (natywny `popover`). Przewija się szklana tafla, nie strona. Powłoka raz po otwarciu wykonuje należne zlecenia stałe (`useDueRecurring`).
+
+**Wygląd** (`app/glass.css`): tokeny pod `[data-ui="glass"]`, bez wpływu na stare interfejsy i niezależnie od ich motywu. Szkło (`.glass`, komponent `Glass`) to obraz tła rozmyty raz (`app/tlo/szklo.jpg`) i ustawiony dokładnie nad ostrym (`scena.jpg`). Zasady płynności: bez `backdrop-filter`, bez animowanego `filter: blur`, animujemy tylko `transform` i `opacity`; pomiary zawsze na czystym profilu przeglądarki, bo za drugim razem efekty są już przygotowane.
+
+**Bezpieczeństwo:** nagłówki w `next.config.ts` (tylko produkcja: strony nie da się osadzić w cudzej), publiczna rejestracja w Supabase wyłączona.
+
 ## Wersja mobilna
 
-Korzeń to `MobileApp` (`components/mobile/mobile-app.tsx`), renderowany przez `AppShell` dla `variant === "mobile"`. Korzysta z tego samego providera danych, hooków i `lib/` co desktop; własne są tylko komponenty. Projekt: `design/mobile/` (rozmieszczenie z `makiety.tsx`, wygląd z `styl-kokpit.jpg`, paleta ciemnego motywu z `ikona.svg`). Świadome odstępstwa od makiet: w nagłówku awatar zamiast „⋯” i bez dzwonka (brak powiadomień), pasek budżetu bez karty, typ w filtrach jako „Wszystkie / Uznania / Obciążenia”, w formularzu zlecenia kategorie jako kafelki i częstotliwość tylko z presetów (nietypowy harmonogram z bazy dalej widać na liście), „Nadchodzące” bez wstrzymanych zleceń, bez własnej klawiatury kwoty.
+Korzeń to `MobileApp` (`components/mobile/mobile-app.tsx`), renderowany przez `AppShell` dla `variant === "mobile"`. Ten sam provider danych, hooki i `lib/` co na komputerze; własne są tylko komponenty. Układ poszczególnych ekranów opisują komentarze w plikach.
 
-**Powłoka.** `MobileHeader`: po lewej strzałka „Wstecz” (`url.goBack`; na Kokpicie ukryta), na środku „‹ październik 2026 ›” (strzałki przez `shiftPeriod`, gasną na końcu `YEAR_ITEMS`), dotknięcie nazwy otwiera `PeriodDrawer` (siatka 12 miesięcy, rok, „Bieżący miesiąc”); po prawej awatar otwierający „Więcej”; pod spodem duży tytuł widoku. „Wstecz” cofa historię, gdy bieżący wpis powstał z przełączenia zakładki (znacznik `{ view: true }` w `history.state`), a w przeciwnym razie (np. strona otwarta od razu w Historii) przechodzi na Kokpit przez `replaceState`, zamiast wychodzić z aplikacji. `BottomNav`: Kokpit, Historia, wystający „+” z podpisem „Dodaj” (nowa transakcja), Zlecenia, Raporty; przyciski min. 44×44 px. Widoki przełącza `url.setView` (`pushState`), ukryte zostają zamontowane od pierwszej wizyty (`useVisited`). Pasek błędu z „Spróbuj ponownie” i pasek wczytywania są na poziomie powłoki.
+**Widoki:** Kokpit (saldo z wykresem dzień po dniu z `balanceSeries`, przychody, wydatki, pasek budżetu), Historia (lista po dniach z `groupByDay`), Zlecenia, Raporty, a jako nakładki „Więcej” (konto, skarbonka, kategorie, wygląd, wersja) i listy przychodów lub wydatków. Przełącza je dolny pasek, przesunięcie w bok (`useViewSwipe`) albo „Wstecz”.
 
-**Widoki.**
-- *Kokpit*: karta salda ze „szkła” z wykresem salda dzień po dniu (`balanceSeries` w groszach, z pobranych transakcji miesiąca; do dziś w bieżącym miesiącu, do końca w minionych; kwota na karcie obejmuje cały miesiąc, także wpisy z późniejszą datą), karty przychodów i wydatków (dotknięcie otwiera listę wpisów miesiąca tego typu), przyciski „+ Wydatek” i „+ Przychód” (formularz z ustawionym typem), pasek wykorzystania budżetu (`budgetUsage`, wspólne z `BudgetGauge`). Bez ostatnich transakcji i zleceń.
-- *Historia*: wyszukiwarka i panel filtrów (`FiltersDrawer`, działa na żywo; licznik `drawerFilterCount`) na tej samej logice `lib/filters.ts` i tych samych parametrach URL co desktop. „Pokaż N wyników” tylko zamyka panel; „Wyczyść wszystko” w panelu (`clearDrawerFilters`) zostawia wyszukiwanie, „Wyczyść filtry” w pustym stanie czyści wszystko. Lista pogrupowana po dniach z sumą dnia (`groupByDay`); przy sortowaniu po kwocie bez nagłówków dni, z datą w wierszu.
-- *Zlecenia*: karta na zlecenie z przełącznikiem wstrzymania (dotknięcie karty = edycja, „⋯” = panel akcji `RecurringActionsDrawer`), pod kartami „Nadchodzące (30 dni)”. Akcje przez `useToggleRecurring` / `useDeleteRecurring`, formularz przez `useRecurringRuleForm` – wspólne z desktopem.
-- *Raporty*: Miesiąc/Rok (stan lokalny), `BudgetGauge` na całą szerokość karty, „Struktura transakcji” (typ → kategorie z udziałem i paskiem → wpisy), która jest zarazem legendą. Grupowanie: `groupTransactions` (`lib/report-groups.ts`), wspólne z desktopem; kolory nadaje widok (mobile z `categoryStyle`, desktop wg miejsca w rankingu). Na starcie rozwinięte Wydatki.
-- *Więcej* (nakładka): konto, skarbonka (niżej), kategorie (domyślne bez akcji, własne z edycją i usuwaniem przez `useCategoryForm` / `useRemoveCategory`), wygląd (System/Jasny/Ciemny), wersja interfejsu, wylogowanie.
-- *Przychody / Wydatki* (nakładka z kart Kokpitu, `TypeListScreen`): suma u góry i lista jak w Historii (dotknięcie = edycja, przesunięcie = akcje), z pobranego miesiąca przez `filterTransactions` z filtrem typu.
+**Skarbonka** (sekcja w „Więcej”, baza bez zmian). Wrzucenie to zwykły wydatek „Skarbonka” z formularza – w miesiącu i w raportach liczy się jak każdy wydatek. Rozbicie (`useBreakPiggyBank`) zapisuje przychód „Ze skarbonki” na całą zawartość z dzisiejszą datą. `summarizePiggyBank` (`lib/piggy-bank.ts`) układa wpisy obu kategorii po `date`, `created_at`, `id`: wrzucenia po ostatnim rozbiciu to bieżąca skarbonka (bez tych z datą w przyszłości – trafią do następnej), wcześniejsze odcinki to historia z kwotą wpisu rozbicia. Dzięki temu edycja starych wrzuceń nie zmienia stanu, a usunięcie wpisu rozbicia skleja skarbonki z powrotem. Wpisu rozbicia nie da się edytować, tylko usunąć (w obu wersjach).
 
-**Skarbonka** (sekcja w „Więcej”, makieta J2 w `design/mobile/skarbonka.html`, baza bez zmian). Wrzucenie to zwykły wydatek „Skarbonka” z formularza – w miesiącu i w raportach liczy się jak każdy wydatek. Rozbicie (`useBreakPiggyBank`, potwierdzenie w panelu z dołu) zapisuje przychód „Ze skarbonki” na całą zawartość z dzisiejszą datą. `summarizePiggyBank` (`lib/piggy-bank.ts`) układa wpisy obu kategorii po `date`, `created_at`, `id`: wrzucenia po ostatnim rozbiciu to bieżąca skarbonka (bez tych z datą w przyszłości – trafią do następnej), wcześniejsze odcinki to historia z kwotą wpisu rozbicia. Dzięki temu edycja starych wrzuceń nie zmienia stanu, a usunięcie wpisu rozbicia skleja skarbonki z powrotem. Wpisu rozbicia nie da się edytować: w mobile wiersz ma tylko „Usuń” (dotknięcie też otwiera usuwanie), link do jego edycji znika, na desktopie nie ma ołówka. Kwota świnki jest domyślnie ukryta, oko odsłania ją do wyjścia z „Więcej” (stan lokalny); kwoty historii są jawne. Świnka to SVG (`PiggySvg`) z kolorami `--gradient-primary` i cieniem `--glow`.
+**Nakładki w URL.** Formularz i ekrany na pełnym ekranie to parametry `?formularz=nowy|nowy-przychod|<uuid>|zlecenie|zlecenie-<uuid>` i `?ekran=wiecej|przychody|wydatki`. Otwarcie robi `pushState` ze znacznikiem `{ overlay: true }` w `history.state`, zamknięcie `history.back()`, więc systemowe „Wstecz” zamyka nakładkę zamiast wychodzić z aplikacji. Bez znacznika (odświeżona strona) parametr znika przez `replaceState`. `closeOverlay` jest odporne na podwójne wywołanie. Desktop czyści oba parametry.
 
-**Nakładki w URL.** Formularz i ekrany na pełnym ekranie to nakładki sterowane parametrami `?formularz=nowy|nowy-przychod|<uuid>|zlecenie|zlecenie-<uuid>` (`nowy` = nowy wydatek) i `?ekran=wiecej|przychody|wydatki`. Otwarcie robi `pushState` ze znacznikiem `{ overlay: true }` w `history.state`, zamknięcie `history.back()`, więc systemowe „Wstecz” (gest na Androidzie) zamyka nakładkę zamiast wychodzić z aplikacji. Bez znacznika (odświeżona strona) parametr znika przez `replaceState`. Do `history.*State` przekazujemy tylko własny znacznik – Next dokleja swój stan sam, a z `__NA` od nas pominąłby aktualizację routera. `closeOverlay` jest odporne na podwójne wywołanie: drugie `history.back()` przed `popstate` jest pomijane. Edycja otwiera się tylko dla wpisu z pobranego miesiąca (zlecenia: po doczytaniu listy w `RecurringFormRoute`), inaczej parametr znika. Desktop czyści oba parametry.
+**Formularze.** Kwota to pole tekstowe z `inputMode="decimal"`: separator na klawiaturze zależy od regionu telefonu, a na Androidzie klawiatura bywa szersza, dlatego `sanitizeAmountInput` zamienia kropkę na przecinek i przepuszcza tylko cyfry i 2 miejsca po przecinku. Stopka „Zapisz” podnosi się nad klawiaturę iOS przez `useKeyboardInset` (`visualViewport`). Zmiana typu w edycji (`setType`) czyści kategorię, powrót przywraca pierwotną; na desktopie edycja trzyma typ wpisu.
 
-**Formularze na pełnym ekranie** (`FullScreen`, stopka „Zapisz” podnosi się nad klawiaturę iOS przez `useKeyboardInset` / `visualViewport`). Transakcja: na `useTransactionForm`, jak formularze desktopowe. Kwota w polu tekstowym z `inputMode="decimal"` (klawiatura systemowa, sprawdzona na iOS i Androidzie 2026-10-24); przy nowej transakcji pole dostaje fokus, ale klawiatura nie zasłania dalszych kroków: „Dalej” (`enterKeyHint="next"`, Enter nie wysyła formularza) i dotknięcie czegokolwiek poza polem tekstowym (kafelek, puste miejsce) ją chowają, a górna część (typ, kwota) jest zwięzła; separator na klawiaturze zależy od regionu telefonu, a na Androidzie klawiatura bywa szersza (np. `-`, spacja), dlatego `sanitizeAmountInput` zamienia kropkę na przecinek i przepuszcza tylko cyfry, jeden przecinek i 2 miejsca po nim, zakres sprawdza `parseAmount` przy zapisie. Przełącznik Wydatek/Przychód działa także w edycji (`setType`): zmiana typu czyści kategorię, powrót przywraca pierwotną; desktop nadal trzyma typ wpisu (wyrównanie w [DO_ZROBIENIA.md](DO_ZROBIENIA.md)). Kategorie jako kafelki; „+ Nowa” zapisuje przez `insertCategory` i od razu zaznacza nową, a nazwa istniejącej (`existingCategoryValue`) tylko ją zaznacza. Formularz zlecenia: kategorie jako kafelki, częstotliwość tylko z presetów.
+**Gesty.** Wiersz przesunięty w lewo odsłania „Edytuj” i „Usuń” (`lib/swipe.ts`, `useSwipeReveal`); akcje są też dostępne z klawiatury i dla czytnika ekranu. Zmiana widoku przesunięciem celowo nie działa od krawędzi ekranu, bo koliduje z gestem „Wstecz” Androida.
 
-**Panele z dołu** (`components/ui/drawer.tsx`, `Drawer` z Base UI, z uchwytem i odstępem na `safe-area-inset-bottom`): wybór okresu, filtry, nowa/edytowana kategoria, akcje zlecenia i każde potwierdzenie usunięcia (transakcja, zlecenie, kategoria) z dwoma dużymi przyciskami. Renderują się w portalu, dlatego sam popup też ma `data-ui="mobile"`.
+**Ikony i kolory kategorii** (`lib/category-style.ts`): mapa w kodzie, baza bez zmian. Kategorie domyślne mają przypisaną ikonę Lucide i kolor; własne dostają ikonę ogólną i kolor z palety wyliczony z nazwy (bez wielkości liter i spacji, więc zawsze ten sam).
 
-**Gesty.** Wiersz transakcji przesunięty w lewo odsłania „Edytuj” i „Usuń” (jak w iOS Mail; wpis rozbicia skarbonki – samo „Usuń”). Czysta logika w `lib/swipe.ts` (kierunek po 8 px ruchu, pion oddaje gest przewijaniu; otwarcie po przekroczeniu 40% szerokości akcji), zdarzenia `pointer*` w `useSwipeReveal`, wiersz ma `touch-action: pan-y`. Odsłonięty jest najwyżej jeden wiersz, przewinięcie listy go zamyka, a dotknięcie odsłoniętego wiersza albo poza nim tylko go zamyka. Dotknięcie zamkniętego wiersza otwiera edycję. Akcje są też osiągalne bez gestu (fokus z klawiatury odsłania przyciski, czytnik ekranu widzi je z etykietami).
+**Tokeny.** Zmienne CSS w `app/globals.css` pod `[data-ui="mobile"]` i `.dark [data-ui="mobile"]`. Panele z dołu (`components/ui/drawer.tsx`) renderują się w portalu, dlatego sam popup też ma `data-ui="mobile"`.
 
-Przesunięcie w bok po treści widoku (min. 60 px, `viewSwipeStep` w `lib/swipe.ts`) przełącza Kokpit ↔ Historia ↔ Zlecenia ↔ Raporty (`adjacentView`, kolejność z `BottomNav`) przez `url.setView`, jak dotknięcie ikony. Celowo nie od krawędzi ekranu – tam koliduje z systemowym gestem „Wstecz” Androida. Zdarzenia w `useViewSwipe` na `<main>` (`touch-action: pan-y`), tylko dotyk. Gest wiersza ma pierwszeństwo: przesunięcie zaczęte na `[data-swipe-id]` nie zmienia widoku. Nie działa przy otwartej nakładce, a gesty w panelach z dołu (portal, poza `<main>` w DOM) są pomijane.
-
-**Ikony i kolory kategorii** (`lib/category-style.ts`): mapa w kodzie, baza bez zmian. Kategorie domyślne mają przypisaną ikonę Lucide i kolor; własne dostają ikonę ogólną i kolor z palety wyliczony z nazwy (bez wielkości liter i spacji, więc zawsze ten sam). Używane w listach, kafelkach, Raportach i „Więcej”.
-
-**Wygląd i tokeny.** Zmienne CSS w `app/globals.css` pod `[data-ui="mobile"]` (jasne) i `.dark [data-ui="mobile"]` (ciemne, z palety ikony: granat → indygo). Nadpisują m.in. `--primary`, `--background`, `--card`, `--radius`, więc komponenty `components/ui/` dostają w mobile nowy wygląd, a desktop się nie zmienia. Dodatkowe tokeny: `--income`, `--expense`, `--glass`, `--glass-border`, `--glow`, `--shadow-soft`, `--gradient-primary`. Wspólne małe komponenty mobilne: `Segmented` (przełącznik segmentowy) i `ToggleSwitch`. Kolory tekstu trzymają kontrast WCAG AA (≥ 4,5) w obu motywach: dlatego jasne `--primary` to `#7c3aed`, a `--gradient-primary` jest o odcień ciemniejszy niż w ikonie; `--destructive` ma osobną wartość w jasnym i ciemnym motywie mobile.
-
-**PWA.** `app/manifest.ts` (`/manifest.webmanifest`): „Budżet”, `display: "standalone"`, `lang: "pl"`, kolory z `THEME_COLORS.light` (jak `viewport`), ikony 192, 512 i maskable 512 w `public/icons/`. iOS: `metadata.appleWebApp` (`statusBarStyle: "default"`) i `app/apple-icon.png` (180 px, pełne tło, bez przezroczystości). PNG powstają jednorazowo skryptem `design/mobile/render-icons.sh` (Chrome headless), bo `next/og` nie obsługuje rozmycia z `ikona.svg`; `lib/manifest.test.ts` pilnuje, żeby ikony z manifestu istniały i miały zadeklarowany rozmiar. Next 16 wypisuje `mobile-web-app-capable` zamiast `apple-mobile-web-app-capable`; iOS 16.4+ i tak bierze tryb `standalone` z manifestu. Bez trybu offline, service workera i powiadomień. Instalacja sprawdzona na Androidzie i iOS (2026-10-27).
+**PWA.** `app/manifest.ts`: „Budżet”, `display: "standalone"`, kolory z `THEME_COLORS.light`, ikony 192, 512 i maskable 512 w `public/icons/`. iOS: `metadata.appleWebApp` i `app/apple-icon.png` (180 px, bez przezroczystości). PNG powstają jednorazowo skryptem `design/ikony/render-icons.mjs` (Chrome headless), bo `next/og` nie obsługuje rozmycia z SVG; `lib/manifest.test.ts` pilnuje, żeby ikony istniały i miały zadeklarowany rozmiar. Bez trybu offline, service workera i powiadomień.
 
 ## Struktura katalogów
 
@@ -109,39 +113,23 @@ app/
                         (viewport-fit=cover, theme-color), appleWebApp, skrypt motywu, <ThemeSync />,
                         <Toaster />
   page.tsx              Server Component: <SessionGate><AppShell /></SessionGate>
-  login/page.tsx        logowanie loginem (dokleja @budzet.local)
+  login/page.tsx        nowy ekran logowania (dokleja @budzet.local)
+  (app)/                widoki wersji 2.0: layout.tsx (sesja, powłoka), [widok]/ (zastępczy ekran)
+  glass.css, tlo/       wygląd wersji 2.0: tokeny, szkło, animacje wejścia; obrazy tła
   manifest.ts           manifest PWA (/manifest.webmanifest): standalone, kolory z THEME_COLORS
   icon.png, apple-icon.png  ikona karty (64 px) i ekranu początkowego iOS (180 px, pełne tło)
-public/icons/           ikony PWA: 192, 512 i maskable 512 (z design/mobile/render-icons.sh)
+public/icons/           ikony PWA: 192, 512 i maskable 512 (z design/ikony/render-icons.mjs)
 components/
   auth/session-gate.tsx bramka sesji (klient): sprawdzenie sesji, listener, przekierowanie
                         na /login; sesja dla dzieci przez useSession()
-  app-shell.tsx         wspólna podstawa obu wersji: useDashboardUrl + BudgetDataProvider,
+  glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło, powłoka z menu, animacja startowa,
+                        formularz logowania
+  app-shell.tsx         wspólna podstawa obu starych wersji: useDashboardUrl + BudgetDataProvider,
                         wybór wersji (useUiVariant)
-  desktop/              wersja komputerowa: dashboard.tsx (zakładki, dialogi edycji/usuwania)
-                        + formularze, dialogi, tabele, karty, history-filters.tsx (pasek
-                        Historii), reports-tab.tsx, account-menu.tsx (menu konta w nagłówku)
-    recurring/          zakładka „Zlecenia”: recurring-tab.tsx (dialogi), lista zleceń,
-                        „Nadchodzące”, formularz, dialog usuwania
-  mobile/               wersja mobilna (etap 4): mobile-app.tsx (korzeń z data-ui="mobile",
-                        widoki, pasek błędu/wczytywania, nakładki), mobile-header.tsx
-                        („‹ miesiąc ›”, awatar, tytuł), period-drawer.tsx (panel okresu),
-                        bottom-nav.tsx, full-screen.tsx (ekran na pełnym ekranie, stopka
-                        nad klawiaturą), delete-transaction-drawer.tsx (potwierdzenie),
-                        segmented.tsx i toggle-switch.tsx (wspólne kontrolki)
-    dashboard/          Kokpit: karta salda z wykresem, karty przychodów/wydatków, „+ Wydatek/Przychód”,
-                        pasek budżetu, ekran listy przychodów/wydatków
-    transactions/       lista transakcji pogrupowana po dniach, swipe-row.tsx (przesunięcie)
-    history/            Historia: wyszukiwarka, panel filtrów (filters-drawer.tsx), lista
-    recurring/          Zlecenia: karty, panel akcji, „Nadchodzące”, formularz na pełnym ekranie
-    transaction-form/   formularz transakcji na pełnym ekranie: przełącznik typu, pole
-                        kwoty (amount-field), kafelki kategorii, panel „+ Nowa” kategoria
-    more/               ekran „Więcej”: konto, kategorie (panel dodawania/edycji,
-                        potwierdzenie usunięcia), wygląd, wersja interfejsu, wylogowanie
-      piggy-bank/       skarbonka: świnka SVG, sekcja z okiem i „Rozbij”, potwierdzenie
-                        rozbicia, historia rozbitych skarbonek
-    reports/            Raporty: Miesiąc/Rok, oponka budżetu, report-structure.tsx
-                        (typ → kategorie → wpisy, zarazem legenda)
+  desktop/              stary interfejs komputerowy: dashboard.tsx (zakładki, dialogi), formularze,
+                        tabele, karty, Raporty, menu konta; recurring/ – zakładka „Zlecenia”
+  mobile/               stary interfejs mobilny: mobile-app.tsx (korzeń z data-ui="mobile"),
+                        nagłówek, dolny pasek, panele; podfoldery wg widoków
   shared/               wspólne dla obu wersji, niezależne od układu: signed-amount.tsx,
                         theme-toggle.tsx, budget-gauge.tsx (oponka budżetu w Raportach),
                         error-alert.tsx (błąd wczytywania, opcjonalnie „Spróbuj ponownie”),
@@ -203,14 +191,19 @@ lib/
     use-theme.ts        useTheme + ThemeSync (klasa `dark` na <html>)
     use-ui-variant.ts   useUiVariant
   *.test.ts             testy Vitest czystej logiki
-  supabase.ts           klient Supabase (tworzony leniwie – rzuca wyjątek przy pustym .env),
+  navigation.ts         widoki wersji 2.0: menu, adresy, odpowiedniki w starej wersji
+  ui-cookies.ts         ustawienia widoku w ciasteczkach (menu, łączenie wpisów)
+  session-cookies.ts    opcje ciasteczek sesji; supabase-env.ts – zmienne środowiskowe
+  paging.ts             pobieranie długich list partiami (fetchAllPages)
+  server/session.ts     sesja po stronie serwera: requireSession, readSession
+  supabase.ts           klient Supabase dla przeglądarki (tworzony leniwie – rzuca wyjątek przy pustym .env),
                         signOut() dla obu wersji
   auth.ts               login ↔ e-mail
 supabase/schema.sql     schemat bazy + RLS
-design/mobile/          materiały projektowe wersji mobilnej (makiety.tsx, styl-kokpit.jpg,
-                        ikona.svg, ikona-pelna.svg – wariant bez zaokrągleń dla maskable/iOS);
-                        render-icons.sh generuje PNG ikon przez Chrome headless (next/og nie
-                        obsługuje rozmycia z SVG); wykluczone z tsconfig.json i ESLint
+design/v2/              wzór wersji 2.0: index.html (klikalny prototyp, otwierany w przeglądarce)
+                        i tlo.svg (rysunek tła, z którego powstał obraz ostry i rozmyty)
+design/ikony/           źródła obecnych ikon (ikona.svg, ikona-pelna.svg – bez zaokrągleń dla
+                        maskable/iOS) i render-icons.mjs; folder design/ jest poza tsconfig i ESLint
 ```
 
 Przepływ danych:
@@ -223,9 +216,10 @@ Przepływ danych:
 
 ## Konwencje i pułapki
 
-- **Prawie wszystkie komponenty są klienckie** (`"use client"`), bo sesja Supabase siedzi w `localStorage` i serwer jej nie widzi. Po stronie serwera są tylko `app/layout.tsx` i `app/page.tsx`. React Server Components stosuj tam, gdzie komponent nie potrzebuje sesji ani stanu.
+- **Prawie wszystkie komponenty są klienckie** (`"use client"`), bo powstały, gdy sesja Supabase była w `localStorage`. Dziś sesja jest w ciasteczkach (`@supabase/ssr`), widzi ją też serwer (`lib/server/session.ts`, `proxy.ts`), z czego korzystają widoki 2.0 z `app/(app)/`. Po stronie serwera są tylko `app/layout.tsx` i `app/page.tsx`. React Server Components stosuj tam, gdzie komponent nie potrzebuje sesji ani stanu.
 - **Lint `react-hooks/set-state-in-effect`:** nie wołaj `setState` synchronicznie w ciele `useEffect` (tylko w `.then()`). Reset stanu przy zmianie propsa rób przez „dopasowanie stanu podczas renderu” (przykład: `wasOpen` w `new-category-drawer.tsx`), a świeży stan dialogów przez zmianę `key` (`editKey`).
 - **URL i `useSearchParams`:** stan widoku czytamy przez `useSyncExternalStore` z `window.location`, nie przez `useSearchParams` – Next aktualizuje ten drugi po `pushState` w `startTransition`, więc pole sterowane z URL gubiłoby litery.
+- **`history.pushState` / `replaceState`:** przekazujemy tylko własny znacznik. Next dokleja swój stan sam, a z `__NA` od nas pominąłby aktualizację routera.
 - **Ustawienia w `localStorage`** (motyw, wersja) zawsze przez `createPreferenceStore` (`try/catch`, synchronizacja między kartami). Przy hydratacji `useSyncExternalStore` daje najpierw wartość serwerową – nie stosuj jej do DOM przed hydratacją (wzór: `ThemeSync`).
 - **Wycięcia ekranu:** `viewport-fit=cover`, więc stałe paski przy krawędzi muszą mieć odstęp `env(safe-area-inset-*)`.
 - **Select z Base UI** przyjmuje `items` (mapa wartość → etykieta), a `onValueChange` może dostać `null`.

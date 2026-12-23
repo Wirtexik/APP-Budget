@@ -31,9 +31,10 @@ function applyTheme(theme: Theme) {
   root.classList.toggle("dark", theme === "dark");
   root.style.colorScheme = theme;
   // Pasek przeglądarki: przy wymuszonym motywie obie wersje <meta> (jasna
-  // i ciemna wg systemu) dostają jego kolor.
+  // i ciemna wg systemu) dostają jego kolor. Wersja 2.0 ma jeden własny kolor,
+  // bez `media`, i nie zależy od motywu.
   document
-    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+    .querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][media]')
     .forEach((meta) => meta.setAttribute("content", THEME_COLORS[theme]));
 }
 

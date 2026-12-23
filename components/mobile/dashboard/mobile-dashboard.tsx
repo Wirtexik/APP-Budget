@@ -10,7 +10,7 @@ import { balanceSeries } from "@/lib/balance-series";
 import { computeTotals, type CategoryType } from "@/lib/budget";
 import { useBudgetData } from "@/lib/hooks/budget-data";
 
-// Kokpit mobilny (ekran 1 wg styl-kokpit.jpg): saldo z wykresem, przychody
+// Kokpit mobilny: saldo z wykresem, przychody
 // i wydatki (dotknięcie = lista), szybkie dodawanie i pasek budżetu. Bez
 // ostatnich transakcji i zleceń.
 export function MobileDashboard({

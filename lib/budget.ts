@@ -42,6 +42,10 @@ export interface Transaction {
   recurring_rule_id: Id | null;
 }
 
+/** Kolumny `transactions` odpowiadające typowi Transaction. */
+export const TRANSACTION_COLUMNS =
+  "id, amount, date, description, category_id, created_at, recurring_rule_id";
+
 // Kategoria wpisu; `undefined`, gdy wpis nie ma kategorii albo nie ma jej na liście.
 export const categoryOf = (
   item: { category_id: Id | null },

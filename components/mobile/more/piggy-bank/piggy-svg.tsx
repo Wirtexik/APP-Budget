@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-// Płaska świnka z makiety J2 (design/mobile/skarbonka.html), viewBox 200 × 160:
+// Płaska świnka, viewBox 200 × 160:
 // tułów to elipsa 70 × 54 ze środkiem w 98/84. Gradient tułowia to te same
 // kolory co `--gradient-primary` (identyczny w obu motywach; SVG nie przyjmuje
 // gradientu CSS), cień – `--glow`, który zmienia się z motywem.

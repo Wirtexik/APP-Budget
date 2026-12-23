@@ -1,0 +1,128 @@
+"use client";
+
+import { useId, useState } from "react";
+import { ChevronDown, Repeat } from "lucide-react";
+
+import { money, signedMoney } from "@/lib/money";
+import { formatDate, pluralEntries, toGrosze, type Category } from "@/lib/budget";
+import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
+import { signedTotal, type EntryGroup } from "@/lib/entry-groups";
+import { savedLabel } from "@/lib/today";
+import { cn } from "@/lib/utils";
+
+// Wiersz listy. Kilka takich samych wpisów to jeden wiersz z sumą i „×3”,
+// a po kliknięciu lista pojedynczych.
+export function EntryRow({
+  group,
+  category,
+  showDate,
+}: {
+  group: EntryGroup;
+  category: Category | undefined;
+  /** Data w wierszu, gdy lista nie ma nagłówków dni (sortowanie po kwocie). */
+  showDate: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const detailsId = useId();
+  const count = group.entries.length;
+  const many = count > 1;
+  const [first] = group.entries;
+
+  const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
+  const description = first.description?.trim();
+  const title = description || category?.name || "Bez opisu";
+  const subtitle = [
+    description && (category?.name ?? "Bez kategorii"),
+    showDate && formatDate(group.date),
+  ].filter(Boolean);
+  const recurring = group.entries.some((t) => t.recurring_rule_id !== null);
+
+  const content = (
+    <>
+      <span
+        aria-hidden
+        className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink"
+      >
+        <Icon className="size-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="truncate font-medium">{title}</span>
+          {many && (
+            <span className="shrink-0 rounded-[9px] bg-ink px-[7px] py-px text-[13px] font-semibold text-white">
+              <span aria-hidden>×{count}</span>
+              <span className="sr-only">
+                {count} {pluralEntries(count)}
+              </span>
+            </span>
+          )}
+          {recurring && (
+            <Repeat role="img" aria-label="Ze zlecenia stałego" className="size-3.5 shrink-0 text-ink-soft" />
+          )}
+        </span>
+        {subtitle.length > 0 && (
+          <span className="block truncate text-[13px] text-ink-soft">{subtitle.join(" · ")}</span>
+        )}
+      </span>
+      <span
+        className={cn(
+          "font-semibold whitespace-nowrap tabular-nums",
+          group.type === "przychod" && "text-positive"
+        )}
+      >
+        {/* Wpis bez kategorii nie jest ani wydatkiem, ani przychodem – bez znaku. */}
+        {group.type ? signedMoney(signedTotal(group)) : money(group.total)}
+      </span>
+    </>
+  );
+
+  // Tło ma cały element listy, także szczegóły: szary tekst wprost na szkle
+  // ginąłby nad ciemniejszymi fragmentami tła.
+  const item = "rounded-2xl bg-white/50";
+  const row = "flex min-h-[58px] w-full items-center gap-3 px-3.5 py-2.5 text-left";
+  if (!many) return <li className={cn(item, row)}>{content}</li>;
+
+  return (
+    <li className={item}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={detailsId}
+        onClick={() => setOpen(!open)}
+        className={cn(row, "cursor-pointer rounded-2xl transition-colors hover:bg-white/50")}
+      >
+        {content}
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            "-ml-1 size-[18px] shrink-0 text-ink-soft transition-transform duration-300 ease-soft",
+            open && "rotate-180"
+          )}
+        />
+      </button>
+      {open && (
+        <ul id={detailsId} className="drop border-t border-ink-line pr-3.5 pb-1 pl-4 text-sm sm:ml-[62px] sm:pl-0">
+          {group.entries.map((entry, i) => (
+            <li key={entry.id} className="flex items-baseline gap-3 border-b border-ink-line py-2">
+              <span className="w-14 shrink-0">Wpis {count - i}</span>
+              <span className="min-w-0 flex-1 truncate text-ink-soft">
+                {savedLabel(entry.created_at, entry.date)}
+              </span>
+              <span className="font-medium whitespace-nowrap tabular-nums">
+                {money(toGrosze(entry.amount))}
+              </span>
+            </li>
+          ))}
+          <li className="flex items-baseline gap-3 py-2 text-ink-soft">
+            <span className="flex-1">
+              {count} {pluralEntries(count)}
+            </span>
+            <span className="whitespace-nowrap tabular-nums">
+              średnio {money(Math.round(group.total / count))}
+            </span>
+          </li>
+        </ul>
+      )}
+    </li>
+  );
+}

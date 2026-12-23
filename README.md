@@ -6,6 +6,10 @@ i roczne. Dwie wersje interfejsu (komputerowa i mobilna) na wspólnych danych;
 na telefonie da się ją zainstalować jak aplikację (PWA). Zbudowana w Next.js
 (App Router) z backendem w Supabase.
 
+> Na gałęzi `v2` powstaje wersja 2.0 z nowym interfejsem, kontami, transferami
+> i budżetami. Plan: [DO_ZROBIENIA.md](DO_ZROBIENIA.md), prototyp:
+> [design/v2/index.html](design/v2/index.html). Poniżej opis wersji działającej dziś.
+
 ## Funkcje
 
 - **Logowanie loginem i hasłem.** Supabase wymaga adresu e-mail, więc do loginu
@@ -26,6 +30,9 @@ na telefonie da się ją zainstalować jak aplikację (PWA). Zbudowana w Next.js
   w kodzie (`lib/categories.ts`) i trafiają do bazy dopiero przy pierwszym
   użyciu; własne można dodawać, edytować i usuwać. Kategorii z transakcjami
   lub zleceniami nie da się usunąć.
+- **Skarbonka** (wersja mobilna, „Więcej”): wrzucenie to wydatek w kategorii
+  „Skarbonka”, a rozbicie wraca do budżetu jako przychód; historia rozbitych
+  skarbonek zostaje.
 - **Dwie wersje interfejsu:** komputerowa (zakładki, tabele, okna dialogowe)
   i mobilna (dolna nawigacja, formularze na pełnym ekranie, panele z dołu,
   przesuwanie wierszy palcem). Wersja wybiera się sama wg szerokości ekranu
@@ -100,14 +107,15 @@ components/
 lib/                  czysta logika (z testami Vitest), zapytania do Supabase
   hooks/              provider danych i hooki wspólne dla obu wersji
 public/icons/         ikony PWA
-design/mobile/        makiety i grafiki wersji mobilnej (poza aplikacją)
+design/v2/            prototyp wersji 2.0 (poza aplikacją)
+design/ikony/         źródła ikon aplikacji i skrypt, który z nich robi PNG
 supabase/
   schema.sql          schemat bazy + RLS
   migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS
 ```
 
 Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):
-[ARCHITECTURE.md](ARCHITECTURE.md). Otwarte zadania:
+[ARCHITECTURE.md](ARCHITECTURE.md). Plan i otwarte zadania:
 [DO_ZROBIENIA.md](DO_ZROBIENIA.md).
 
 ## Uwagi

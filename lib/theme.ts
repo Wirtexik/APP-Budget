@@ -14,6 +14,9 @@ export const THEME_COLORS: Record<Theme, string> = {
   dark: "#0a0a0a",
 };
 
+/** Pasek przeglądarki w wersji 2.0: kolor górnej krawędzi tła (app/tlo/scena.jpg). */
+export const GLASS_VIEWPORT = { viewportFit: "cover", themeColor: "#b9b0a4" } as const;
+
 // Każda inna wartość to „Systemowy”.
 export const parseThemePreference = (value: string | null): ThemePreference =>
   value === "light" || value === "dark" ? value : "system";
