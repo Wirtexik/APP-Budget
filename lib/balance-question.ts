@@ -220,6 +220,18 @@ function standingOf(
   return account.opening_complete && !arriving ? "after" : "unknown";
 }
 
+/**
+ * Zapisane, zanim podano saldo, więc było już w nim i zostaje w nim także po poprawce dnia
+ * albo konta. Wyjątki: plan na ten dzień mógł się wykonać już po tej chwili, a saldo podane
+ * na wcześniejszy dzień to stan z rana, więc liczą się wszystkie wpisy z tą datą.
+ */
+function countedAlready({ date, moment }: BalanceChange, account: Account) {
+  const { opening_at, opening_date } = account;
+  if (moment === null || opening_at === null || settingHour(account) === null) return false;
+  if (isLater(moment, opening_at)) return false;
+  return date < opening_date || date <= warsawDay(new Date(moment));
+}
+
 /** Na pewno po podaniu salda, nawet gdy zegar serwera spóźnia się wobec bazy. */
 const momentAfter = (setting: string, now: Date) =>
   new Date(Math.max(now.getTime(), Date.parse(setting) + 1)).toISOString();
@@ -259,10 +271,12 @@ export function settle({
     const removed = before.filter(owns);
     const added = after.flatMap((change, index) => {
       if (!owns(change)) return [];
-      // Poprawka bez zmiany dnia i konta zostaje przy swojej chwili.
+      // Przy swojej chwili zostaje poprawka bez zmiany dnia i konta oraz to, co na pewno było
+      // już w saldzie, np. zły dzień poprawiony dopiero po wyrównaniu.
       const previous = before[index];
       const inPlace = previous && owns(previous) && previous.date === change.date;
-      return [{ ...change, moment: inPlace ? previous.moment : change.moment, index }];
+      const known = previous && (inPlace || countedAlready(previous, account));
+      return [{ ...change, moment: known ? previous.moment : change.moment, index }];
     });
     if (removed.length === 0 && added.length === 0) continue;
 

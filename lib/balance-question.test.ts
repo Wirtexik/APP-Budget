@@ -340,6 +340,32 @@ describe("saldo co do chwili", () => {
     expect(moved.outcomes.map(({ balance }) => balance)).toEqual([98_550, 6_450]);
   });
 
+  it("zapisane przed podaniem salda jest w nim także po poprawce dnia albo konta", () => {
+    const card = { ...account(CARD, 5_000, "2026-12-01"), opening_at: "2026-12-01T10:00:00+00:00" };
+    for (const opening_complete of [true, false]) {
+      const both = [exact({ opening_complete }), card];
+      // Zły dzień poprawiony dopiero po wyrównaniu, także we wpisie dodanym z wyprzedzeniem.
+      for (const [day, recorded] of [["2026-12-19", BEFORE], ["2026-12-18", "2026-12-10T08:00:00+00:00"]]) {
+        const moved = save([at(day, -1_450, recorded)], [at(SET, -1_450)], {}, both);
+        expect(summary(moved)).toEqual({ asks: 0, balance: 100_000, moments: [undefined], corrections: 0 });
+      }
+      const other = save([at(SET, -1_450, BEFORE, CARD)], [at(SET, -1_450, null, MAIN)], {}, both);
+      expect([other.open, other.outcomes.map(({ balance }) => balance), other.moments]).toEqual([[], [100_000, 6_450], [undefined]]);
+    }
+  });
+
+  it("plan na później i saldo podane na wcześniejszy dzień to dalej nowy wpis tego dnia", () => {
+    // Zaplanowane na 22 grudnia wykonało się już 20 grudnia: nie wiadomo, czy przed 18:40.
+    expect(save([at("2026-12-22", -1_450, BEFORE)], [at(SET, -1_450)]).open).toHaveLength(1);
+    const card = { ...account(CARD, 5_000, "2026-12-01"), opening_at: "2026-12-01T10:00:00+00:00" };
+    const planned = save([at(SET, -1_450, "2026-12-10T08:00:00+00:00", CARD)], [at(SET, -1_450, null, MAIN)], {}, [exact(), card]);
+    expect(planned.open.map(({ accountId }) => accountId)).toEqual([MAIN]);
+    // Konto założone 23 grudnia ze stanem z rana 20 grudnia: wpis z tego dnia ma się liczyć.
+    const morning = exact({ opening_at: `${TODAY}T09:00:00+00:00`, opening_complete: true });
+    const joined = save([at(SET, -1_450, BEFORE, CARD)], [at(SET, -1_450, null, MAIN)], {}, [morning, card]);
+    expect([joined.open, joined.outcomes[0].balance, joined.moments]).toEqual([[], 98_550, [NOW.toISOString()]]);
+  });
+
   it("transfer pyta o każde konto osobno i pamięta obie odpowiedzi", () => {
     const card = { ...account(CARD, 5_000), opening_at: "2026-12-20T09:15:00+00:00" };
     const move = transferMovement({ from: MAIN, to: CARD, amount: 300, fee: null, date: SET });
@@ -452,6 +478,7 @@ describe("symulacja prawdziwego używania", () => {
       };
       const aligning = pick(2) === 0;
       if (aligning && habit.alignFirst) align(false);
+      const late: ((now: number) => void)[] = [];
 
       for (const purchase of purchases) {
         if (purchase.at > clock || purchase.saved) continue;
@@ -471,12 +498,18 @@ describe("symulacja prawdziwego używania", () => {
           expect(app(dayOf(t))).toBe(undone.predicted);
         }
         if (typed !== right) {
-          const fixed = save(t + 5_000, purchase.saved, right, purchase.at);
-          purchase.saved = fixed.stored;
-          expect(app(dayOf(t))).toBe(fixed.predicted);
+          const fix = (now: number) => {
+            const fixed = save(now, purchase.saved, right, purchase.at);
+            purchase.saved = fixed.stored;
+            expect(app(dayOf(now))).toBe(fixed.predicted);
+          };
+          // Zły dzień widać czasem dopiero po wyrównaniu salda, np. w Kalendarzu.
+          if (slip === 1 && pick(2) === 0) late.push(fix);
+          else fix(t + 5_000);
         }
       }
       if (aligning && !habit.alignFirst) align(true);
+      late.forEach((fix) => fix((clock += 20_000)));
       // Porównanie ma sens, gdy wpisane jest wszystko, co już się wydarzyło.
       if (purchases.every((p) => p.saved || p.at > clock)) {
         comparisons++;
