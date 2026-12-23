@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, ListFilter, Search, X } from "lucide-react";
+import { ListFilter, Search, X } from "lucide-react";
 
 import { glassButton } from "@/components/glass/button";
+import { PillSelect } from "@/components/glass/pill-select";
 import { Switch } from "@/components/glass/switch";
 import { FilterPanel } from "@/components/transactions/filter-panel";
 import { findAccount, type Account } from "@/lib/accounts";
@@ -199,27 +200,21 @@ export function HistoryToolbar({
           )}
         </button>
 
-        <span className="relative min-w-40 flex-1 sm:flex-none">
-          <select
-            aria-label="Kolejność"
-            value={query.sort ?? "date_desc"}
-            onChange={(e) => {
-              const sort = e.target.value as SortKey;
-              onChange({ ...query, sort: sort === "date_desc" ? null : sort });
-            }}
-            className="h-11 w-full cursor-pointer appearance-none truncate rounded-full bg-white/50 pr-10 pl-[18px] text-[15px] font-medium text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.5)] transition-colors hover:bg-white/70"
-          >
-            {SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2"
-          />
-        </span>
+        <PillSelect
+          aria-label="Kolejność"
+          className="min-w-40 flex-1 sm:flex-none"
+          value={query.sort ?? "date_desc"}
+          onChange={(e) => {
+            const sort = e.target.value as SortKey;
+            onChange({ ...query, sort: sort === "date_desc" ? null : sort });
+          }}
+        >
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </PillSelect>
 
         <Switch label="Łącz takie same" checked={merging} onChange={onMergingChange} />
       </div>

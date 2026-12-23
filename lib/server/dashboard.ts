@@ -32,11 +32,11 @@ import type { Transfer } from "@/lib/transfers";
 const RECENT_ROWS = 60;
 const RECENT_GROUPS = 5;
 
-/** Wpisy z ostatnich 12 miesięcy (albo od `from`) do dziś, tylko kolumny potrzebne do sum. */
+/** Wpisy do podanego dnia, zwykle z 12 miesięcy; tylko kolumny potrzebne do sum. */
 export const loadFlows = (
   { supabase, user }: ServerSession,
-  today: string,
-  from = flowStart(today)
+  until: string,
+  from = flowStart(until)
 ) =>
   fetchAllPages<EntryFlow>((first, last) =>
     supabase
@@ -44,7 +44,7 @@ export const loadFlows = (
       .select("amount, refunded, date, category_id, account_id")
       .eq("user_id", user.id)
       .gte("date", from)
-      .lte("date", today)
+      .lte("date", until)
       .order("date")
       .order("id")
       .range(first, last)

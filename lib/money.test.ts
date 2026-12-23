@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { money, shortMoney, shortSignedMoney, signedMoney, wholeZloty } from "@/lib/money";
+import { money, shortMoney, shortSignedMoney, signedMoney, tightMoney, wholeZloty } from "@/lib/money";
 
 // Intl wstawia twarde spacje.
 const plain = (text: string) => text.replace(/\s/g, " ");
@@ -17,6 +17,10 @@ describe("kwoty", () => {
   it("w ciasnych miejscach pomija zerowe grosze", () => {
     expect([-7900, -7950, 100000, 0].map(shortSignedMoney).map(plain)).toEqual(["−79 zł", "−79,50 zł", "+1 000 zł", "0 zł"]);
     expect([7900, 7950, 180000].map(shortMoney).map(plain)).toEqual(["79 zł", "79,50 zł", "1 800 zł"]);
+  });
+
+  it("w kratce kalendarza zostają złote, a drobne nie udają zera", () => {
+    expect([18640, 120000, 99, 30, -30, 0].map(tightMoney).map(plain)).toEqual(["186", "1 200", "0,99", "0,30", "−0,30", "0"]);
   });
 
   it("dodaje znak, a zero zostawia bez znaku", () => {

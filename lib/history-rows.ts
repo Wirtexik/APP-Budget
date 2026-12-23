@@ -10,10 +10,13 @@ import type { TransferRow } from "@/lib/transfers";
 
 export type HistoryRow = EntryGroup | TransferRow | RefundRow;
 
-export const isTransferRow = (row: HistoryRow): row is TransferRow => "transfer" in row;
-export const isRefundRow = (row: HistoryRow): row is RefundRow => "refund" in row;
+/** Kalendarz ma na liście także terminy stałych płatności (lib/calendar.ts). */
+type AnyRow = { key: string };
+
+export const isTransferRow = (row: AnyRow): row is TransferRow => "transfer" in row;
+export const isRefundRow = (row: AnyRow): row is RefundRow => "refund" in row;
 /** Tylko wpisy wchodzą do sum. */
-const isEntryRow = (row: HistoryRow): row is EntryGroup => "entries" in row;
+export const isEntryRow = (row: AnyRow): row is EntryGroup => "entries" in row;
 
 const ORDER: Record<SortKey, (a: HistoryRow, b: HistoryRow) => number> = {
   date_desc: (a, b) => b.date.localeCompare(a.date),

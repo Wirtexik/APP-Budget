@@ -15,7 +15,7 @@ import { toGrosze, type Entry } from "@/lib/budget";
 import { formatGrosze } from "@/lib/history-query";
 import { longDate } from "@/lib/piggy-bank";
 import type { PayFormValues } from "@/lib/recurring-input";
-import { likelySame, type RuleView } from "@/lib/recurring-plan";
+import { likelySame, type NamedRule } from "@/lib/recurring-plan";
 
 /** Najbliższy termin zapłacony wcześniej: prawdziwy dzień, a w razie potrzeby inna kwota. */
 export function PaySheet({
@@ -26,7 +26,7 @@ export function PaySheet({
   onClose,
   onBusyChange,
 }: {
-  view: RuleView;
+  view: NamedRule;
   /** Ostatni wpis z tej płatności. */
   last: Entry | undefined;
   accounts: Account[];

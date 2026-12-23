@@ -3,7 +3,14 @@
 import { ChevronRight, Undo2 } from "lucide-react";
 
 import { useFriendSheets } from "@/components/friends/friend-provider";
-import { ROW, ROW_BUTTON, ROW_ITEM } from "@/components/transactions/row-style";
+import {
+  COMPACT_ROW,
+  COMPACT_TEXT,
+  ROW,
+  ROW_BUTTON,
+  ROW_ITEM,
+  ROW_TEXT,
+} from "@/components/transactions/row-style";
 import { findAccount, type Account } from "@/lib/accounts";
 import { toGrosze } from "@/lib/budget";
 import { money } from "@/lib/money";
@@ -18,11 +25,14 @@ export function RefundRow({
   refund,
   accounts,
   when,
+  compact = false,
 }: {
   refund: RefundDetails;
   accounts: Account[];
   /** Dzień, gdy lista nie ma nagłówków dni. */
   when?: string;
+  /** Wąska karta: długi tekst w dwóch liniach. */
+  compact?: boolean;
 }) {
   const { openRefund } = useFriendSheets();
   const account = findAccount(accounts, refund.account_id)?.name;
@@ -30,21 +40,33 @@ export function RefundRow({
 
   return (
     <li className={ROW_ITEM}>
-      <button type="button" onClick={() => openRefund(refund)} className={cn(ROW, ROW_BUTTON)}>
+      <button
+        type="button"
+        onClick={() => openRefund(refund)}
+        className={cn(ROW, ROW_BUTTON, compact && COMPACT_ROW)}
+      >
         <span
           aria-hidden
           className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink"
         >
           <Undo2 className="size-[18px]" />
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{refundTitle(refund)}</span>
-          <span className="block truncate text-[13px] text-ink-soft">{hint}</span>
+        <span className={compact ? COMPACT_TEXT : ROW_TEXT}>
+          <span className={cn("block font-medium", compact ? "leading-tight" : "truncate")}>
+            {refundTitle(refund)}
+          </span>
+          <span
+            className={cn("block text-[13px] text-ink-soft", compact ? "leading-snug" : "truncate")}
+          >
+            {hint}
+          </span>
         </span>
-        <span className="font-semibold whitespace-nowrap tabular-nums">
-          {money(toGrosze(refund.amount))}
+        <span className="ml-auto flex items-center gap-3">
+          <span className="font-semibold whitespace-nowrap tabular-nums">
+            {money(toGrosze(refund.amount))}
+          </span>
+          <ChevronRight aria-hidden className="-ml-1 size-[18px] shrink-0 text-ink-soft" />
         </span>
-        <ChevronRight aria-hidden className="-ml-1 size-[18px] shrink-0 text-ink-soft" />
       </button>
     </li>
   );

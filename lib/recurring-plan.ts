@@ -46,10 +46,14 @@ export function yearAhead(today: string) {
   return dateKey(new Date(day.getFullYear() + 1, day.getMonth(), day.getDate()));
 }
 
-export interface RuleView {
+/** Zlecenie z nazwą, pod którą je widać. */
+export interface NamedRule {
   rule: Rule;
   category: Category | undefined;
   title: string;
+}
+
+export interface RuleView extends NamedRule {
   status: RuleStatus;
   /** Suma terminów z najbliższych 12 miesięcy; 0, gdy zlecenie stoi. */
   yearly: number;

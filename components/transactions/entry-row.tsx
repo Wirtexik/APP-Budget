@@ -1,15 +1,23 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ChevronDown, Pencil, Repeat } from "lucide-react";
 
 import { useEntryEditor } from "@/components/entry/entry-provider";
-import { ROW, ROW_BUTTON, ROW_ITEM, ROW_PENCIL } from "@/components/transactions/row-style";
+import {
+  COMPACT_ROW,
+  COMPACT_TEXT,
+  ROW,
+  ROW_BUTTON,
+  ROW_ITEM,
+  ROW_PENCIL,
+  ROW_TEXT,
+} from "@/components/transactions/row-style";
 import { findAccount, type Account } from "@/lib/accounts";
 import { money, signedMoney } from "@/lib/money";
 import { paidAmount, pluralEntries, toGrosze, type Category, type Id } from "@/lib/budget";
 import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
-import { groupDescription, signedTotal, type EntryGroup } from "@/lib/entry-groups";
+import { groupDescription, groupTitle, signedTotal, type EntryGroup } from "@/lib/entry-groups";
 import { friendLinkText } from "@/lib/friend-transfers";
 import { savedLabel } from "@/lib/today";
 import { cn } from "@/lib/utils";
@@ -21,12 +29,18 @@ export function EntryRow({
   category,
   accounts,
   when,
+  compact = false,
+  moveKey,
 }: {
   group: EntryGroup;
   category: Category | undefined;
   accounts: Account[];
   /** Dzień w wierszu, gdy lista nie ma nagłówków dni (sortowanie po kwocie, Pulpit). */
   when?: string;
+  /** Wąska karta: bez kategorii, którą pokazuje ikona, a długi tekst w dwóch liniach. */
+  compact?: boolean;
+  /** Kalendarz: po tym kluczu poznaje wiersz, który ktoś przeciąga. */
+  moveKey?: string;
 }) {
   const { openEdit } = useEntryEditor();
   const [open, setOpen] = useState(false);
@@ -37,7 +51,7 @@ export function EntryRow({
 
   const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
   const description = groupDescription(group);
-  const title = description || category?.name || "Bez opisu";
+  const title = groupTitle(group, category);
   const accountOf = (id: Id | null) => findAccount(accounts, id)?.name;
   // Takie same wpisy mogą być z różnych kont, np. „Revolut, Gotówka”.
   const from = [...new Set(group.entries.map((entry) => accountOf(entry.account_id)))]
@@ -46,7 +60,7 @@ export function EntryRow({
   // Wpis ze zwrotem albo z przelewu ze znajomym nie łączy się z innymi, więc jest pierwszy.
   const returned = toGrosze(first.refunded);
   const subtitle = [
-    description && (category?.name ?? "Bez kategorii"),
+    description && !compact && (category?.name ?? "Bez kategorii"),
     when,
     from,
     first.friend && friendLinkText(first.friend),
@@ -54,7 +68,8 @@ export function EntryRow({
   ].filter(Boolean);
   const recurring = group.entries.some((t) => t.recurring_rule_id !== null);
 
-  const content = (
+  /** `mark` – ołówek albo strzałka; w wąskiej karcie schodzi niżej razem z kwotą. */
+  const content = (mark: ReactNode) => (
     <>
       <span
         aria-hidden
@@ -62,11 +77,13 @@ export function EntryRow({
       >
         <Icon className="size-[18px]" />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="truncate font-medium">{title}</span>
+      <span className={compact ? COMPACT_TEXT : ROW_TEXT}>
+        <span className={compact ? "block leading-tight *:inline" : "flex items-center gap-2"}>
+          <span className={cn("font-medium", !compact && "truncate")}>{title}</span>
+          {/* Twarda spacja: licznik nie może zostać sam w następnej linii. */}
+          {compact && (many || recurring) && "\u00a0"}
           {many && (
-            <span className="shrink-0 rounded-[9px] bg-ink px-[7px] py-px text-[13px] font-semibold text-white">
+            <span className="shrink-0 rounded-[9px] bg-ink px-[7px] py-px text-[13px] font-semibold whitespace-nowrap text-white">
               <span aria-hidden>×{count}</span>
               <span className="sr-only">
                 {count} {pluralEntries(count)}
@@ -78,17 +95,24 @@ export function EntryRow({
           )}
         </span>
         {subtitle.length > 0 && (
-          <span className="block truncate text-[13px] text-ink-soft">{subtitle.join(" · ")}</span>
+          <span
+            className={cn("block text-[13px] text-ink-soft", compact ? "leading-snug" : "truncate")}
+          >
+            {subtitle.join(" · ")}
+          </span>
         )}
       </span>
-      <span
-        className={cn(
-          "font-semibold whitespace-nowrap tabular-nums",
-          group.type === "przychod" && "text-positive"
-        )}
-      >
-        {/* Wpis bez kategorii nie jest ani wydatkiem, ani przychodem – bez znaku. */}
-        {group.type ? signedMoney(signedTotal(group)) : money(group.total)}
+      <span className="ml-auto flex items-center gap-3">
+        <span
+          className={cn(
+            "font-semibold whitespace-nowrap tabular-nums",
+            group.type === "przychod" && "text-positive"
+          )}
+        >
+          {/* Wpis bez kategorii nie jest ani wydatkiem, ani przychodem – bez znaku. */}
+          {group.type ? signedMoney(signedTotal(group)) : money(group.total)}
+        </span>
+        {mark}
       </span>
     </>
   );
@@ -98,15 +122,17 @@ export function EntryRow({
       <li className={ROW_ITEM}>
         <button
           type="button"
+          data-move={moveKey}
           onClick={() => openEdit(first)}
-          className={cn("group", ROW, ROW_BUTTON)}
+          className={cn("group", ROW, ROW_BUTTON, compact && COMPACT_ROW)}
         >
-          {content}
-          {/* Ołówek zajmuje to samo miejsce co strzałka, więc kwoty stoją w jednej kolumnie. */}
-          <span className="-ml-1 grid size-[18px] place-items-center">
-            <Pencil aria-hidden className={ROW_PENCIL} />
-            <span className="sr-only">Edytuj</span>
-          </span>
+          {content(
+            // Ołówek zajmuje to samo miejsce co strzałka, więc kwoty stoją w jednej kolumnie.
+            <span className={compact ? "sr-only" : "-ml-1 grid size-[18px] place-items-center"}>
+              <Pencil aria-hidden className={ROW_PENCIL} />
+              <span className="sr-only">Edytuj</span>
+            </span>
+          )}
         </button>
       </li>
     );
@@ -118,17 +144,19 @@ export function EntryRow({
         type="button"
         aria-expanded={open}
         aria-controls={detailsId}
+        data-move={moveKey}
         onClick={() => setOpen(!open)}
-        className={cn(ROW, ROW_BUTTON)}
+        className={cn(ROW, ROW_BUTTON, compact && COMPACT_ROW)}
       >
-        {content}
-        <ChevronDown
-          aria-hidden
-          className={cn(
-            "-ml-1 size-[18px] shrink-0 text-ink-soft transition-transform duration-300 ease-soft",
-            open && "rotate-180"
-          )}
-        />
+        {content(
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "-ml-1 size-[18px] shrink-0 text-ink-soft transition-transform duration-300 ease-soft",
+              open && "rotate-180"
+            )}
+          />
+        )}
       </button>
       {open && (
         <ul id={detailsId} className="drop border-t border-ink-line pr-3.5 pb-1 pl-4 text-sm sm:ml-[62px] sm:pl-0">

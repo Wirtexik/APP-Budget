@@ -5,7 +5,15 @@ import { ArrowLeftRight, Pencil } from "lucide-react";
 import { useTransferEditor } from "@/components/accounts/transfer-provider";
 import { useBudgetEditor } from "@/components/budgets/budget-provider";
 import { GoalIcon } from "@/components/budgets/goal-icon";
-import { ROW, ROW_BUTTON, ROW_ITEM, ROW_PENCIL } from "@/components/transactions/row-style";
+import {
+  COMPACT_ROW,
+  COMPACT_TEXT,
+  ROW,
+  ROW_BUTTON,
+  ROW_ITEM,
+  ROW_PENCIL,
+  ROW_TEXT,
+} from "@/components/transactions/row-style";
 import type { Account } from "@/lib/accounts";
 import { toGrosze } from "@/lib/budget";
 import { money } from "@/lib/money";
@@ -43,7 +51,7 @@ export function TransferRow({
       <button
         type="button"
         onClick={() => (goal ? editMove(transfer) : editTransfer(transfer))}
-        className={cn("group", ROW, ROW_BUTTON)}
+        className={cn("group", ROW, ROW_BUTTON, compact && COMPACT_ROW)}
       >
         <span
           aria-hidden
@@ -51,13 +59,13 @@ export function TransferRow({
         >
           {goal ? <GoalIcon goal={goal} /> : <ArrowLeftRight />}
         </span>
-        <span className="min-w-0 flex-1">
+        <span className={compact ? COMPACT_TEXT : ROW_TEXT}>
           <span className={cn("block font-medium", compact ? "leading-tight text-balance" : "truncate")}>
             {transferTitle(transfer, accounts)}
           </span>
           <span className="block truncate text-[13px] text-ink-soft">{hint}</span>
         </span>
-        <span className="font-semibold whitespace-nowrap tabular-nums">
+        <span className="ml-auto font-semibold whitespace-nowrap tabular-nums">
           {money(toGrosze(transfer.amount))}
         </span>
         <span className={compact ? "sr-only" : "-ml-1 grid size-[18px] place-items-center"}>

@@ -19,6 +19,10 @@ const WHOLE = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 0, useGrou
 /** Pełne złote bez waluty: „7 400”. Do dużych liczb, przy których grosze tylko przeszkadzają. */
 export const wholeZloty = (grosze: number) => withMinus(WHOLE.format(Math.round(grosze / 100)));
 
+/** Bez waluty, do najciaśniejszych miejsc: „187”, a poniżej złotówki „0,30”. */
+export const tightMoney = (grosze: number) =>
+  grosze !== 0 && Math.abs(grosze) < 100 ? money(grosze).replace(/\szł$/, "") : wholeZloty(grosze);
+
 /** Ze znakiem: „+800,00 zł”, „−45,00 zł”; zero bez znaku. */
 export const signedMoney = (grosze: number) =>
   `${grosze > 0 ? "+" : grosze < 0 ? "−" : ""}${money(Math.abs(grosze))}`;

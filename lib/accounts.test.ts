@@ -10,6 +10,7 @@ import {
   totalBalance,
   totalChanges,
   totalsOn,
+  visibleAccounts,
   type AccountWithBalance,
 } from "@/lib/accounts";
 import type { Category } from "@/lib/budget";
@@ -32,6 +33,7 @@ const main = account("main", 947_800, { is_main: true });
 const savings = account("savings", 1_124_000);
 const old = account("old", 5_000, { is_hidden: true });
 const accounts = [main, savings, old];
+const visible = visibleAccounts(accounts);
 
 describe("konta", () => {
   it("wpis bez konta należy do głównego", () => {
@@ -91,7 +93,7 @@ describe("suma w czasie", () => {
       [],
       [],
       byId,
-      accounts
+      visible
     );
     expect(totalsOn(["2026-11-30", "2026-12-10", "2026-12-23"], 1_000_000, changes)).toEqual([
       300_050, 1_040_050, 1_000_000,
@@ -105,7 +107,7 @@ describe("suma w czasie", () => {
       [],
       [refund("2026-12-15", 40, "savings"), refund("2026-12-16", 5, "old")],
       byId,
-      accounts
+      visible
     );
     expect(totalsOn(["2026-12-09", "2026-12-10", "2026-12-15"], 100_000, changes)).toEqual([
       106_000, 96_000, 100_000,
@@ -122,9 +124,23 @@ describe("suma w czasie", () => {
       ],
       [],
       byId,
-      accounts
+      visible
     );
     expect(changes.map((c) => c.amount)).toEqual([-10_000, 3_000]);
+  });
+
+  it("dla jednego konta liczy się tylko to, co je zmienia", () => {
+    const only = (accountId: string) =>
+      totalChanges(
+        [entry("2026-12-10", 100, "food"), entry("2026-12-11", 20, "food", "savings")],
+        [move("2026-12-12", 500, "main", "savings"), move("2026-12-13", 70, "savings", "savings")],
+        [{ date: "2026-12-14", amount: 40, account_id: "savings" }],
+        byId,
+        accounts.filter(({ id }) => id === accountId)
+      ).map(({ amount }) => amount);
+    expect(only("main")).toEqual([-10_000, -50_000]);
+    expect(only("savings")).toEqual([-2_000, 4_000, 50_000]);
+    expect(only("old")).toEqual([]);
   });
 });
 

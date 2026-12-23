@@ -410,6 +410,16 @@ body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast][data-type=
 body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-description] {
   color: rgb(255 255 255 / 0.85);
 }
+/* „Cofnij”. */
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-button] {
+  height: 32px;
+  padding-inline: 14px;
+  border-radius: 16px;
+  font: inherit;
+  font-weight: 500;
+  color: #17181c;
+  background: #fff;
+}
 
 @media (prefers-reduced-motion: reduce) {
   [data-ui="glass"],

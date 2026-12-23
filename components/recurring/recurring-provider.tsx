@@ -12,7 +12,7 @@ import { PaySheet } from "@/components/recurring/pay-sheet";
 import { RuleForm } from "@/components/recurring/rule-form";
 import type { Entry } from "@/lib/budget";
 import type { RuleFormValues } from "@/lib/recurring-input";
-import type { Rule, RuleView } from "@/lib/recurring-plan";
+import type { NamedRule, Rule } from "@/lib/recurring-plan";
 import { warsawToday } from "@/lib/today";
 
 interface RecurringEditor {
@@ -20,12 +20,12 @@ interface RecurringEditor {
   openNewRule: (prefill?: Partial<RuleFormValues>) => void;
   openRule: (rule: Rule) => void;
   /** „Zapłacone”: najbliższy termin z prawdziwym dniem. `last` – ostatni wpis tej płatności. */
-  openPay: (view: RuleView, last: Entry | undefined) => void;
+  openPay: (view: NamedRule, last: Entry | undefined) => void;
 }
 
 type Sheet =
   | { kind: "rule"; rule: Rule | null; prefill: Partial<RuleFormValues> }
-  | { kind: "pay"; view: RuleView; last: Entry | undefined };
+  | { kind: "pay"; view: NamedRule; last: Entry | undefined };
 
 const RecurringContext = createContext<RecurringEditor | null>(null);
 

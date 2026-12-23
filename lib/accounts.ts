@@ -71,14 +71,14 @@ export const accountChoices = <T extends Account>(accounts: T[], chosen: Id | nu
 export const totalBalance = (accounts: AccountWithBalance[]) =>
   visibleAccounts(accounts).reduce((sum, { balance }) => sum + balance, 0);
 
-/** Zmiana sumy na widocznych kontach. */
+/** Zmiana sumy na kontach. */
 export interface TotalChange {
   date: string;
   /** Ze znakiem. */
   amount: number;
 }
 
-/** Tyle z wpisu wystarcza do sum; pobiera je Pulpit. */
+/** Tyle z wpisu wystarcza do sum. */
 export type EntryFlow = Pick<
   Entry,
   "amount" | "refunded" | "date" | "category_id" | "account_id"
@@ -86,9 +86,16 @@ export type EntryFlow = Pick<
 type TransferFlow = Pick<Transfer, "amount" | "date" | "from_account_id" | "to_account_id">;
 type RefundFlow = Pick<Refund, "amount" | "date" | "account_id">;
 
-// Co zmieniało sumę: wpisy i zwroty na widocznych kontach oraz transfery z konta
-// schowanego albo na schowane. Transfer między widocznymi sumy nie rusza. Wydatek liczy
-// się w całości, bo zwrot przychodzi później i nieraz na inne konto.
+/** Czy konto o tym id jest wśród podanych; null (tak jak we wpisie) to konto główne. */
+export function includesAccount(accounts: Account[]) {
+  const ids = new Set<Id | null>(accounts.map(({ id }) => id));
+  if (accounts.some(({ is_main }) => is_main)) ids.add(null);
+  return (id: Id | null) => ids.has(id);
+}
+
+// Co zmieniało sumę na podanych kontach: ich wpisy i zwroty oraz transfery, których druga
+// strona do nich nie należy. Transfer między nimi sumy nie rusza. Wydatek liczy się
+// w całości, bo zwrot przychodzi później i nieraz na inne konto.
 export function totalChanges(
   entries: EntryFlow[],
   transfers: TransferFlow[],
@@ -96,23 +103,23 @@ export function totalChanges(
   categoryById: Map<Id, Category>,
   accounts: Account[]
 ): TotalChange[] {
-  const hidden = new Set(accounts.filter((a) => a.is_hidden).map((a) => a.id));
+  const counts = includesAccount(accounts);
   const changes: TotalChange[] = [];
   for (const entry of entries) {
     const type = categoryOf(entry, categoryById)?.type;
-    if (!type || (entry.account_id && hidden.has(entry.account_id))) continue;
+    if (!type || !counts(entry.account_id)) continue;
     const amount = paidAmount(entry);
     changes.push({ date: entry.date.slice(0, 10), amount: type === "przychod" ? amount : -amount });
   }
   for (const refund of refunds) {
-    if (hidden.has(refund.account_id)) continue;
+    if (!counts(refund.account_id)) continue;
     changes.push({ date: refund.date.slice(0, 10), amount: toGrosze(refund.amount) });
   }
   for (const transfer of transfers) {
-    const [from, to] = [hidden.has(transfer.from_account_id), hidden.has(transfer.to_account_id)];
+    const [from, to] = [counts(transfer.from_account_id), counts(transfer.to_account_id)];
     if (from === to) continue;
     const amount = toGrosze(transfer.amount);
-    changes.push({ date: transfer.date.slice(0, 10), amount: from ? amount : -amount });
+    changes.push({ date: transfer.date.slice(0, 10), amount: to ? amount : -amount });
   }
   return changes;
 }

@@ -77,11 +77,11 @@ export default async function DashboardPage() {
 
   const days = [until, ...monthEnds(today, TREND_MONTHS)];
   const total = totalBalance(money.accounts);
-  const accountCount = visibleAccounts(money.accounts).length;
+  const counted = visibleAccounts(money.accounts);
   const [totalBefore, ...totalTrend] = totalsOn(
     days,
     total,
-    totalChanges(rows, money.transfers, money.refunds, byId, money.accounts)
+    totalChanges(rows, money.transfers, money.refunds, byId, counted)
   );
 
   const goals = openGoals(saved.goals);
@@ -144,7 +144,7 @@ export default async function DashboardPage() {
               index={3}
               icon={Wallet}
               label="Na kontach"
-              note={`${accountCount} ${pluralAccounts(accountCount)}`}
+              note={`${counted.length} ${pluralAccounts(counted.length)}`}
               total={total}
               change={changePercent(total, totalBefore)}
               goodWhenUp

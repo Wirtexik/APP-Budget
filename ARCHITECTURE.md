@@ -122,7 +122,7 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Karta główna.* Pierścień pokazuje wykorzystanie limitów, a kółka wokół niego sześć najbardziej wykorzystanych; przekroczone są czerwone, a kliknięcie otwiera limity. Bez limitów pierścień liczy wydatki względem przychodów, a kółka to największe kategorie, z odnośnikiem do ich wpisów. Nagłówek opisuje jeden ze stanów `MonthState`; najpierw ostrzega o braku pieniędzy, potem o limitach, na końcu o odkładaniu.
 - *Kwota na dzień* to mniejsza z dwóch: tego, co po zaplanowanych płatnościach zostaje w limitach, i tego, co zostaje z przychodów. Zdanie na karcie mówi, z czego wynika. Z przychodów ubywa też to, co odłożono, a wypłata z celu je powiększa. Jeszcze niewpłacona część planu odkładania nie jest do wydania.
 - *Procenty na kaflach* porównują z tym samym dniem poprzedniego miesiąca (`comparisonDay`). Z całym miesiącem na początku każdego nowego wychodziłby duży spadek. Ostatniego dnia porównanie obejmuje całe miesiące.
-- *Na kontach:* suma widocznych kont. Linię trendu i procent liczymy wstecz od dzisiejszej sumy, odejmując późniejsze wpływy, zwroty i wydatki (`totalChanges`, `totalsOn` w `lib/accounts.ts`), więc założenie konta albo wyrównanie salda nie wygląda jak nagły zarobek.
+- *Na kontach:* suma widocznych kont. Linię trendu i procent liczymy wstecz od dzisiejszej sumy, odejmując późniejsze wpływy, zwroty i wydatki (`totalChanges` dla podanych kont i `totalsOn` w `lib/accounts.ts`), więc założenie konta albo wyrównanie salda nie wygląda jak nagły zarobek.
 - *Odłożone:* suma wszystkich celów razem ze skarbonką; trend i procent liczą się wstecz tak samo jak przy kontach. „Wpłać na cel” podpowiada cel, któremu procentowo najbliżej do końca (`nearestGoal`), a bez celów otwiera zakładanie pierwszego.
 - *Dane* (`lib/server/dashboard.ts`) pobierają się równolegle, a wpisy z 12 miesięcy przychodzą tylko z kwotą, datą i kategorią. Każda część ma własny błąd: bez płatności reszta działa, a karta główna mówi, że ich nie zna.
 - *Elementy bez danych.* Kafel albo przycisk, którego dane powstaną później, stoi na swoim miejscu z napisem „etap N” (`StageChip`; numer z `lib/navigation.ts`) i prowadzi do zapowiedzi widoku. „Import z banku” robi to samo bez napisu. Podłączenie jest wpisane do właściwych etapów w [DO_ZROBIENIA.md](DO_ZROBIENIA.md).
@@ -145,6 +145,15 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Termin na dziś.* Dodanie, zmiana i wznowienie od razu zamieniają go na wpis (`runDue`). Dopiero baza wie, czy taki był, więc o saldo pyta po zapisie `useAskMissed`. „Zapłacone” pyta przed zapisem, jak każdy wpis.
 - *Podpowiedzi* (`lib/recurring-hints.ts`) szukają w ostatnich 200 dniach wpisów bez zlecenia: co najmniej trzech w równych odstępach, w których kolejne kwoty różnią się najwyżej o jedną czwartą, albo dwóch co miesiąc z kwotą co do grosza. „Nie podpowiadaj” zapisuje klucz w `seen_notices`. Robi to też usunięcie płatności, bo jej dawne wpisy wyglądają potem jak ręczne.
 
+**Kalendarz** (`app/(app)/kalendarz/`, `components/calendar/`). Miesiąc dzień po dniu, a obok wybrany dzień z jego wpisami; w węższym oknie dzień schodzi pod miesiąc.
+- *Adres* ma miesiąc i konto (`miesiac`, `konto`), wybrany dzień jest tylko w przeglądarce. Kontrolki stoją w układzie, a siatka na stronie, więc wspólny stan daje im `CalendarNav`. Naprzód można przejść tak daleko, jak znane są terminy stałych płatności, czyli około 11 miesięcy (`canShowMonth`).
+- *Saldo dnia* (`lib/calendar.ts`): dzisiejsze to suma widocznych kont, czyli kafel „Na kontach”, albo saldo wybranego konta. Wcześniejsze dni liczą się od niego wstecz, jak linia trendu na Pulpicie. Od jutra dochodzą wpisy z przyszłą datą i terminy stałych płatności; zwykłych wydatków Kalendarz nie zgaduje. Dni sprzed pierwszego wpisu i pierwszego podanego salda nie mają kwoty, bo byłaby zmyślona.
+- *Kratka* mieści trzy wiersze albo dwa i „i jeszcze N”: wpisy i płatności od największej kwoty, a pod nimi transfery i zwroty. Wydatek ze zwrotem ma tu kwotę zapłaconą (`movedAmount`), bo tyle zeszło z konta tego dnia, a w panelu dnia koszt po zwrocie, jak w Transakcjach. Saldo nigdy nie jest ucięte wielokropkiem: w ciasnej kratce przechodzi do drugiej linii.
+- *Zaplanowana stała płatność* w panelu dnia otwiera po kliknięciu swoją edycję, a najbliższy jej termin ma też „Zapłacone”.
+- *Przeciąganie* (`useEntryDrag`, `useDayMoves`) działa myszą, z kratki i z panelu dnia, a takie same wpisy przechodzą razem. Z klawiatury i dotykiem dzień zmienia się w oknie wpisu. Nie da się przeciągnąć terminu stałej płatności, transferu, jego opłaty, zwrotu ani rozbicia skarbonki (`canMove`, `fixedDayReason`). Wpis od razu stoi na nowym dniu (`useOptimistic`), a salda przychodzą z odpowiedzią serwera.
+- *Zapis i „Cofnij”* (`lib/day-move.ts`, `lib/server/day-moves.ts`): przeniesienie zmienia tylko datę i przechodzi przez `settle`. Cofnięcie oddaje dawny dzień i dawną ukrytą chwilę, z tą samą odpowiedzią na pytanie o saldo. Sama dawna data nie wystarcza: odpowiedź zostałaby we wpisie i przy następnej zmianie saldo policzyłoby się źle. Pilnuje tego symulacja w `lib/day-move.test.ts`.
+- *Dane* (`lib/server/calendar.ts`): pełne wpisy są tylko z pokazywanych dni, a między nimi a dniem dzisiejszym same kwoty potrzebne do sald. O to samo pytają strona i zdanie w nagłówku (fragment `@zaplanowane`), a `cache` łączy to w jedno pobranie.
+
 **Konta i transfery** (`app/(app)/konta/`, `components/accounts/`). Dwa pierwsze konta zakłada `loadAccounts` przy pierwszym otwarciu dowolnego widoku. Zasady sald są w części „Baza danych”.
 - *Widok:* suma z udziałem każdego konta, karty kont, transfer wprost w widoku (data, opłata i opis po rozwinięciu), cztery ostatnie transfery i schowane konta. Karta konta mówi, ile z salda jest odłożone na cele albo ile na nie brakuje. Kliknięcie konta otwiera wyrównanie salda, a stamtąd edycję. Schowane konto znika z sumy i list wyboru, jego wpisy zostają. Napis „do wyrównania” ma konto z saldem sprzed migracji `balance_moment`.
 - *Nowe konto* z saldem na wcześniejszy dzień dostaje stan z rana, więc liczą się wszystkie wpisy z tą datą i późniejsze.
@@ -154,7 +163,7 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Opłata* nowego transferu trafia do „Rachunków”. Kategorię można potem zmienić jak w każdym wpisie i edycja transferu jej nie nadpisze.
 
 **Pytanie o saldo** (`lib/balance-question.ts`). Użytkownik nie może musieć pamiętać o wyjątkach w liczeniu salda, więc gdy aplikacja nie wie, jak je policzyć, pyta przed zapisem. Godzin nikt nie wpisuje, a budżet bywa uzupełniany raz w tygodniu, więc pytań ma być mało i mają dotyczyć tego, co człowiek pamięta.
-- *Kiedy:* o wpis albo transfer z datą równą `opening_date` konta, dodany już po ustawieniu salda albo przeniesiony na ten dzień lub na to konto (także z Ctrl K). Mógł być przed tą chwilą albo po niej, bo ktoś dopisuje na przykład wieczorem poranne zakupy. Pytania nie ma, gdy przy wyrównaniu padło, że wszystko z tego dnia jest już wpisane. Poprawka i usunięcie nie pytają, bo wpis ma już swoją chwilę. Tak samo zmiana daty albo konta we wpisie zapisanym przed ustawieniem salda (`countedAlready`): był już w saldzie, więc w nim zostaje.
+- *Kiedy:* o wpis albo transfer z datą równą `opening_date` konta, dodany już po ustawieniu salda albo przeniesiony na ten dzień lub na to konto (także z Ctrl K i przez przeciągnięcie w Kalendarzu). Mógł być przed tą chwilą albo po niej, bo ktoś dopisuje na przykład wieczorem poranne zakupy. Pytania nie ma, gdy przy wyrównaniu padło, że wszystko z tego dnia jest już wpisane. Poprawka i usunięcie nie pytają, bo wpis ma już swoją chwilę. Tak samo zmiana daty albo konta we wpisie zapisanym przed ustawieniem salda (`countedAlready`): był już w saldzie, więc w nim zostaje.
 - *Jak brzmi:* „Kiedy to było?”, a odpowiedzi to „Przed 18:40” i „Po 18:40” (godzina ustawienia salda), każda z saldem, które z niej wyniknie.
 - *Przyjmowany przelew od znajomego* ma inne pytanie: „Czy te pieniądze były już na koncie?”. Pada ono także wtedy, gdy wszystko inne było wpisane albo gdy przelew wysłano do 4 dni przed ustawieniem salda (`arrivalDate`), bo nie wiadomo, kiedy doszedł.
 - *Zapis:* funkcje zapisu wołają `settle`, które z ruchu przed zmianą i po niej wylicza oba możliwe salda. Bez odpowiedzi akcja niczego nie zapisuje i zwraca `question`; przeglądarka pyta i ponawia zapis (`useAnsweredSave`). Odpowiedź trafia do kolumny `moment`: „przed” to chwila ustawienia salda, „po” to chwila zapisu. Gdy saldo się nie zmienia, komunikat mówi dlaczego (`unchangedNote`).
@@ -229,7 +238,8 @@ app/
   login/page.tsx        nowy ekran logowania (dokleja @budzet.local)
   (app)/                widoki wersji 2.0: layout.tsx (sesja, powłoka), pulpit/, transakcje/,
                         konta/ (z akcjami kont i transferów), budzety/ (limity i cele
-                        z akcjami), stale/ (stałe płatności z akcjami), znajomi/ (z akcjami i wydatkami do zwrotu),
+                        z akcjami), stale/ (stałe płatności z akcjami), kalendarz/ (miesiąc dzień po dniu
+                        i przenoszenie wpisów), znajomi/ (z akcjami i wydatkami do zwrotu),
                         powiadomienia/ (dane dzwonka, oznaczanie przeczytanych), wpisy/ (akcje
                         zapisu, słownik podpowiedzi), [widok]/ (zastępczy ekran)
   glass.css, tlo/       wygląd wersji 2.0: tokeny, szkło, animacje wejścia; obrazy tła
@@ -242,10 +252,10 @@ components/
   glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło (grid.ts – siatka kart, sheet-form.tsx –
                         szkielet formularza w oknie), powłoka z menu, animacja startowa,
                         formularz logowania
-  dashboard/, transactions/, entry/, accounts/, budgets/, recurring/, friends/, notifications/   wersja 2.0:
-                        karty Pulpitu, lista Transakcji, okno wpisu i Ctrl K, konta z transferami
-                        i pytaniem o saldo, limity i cele z wpłatami, stałe płatności, znajomi
-                        z przelewami i zwrotami, dzwonek
+  dashboard/, transactions/, calendar/, entry/, accounts/, budgets/, recurring/, friends/, notifications/   wersja 2.0:
+                        karty Pulpitu, lista Transakcji, Kalendarz, okno wpisu i Ctrl K, konta
+                        z transferami i pytaniem o saldo, limity i cele z wpłatami, stałe płatności,
+                        znajomi z przelewami i zwrotami, dzwonek
   app-shell.tsx         wspólna podstawa obu starych wersji: useDashboardUrl + BudgetDataProvider,
                         wybór wersji (useUiVariant)
   desktop/              stary interfejs komputerowy: dashboard.tsx (zakładki, dialogi), formularze,
@@ -341,6 +351,9 @@ lib/
   recurring-plan.ts     stałe płatności 2.0: koszt roczny, grupy, opisy; recurring-input.ts – sprawdzanie
                         formularzy, recurring-hints.ts – podpowiedzi powtarzanych płatności
                         (czysta logika)
+  calendar.ts           Kalendarz 2.0: dni miesiąca, saldo każdego dnia, wiersze kratek (czysta logika)
+  day-move.ts           przeniesienie wpisów na inny dzień i jego cofnięcie (czysta logika)
+  search-params.ts      parametry strony z Next jako URLSearchParams
   form-input.ts         wspólne narzędzia sprawdzania formularzy po stronie serwera
   dashboard.ts          Pulpit 2.0: sumy miesięcy, płatności przed nami, stan miesiąca (czysta logika)
   month-message.ts      zdania karty głównej Pulpitu (czysta logika)
@@ -356,6 +369,7 @@ lib/
   server/goals.ts       cele i skarbonka: pobieranie, zakładanie, zmiana, wznowienie;
                         server/goal-moves.ts – wpłaty, wypłaty, zakończenie, rozbicie
   server/recurring.ts   stałe płatności: pobieranie, zapis, „Zapłacone”, wstrzymanie, podpowiedzi
+  server/calendar.ts    dane Kalendarza; server/day-moves.ts – zapis przeniesienia wpisów
   server/notices.ts     informacje dla dzwonka i oznaczanie przeczytanych
   server/dashboard.ts   pobieranie danych Pulpitu
   server/entries.ts     zapis, zmiana i usuwanie wpisu, słownik podpowiedzi
@@ -393,6 +407,7 @@ Przepływ danych:
 - **Lint `react-hooks/set-state-in-effect`:** nie wołaj `setState` synchronicznie w ciele `useEffect` (tylko w `.then()`). Reset stanu przy zmianie propsa rób przez „dopasowanie stanu podczas renderu” (przykład: `wasOpen` w `new-category-drawer.tsx`), a świeży stan dialogów przez zmianę `key` (`editKey`).
 - **URL i `useSearchParams`:** stan widoku czytamy przez `useSyncExternalStore` z `window.location`, nie przez `useSearchParams` – Next aktualizuje ten drugi po `pushState` w `startTransition`, więc pole sterowane z URL gubiłoby litery.
 - **Bez danych z bazy w `layout.tsx` widoku.** Next trzyma układ w pamięci przeglądarki i pokazuje go ponownie przy wejściu z menu, więc liczba w nagłówku bywała nieaktualna po dodaniu wpisu w innym widoku. Zmienną część nagłówka robimy jako osobny fragment (parallel route: `@nazwa` z plikami `page`, `loading` i wymaganym `default`), wzór: `app/(app)/pulpit/@platnosci/`.
+- **„… is not a function” przy działającym `next dev`.** Serwer trzyma w pamięci moduły, które już wczytał, i nie podmienia w nich nowych eksportów, więc funkcja dopisana do istniejącego pliku bywa dla niego niewidoczna. Ponowny zapis pliku nie pomaga, wystarcza restart (bez kasowania `.next`). Z `next dev --no-server-fast-refresh` problemu nie ma (sprawdzone 2026-12-23 na Next 16.4.5).
 - **Odczyt po zapisie w jednym renderze.** Takie samo zapytanie `GET` Next wykonuje w trakcie renderu tylko raz, więc drugi odczyt dostaje starą odpowiedź. Wyłącza to własny sygnał: `.abortSignal(new AbortController().signal)` (wzór: `selectAccounts` w `lib/server/accounts.ts`).
 - **`cache()` z Reacta działa tylko w renderze.** W trasach `route.ts` i akcjach serwera każde wywołanie pyta bazę od nowa, więc pobrane dane przekazujemy dalej parametrem (wzór: `known` w `saveMove`).
 - **Nowy parametr funkcji SQL:** `create or replace` z inną listą parametrów zakłada drugą funkcję obok starej. Najpierw `drop function if exists` ze starą sygnaturą, a po utworzeniu od nowa `revoke` i `grant` (wzór: migracja `balance_moment`).

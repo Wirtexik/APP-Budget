@@ -76,6 +76,10 @@ export function groupDescription(group: EntryGroup) {
   return texts.find((text) => /^\p{Lu}/u.test(text)) ?? texts[0];
 }
 
+/** Nazwa wiersza: opis, a bez niego kategoria. */
+export const groupTitle = (group: EntryGroup, category: Category | undefined) =>
+  groupDescription(group) || category?.name.trim() || "Bez opisu";
+
 /** Kwota ze znakiem, w groszach: wydatek ujemny; wpis skarbonki i bez kategorii 0. */
 export const signedTotal = (group: EntryGroup) =>
   group.type === "przychod" ? group.total : group.type === "wydatek" ? -group.total : 0;

@@ -66,6 +66,10 @@ dopracowany na komputer.
   najbliższe 12 miesięcy. Wpis powstaje sam w dniu terminu, a gdy zapłacisz wcześniej,
   „Zapłacone” zapisuje go z prawdziwym dniem i odhacza ten termin. Aplikacja podpowiada
   też płatności, które się powtarzają, a nie ma ich na liście.
+- **Kalendarz** (`/kalendarz`): miesiąc dzień po dniu z wpisami, zaplanowanymi
+  płatnościami i saldem na koniec każdego dnia, a od jutra przewidywanym. Możesz
+  wybrać jedno konto i przejść do innych miesięcy. Wpis przeciągniesz myszą na inny
+  dzień, a „Cofnij” przywraca go razem z saldem.
 - **Konta** (`/konta`): bank, oszczędności, portfele typu Revolut i gotówka
   z saldem każdego z nich i wspólną sumą. Każdy zaczyna z „Kontem głównym”
   i „Gotówką”, a kolejne dodaje sam. Nieużywane konto można schować.
@@ -154,11 +158,11 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
-  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Konta, Budżety, Stałe płatności, Znajomi,
-                      zapis wpisów
+  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Kalendarz, Konta, Budżety, Stałe
+                      płatności, Znajomi, zapis wpisów
 components/
-  dashboard/, transactions/, entry/, accounts/, budgets/, recurring/, friends/,
-  notifications/, glass/, shell/, start/, login/   wersja 2.0
+  dashboard/, transactions/, calendar/, entry/, accounts/, budgets/, recurring/,
+  friends/, notifications/, glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
   mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)

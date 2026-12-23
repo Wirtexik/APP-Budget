@@ -1,11 +1,12 @@
 import type { CSSProperties } from "react";
 
 import { PaymentRow } from "@/components/dashboard/payment-row";
+import { DayHeading } from "@/components/glass/day-heading";
 import { SPAN } from "@/components/glass/grid";
 import { Glow } from "@/components/glass/glow";
 import { RetryButton } from "@/components/glass/retry-button";
 import { Tip } from "@/components/glass/tip";
-import { DAY_MONTH, MONTH_NAMES, WEEKDAY, parseDateKey } from "@/lib/budget";
+import { DAY_MONTH, parseDateKey } from "@/lib/budget";
 import { paymentsThisMonth, untilLabel, weekOf, type Payment } from "@/lib/dashboard";
 import { shortSignedMoney } from "@/lib/money";
 import type { PaymentsResult } from "@/lib/server/dashboard";
@@ -62,7 +63,6 @@ function Day({ date, today, payments }: { date: string; today: string; payments:
 /** Bieżący tydzień i najbliższe płatności: zlecenia stałe oraz wpisy z przyszłą datą. */
 export function WeekCard({ today, result }: { today: string; result: PaymentsResult }) {
   const { error, payments } = result;
-  const day = parseDateKey(today);
   const shown = payments.slice(0, ROWS);
   const more =
     paymentsThisMonth(payments, today).length - paymentsThisMonth(shown, today).length;
@@ -73,19 +73,7 @@ export function WeekCard({ today, result }: { today: string; result: PaymentsRes
       style={{ "--i": 2 } as CSSProperties}
     >
       <Glow />
-      <div className="flex items-center gap-3.5">
-        <b aria-hidden className="text-[50px] leading-[0.9] font-medium tracking-[-0.05em]">
-          {day.getDate()}
-        </b>
-        <div>
-          <h2 className="text-lg leading-snug font-semibold tracking-[-0.01em] first-letter:uppercase">
-            {WEEKDAY.format(day)}
-          </h2>
-          <p className="text-sm text-ink-soft">
-            {MONTH_NAMES[day.getMonth()].toLowerCase()} {day.getFullYear()}
-          </p>
-        </div>
-      </div>
+      <DayHeading date={today} />
 
       <ol
         aria-label="Ten tydzień"
