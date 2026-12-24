@@ -37,6 +37,8 @@
 --   (seen_notices)
 --   20261223234500_recurring_pay.sql – stała płatność zapłacona wcześniej (pay_recurring),
 --   termin zlecenia we wpisie (transactions.recurring_term)
+--   20261224120000_category_settings.sql – ikona i kolor kategorii (categories.icon, color),
+--   ile ma wpisów (category_usage), usuwanie z przeniesieniem wpisów (remove_category)
 
 create table if not exists public.categories (
   id         uuid primary key default gen_random_uuid(),

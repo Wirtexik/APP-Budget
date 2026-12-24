@@ -70,6 +70,10 @@ dopracowany na komputer.
   płatnościami i saldem na koniec każdego dnia, a od jutra przewidywanym. Możesz
   wybrać jedno konto i przejść do innych miesięcy. Wpis przeciągniesz myszą na inny
   dzień, a „Cofnij” przywraca go razem z saldem.
+- **Analityka** (`/analityka`): raport miesiąca albo roku. Pokazuje, na co poszło
+  najwięcej, ile będzie na kontach na koniec miesiąca, które wydatki były nietypowe, co
+  kupujesz najczęściej i w które dni wydajesz najwięcej. Działa od pierwszego wpisu,
+  a porównanie z poprzednim miesiącem dochodzi, gdy masz go zapisanego w całości.
 - **Konta** (`/konta`): bank, oszczędności, portfele typu Revolut i gotówka
   z saldem każdego z nich i wspólną sumą. Każdy zaczyna z „Kontem głównym”
   i „Gotówką”, a kolejne dodaje sam. Nieużywane konto można schować.
@@ -105,7 +109,7 @@ Testy: Vitest.
 
 ## Uruchomienie
 
-Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
+Wymagania: Node.js 22.13+ i projekt w [Supabase](https://supabase.com).
 
 1. Zainstaluj zależności:
 
@@ -158,11 +162,11 @@ Wymagania: Node.js 20+ i projekt w [Supabase](https://supabase.com).
 
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
-  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Kalendarz, Konta, Budżety, Stałe
-                      płatności, Znajomi, zapis wpisów
+  (app)/              widoki wersji 2.0: Pulpit, Transakcje, Analityka, Kalendarz, Konta, Budżety,
+                      Stałe płatności, Znajomi, zapis wpisów
 components/
-  dashboard/, transactions/, calendar/, entry/, accounts/, budgets/, recurring/,
-  friends/, notifications/, glass/, shell/, start/, login/   wersja 2.0
+  dashboard/, transactions/, analytics/, calendar/, entry/, accounts/, budgets/,
+  recurring/, friends/, notifications/, glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
   mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)

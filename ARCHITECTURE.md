@@ -126,7 +126,7 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Odłożone:* suma wszystkich celów razem ze skarbonką; trend i procent liczą się wstecz tak samo jak przy kontach. „Wpłać na cel” podpowiada cel, któremu procentowo najbliżej do końca (`nearestGoal`), a bez celów otwiera zakładanie pierwszego.
 - *Dane* (`lib/server/dashboard.ts`) pobierają się równolegle, a wpisy z 12 miesięcy przychodzą tylko z kwotą, datą i kategorią. Każda część ma własny błąd: bez płatności reszta działa, a karta główna mówi, że ich nie zna.
 - *Elementy bez danych.* Kafel albo przycisk, którego dane powstaną później, stoi na swoim miejscu z napisem „etap N” (`StageChip`; numer z `lib/navigation.ts`) i prowadzi do zapowiedzi widoku. „Import z banku” robi to samo bez napisu. Podłączenie jest wpisane do właściwych etapów w [DO_ZROBIENIA.md](DO_ZROBIENIA.md).
-- *Wykresy* są w SVG i CSS. Część kolorów ma na szkle kontrast poniżej 3:1, dlatego słupki mają tabelę („Pokaż jako tabelę”), a pierścień kategorii listę z kwotami. Własne kategorie dostają kolory według nazwy, a nie kwoty, więc zmiana kolejności kwot nie przemalowuje wykresu; może to zrobić dopiero nowa kategoria.
+- *Wykresy* są w SVG i CSS. Część kolorów ma na szkle kontrast poniżej 3:1, dlatego słupki mają tabelę („Pokaż jako tabelę”), a pierścień kategorii listę z kwotami. Oś, opis kolorów i tabela są wspólne z Analityką (`components/glass/plot.tsx`). Własne kategorie dostają kolory według nazwy, a nie kwoty, więc zmiana kolejności kwot nie przemalowuje wykresu; może to zrobić dopiero nowa kategoria.
 
 **Limity i cele** (`app/(app)/budzety/`, `components/budgets/`). Okna otwiera każdy widok przez `useBudgetEditor()`.
 - *Limit* (`lib/limits.ts`) jest jeden na kategorię wydatków i obowiązuje w każdym miesiącu, dopóki się go nie zmieni; niewykorzystana reszta nie przechodzi dalej. Liczą się wydatki do dziś, po zwrotach. Stare duplikaty nazwy kategorii liczą się razem i dostają ten sam limit. Kategoria z limitem nie jest już do wyboru przy nowym: zmienia się go kliknięciem na liście.
@@ -153,6 +153,18 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Przeciąganie* (`useEntryDrag`, `useDayMoves`) działa myszą, z kratki i z panelu dnia, a takie same wpisy przechodzą razem. Z klawiatury i dotykiem dzień zmienia się w oknie wpisu. Nie da się przeciągnąć terminu stałej płatności, transferu, jego opłaty, zwrotu ani rozbicia skarbonki (`canMove`, `fixedDayReason`). Wpis od razu stoi na nowym dniu (`useOptimistic`), a salda przychodzą z odpowiedzią serwera.
 - *Zapis i „Cofnij”* (`lib/day-move.ts`, `lib/server/day-moves.ts`): przeniesienie zmienia tylko datę i przechodzi przez `settle`. Cofnięcie oddaje dawny dzień i dawną ukrytą chwilę, z tą samą odpowiedzią na pytanie o saldo. Sama dawna data nie wystarcza: odpowiedź zostałaby we wpisie i przy następnej zmianie saldo policzyłoby się źle. Pilnuje tego symulacja w `lib/day-move.test.ts`.
 - *Dane* (`lib/server/calendar.ts`): pełne wpisy są tylko z pokazywanych dni, a między nimi a dniem dzisiejszym same kwoty potrzebne do sald. O to samo pytają strona i zdanie w nagłówku (fragment `@zaplanowane`), a `cache` łączy to w jedno pobranie.
+
+**Analityka** (`app/(app)/analityka/`, `components/analytics/`). Raport miesiąca albo roku, zawsze do dziś. Z Pulpitu otwiera go „Raport”.
+- *Adres* ma miesiąc (`miesiac`) albo rok (`rok`). Kontrolki stoją w układzie, a karty na stronie, jak w Kalendarzu (`AnalyticsNav`). Kategoria, częsty zakup i dzień na mapie otwierają Transakcje z filtrem (`expensesHref`), największy i nietypowy wydatek swój wpis, a słupek w roku raport miesiąca.
+- *Dane* (`lib/server/analytics.ts`): wszystkie karty liczą się z jednej listy wpisów, która przy miesiącu sięga 12 miesięcy wstecz. Salda dni daje `loadBalanceSource`, czyli ten sam kod co w Kalendarzu, więc obie zakładki pokazują te same kwoty. Gdy sald nie da się pobrać, reszta raportu działa.
+- *Prognoza* (`lib/forecast.ts`): saldo z Kalendarza na ostatni dzień miesiąca minus zwykłe wydatki od jutra. Kalendarz ich nie zgaduje, więc jego kwota jest inna. Zwykłe wydatki to typowy tydzień (mediana z ostatnich 13), bez stałych płatności, liczony do dnia ostatniego wpisu, bo budżet bywa uzupełniany raz w tygodniu. Przez pierwsze trzy tygodnie jest to średnia bez jednorazowych zakupów, czyli takich od 800 zł i droższych niż wszystkie tańsze razem. Gdy nie ma tygodnia wpisów albo pięciu zakupów, zostają same zaplanowane płatności. Ostrzeżenie o limitach obejmuje tylko kategorie z limitem.
+- *Miniony miesiąc* (i bieżący ostatniego dnia) ma w miejscu prognozy „Na koniec listopada”: ile było na kontach i jak się to zmieniło.
+- *Porównanie z poprzednim miesiącem* pojawia się dopiero, gdy tamten jest zapisany w całości: pierwszy wpis najpóźniej 7. dnia i bez przerwy dłuższej niż trzy tygodnie (`monthScope`). Inaczej ktoś, kto zaczął 20 stycznia, zobaczyłby w lutym wydatki kilka razy większe. Wpisy ze stałych płatności się tu nie liczą, bo powstają same. Do tego czasu karty pokazują udział kategorii i mówią, od kiedy będzie porównanie.
+- *Nietypowe wydatki* (`lib/unusual.ts`): ręczny wpis porównany z takimi samymi z 12 miesięcy, a gdy ich nie ma, z kategorią. Pierwszy zakup w nowej kategorii (lodówka) porównuje się ze zwykłym zakupem.
+- *Progi prognozy i nietypowych wydatków* są dobrane na symulacji losowych budżetów o różnych zwyczajach i tylko tak należy je zmieniać. Próg, który wyglądał rozsądnie, brał cotygodniowe zakupy dużej rodziny za jednorazowe.
+- *Rok:* średnia, najdroższy i najtańszy miesiąc liczą się z zamkniętych miesięcy zapisanych w całości, gdy są co najmniej dwa. „Największe wydatki” roku są bez stałych płatności, bo inaczej byłby to trzy razy czynsz.
+- *Mapa dni* (`lib/day-map.ts`) obejmuje cały rok, bez stałych płatności. Odcienie zależą od zwykłych wydatków danej osoby, a dzień sprzed pierwszego wpisu jest pusty, a nie „bez wydatków”. Kliknięcie otwiera wszystkie wydatki dnia, więc suma w Transakcjach bywa większa. Tab wchodzi na jedną kratkę, a dalej chodzą po nich strzałki.
+- *Zdania* są w `lib/report-message.ts`. Własnych nazw kategorii nie umiemy odmienić, więc jest „na kategorię Siłownia”.
 
 **Konta i transfery** (`app/(app)/konta/`, `components/accounts/`). Dwa pierwsze konta zakłada `loadAccounts` przy pierwszym otwarciu dowolnego widoku. Zasady sald są w części „Baza danych”.
 - *Widok:* suma z udziałem każdego konta, karty kont, transfer wprost w widoku (data, opłata i opis po rozwinięciu), cztery ostatnie transfery i schowane konta. Karta konta mówi, ile z salda jest odłożone na cele albo ile na nie brakuje. Kliknięcie konta otwiera wyrównanie salda, a stamtąd edycję. Schowane konto znika z sumy i list wyboru, jego wpisy zostają. Napis „do wyrównania” ma konto z saldem sprzed migracji `balance_moment`.
@@ -239,7 +251,7 @@ app/
   (app)/                widoki wersji 2.0: layout.tsx (sesja, powłoka), pulpit/, transakcje/,
                         konta/ (z akcjami kont i transferów), budzety/ (limity i cele
                         z akcjami), stale/ (stałe płatności z akcjami), kalendarz/ (miesiąc dzień po dniu
-                        i przenoszenie wpisów), znajomi/ (z akcjami i wydatkami do zwrotu),
+                        i przenoszenie wpisów), analityka/ (raport miesiąca albo roku), znajomi/ (z akcjami i wydatkami do zwrotu),
                         powiadomienia/ (dane dzwonka, oznaczanie przeczytanych), wpisy/ (akcje
                         zapisu, słownik podpowiedzi), [widok]/ (zastępczy ekran)
   glass.css, tlo/       wygląd wersji 2.0: tokeny, szkło, animacje wejścia; obrazy tła
@@ -250,10 +262,10 @@ components/
   auth/session-gate.tsx bramka sesji (klient): sprawdzenie sesji, listener, przekierowanie
                         na /login; sesja dla dzieci przez useSession()
   glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło (grid.ts – siatka kart, sheet-form.tsx –
-                        szkielet formularza w oknie), powłoka z menu, animacja startowa,
+                        szkielet formularza w oknie, plot.tsx – części wykresów), powłoka z menu, animacja startowa,
                         formularz logowania
-  dashboard/, transactions/, calendar/, entry/, accounts/, budgets/, recurring/, friends/, notifications/   wersja 2.0:
-                        karty Pulpitu, lista Transakcji, Kalendarz, okno wpisu i Ctrl K, konta
+  dashboard/, transactions/, calendar/, analytics/, entry/, accounts/, budgets/, recurring/, friends/, notifications/   wersja 2.0:
+                        karty Pulpitu, lista Transakcji, Kalendarz, Analityka, okno wpisu i Ctrl K, konta
                         z transferami i pytaniem o saldo, limity i cele z wpłatami, stałe płatności,
                         znajomi z przelewami i zwrotami, dzwonek
   app-shell.tsx         wspólna podstawa obu starych wersji: useDashboardUrl + BudgetDataProvider,
@@ -353,6 +365,10 @@ lib/
                         (czysta logika)
   calendar.ts           Kalendarz 2.0: dni miesiąca, saldo każdego dnia, wiersze kratek (czysta logika)
   day-move.ts           przeniesienie wpisów na inny dzień i jego cofnięcie (czysta logika)
+  analytics.ts          Analityka 2.0: okres z adresu, kategorie z trendem, tygodnie, miesiące roku,
+                        zakupy; report-message.ts – zdania raportu (czysta logika)
+  forecast.ts           prognoza końca miesiąca; unusual.ts – nietypowe wydatki, day-map.ts – mapa dni
+                        (czysta logika)
   search-params.ts      parametry strony z Next jako URLSearchParams
   form-input.ts         wspólne narzędzia sprawdzania formularzy po stronie serwera
   dashboard.ts          Pulpit 2.0: sumy miesięcy, płatności przed nami, stan miesiąca (czysta logika)
@@ -370,9 +386,10 @@ lib/
                         server/goal-moves.ts – wpłaty, wypłaty, zakończenie, rozbicie
   server/recurring.ts   stałe płatności: pobieranie, zapis, „Zapłacone”, wstrzymanie, podpowiedzi
   server/calendar.ts    dane Kalendarza; server/day-moves.ts – zapis przeniesienia wpisów
+  server/analytics.ts   dane Analityki
   server/notices.ts     informacje dla dzwonka i oznaczanie przeczytanych
   server/dashboard.ts   pobieranie danych Pulpitu
-  server/entries.ts     zapis, zmiana i usuwanie wpisu, słownik podpowiedzi
+  server/entries.ts     wpisy z podanych dni, zapis, zmiana i usuwanie wpisu, słownik podpowiedzi
   server/accounts.ts    konta z saldami; server/transfers.ts – transfery z opłatą
   server/alignment.ts   wyrównanie salda; server/missed.ts – wpisy, o które nikt nie zapytał;
                         server/settlement.ts – poprawka sald sprzed ukrytej chwili (do etapu 8)
@@ -413,6 +430,7 @@ Przepływ danych:
 - **Nowy parametr funkcji SQL:** `create or replace` z inną listą parametrów zakłada drugą funkcję obok starej. Najpierw `drop function if exists` ze starą sygnaturą, a po utworzeniu od nowa `revoke` i `grant` (wzór: migracja `balance_moment`).
 - **Trigger sięgający do innej tabeli musi mieć `SECURITY DEFINER`.** Przy usuwaniu użytkownika w panelu Supabase działa w roli, która naszych tabel nie widzi, i całość kończy się „permission denied” (wzór: `goal_changed` w migracji `limits_goals`).
 - **Listy z uciętym tekstem w siatce:** `grid grid-cols-1`, nie samo `grid`. Bez tego długa nazwa rozpycha kartę, zamiast skończyć się wielokropkiem.
+- **Kolumna `minmax(110px, 172px)` w siatce** rośnie do maksimum, zanim `1fr` dostanie cokolwiek, więc w wąskiej karcie znika nazwa obok. Najciaśniejszy układ dwóch kolumn kart to okno 1280 px z rozwiniętym menu; nowe widoki sprawdzamy także tam.
 - **`history.pushState` / `replaceState`:** przekazujemy tylko własny znacznik. Next dokleja swój stan sam, a z `__NA` od nas pominąłby aktualizację routera.
 - **Ustawienia w `localStorage`** (motyw, wersja) zawsze przez `createPreferenceStore` (`try/catch`, synchronizacja między kartami). Przy hydratacji `useSyncExternalStore` daje najpierw wartość serwerową – nie stosuj jej do DOM przed hydratacją (wzór: `ThemeSync`).
 - **Wycięcia ekranu:** `viewport-fit=cover`, więc stałe paski przy krawędzi muszą mieć odstęp `env(safe-area-inset-*)`.
