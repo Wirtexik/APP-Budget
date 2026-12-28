@@ -8,7 +8,7 @@ import { accountStyle } from "@/lib/account-style";
 import { accountChoices, type Account } from "@/lib/accounts";
 import { parseAmount, toGrosze, type Category, type CategoryType, type Id } from "@/lib/budget";
 import { isSaving } from "@/lib/categories";
-import { categoryStyle } from "@/lib/category-style";
+import { categoryLook } from "@/lib/category-style";
 import { categoryGroups, toggleCategory, withType } from "@/lib/filters";
 import {
   formatGrosze,
@@ -210,7 +210,7 @@ export function FilterPanel({
           <div className="flex flex-wrap gap-2">
             {group.categories.map((category) => {
               const active = query.categoryIds.includes(category.id);
-              const { icon: Icon } = categoryStyle(category);
+              const { icon: Icon } = categoryLook(category);
               return (
                 <button
                   key={category.id}

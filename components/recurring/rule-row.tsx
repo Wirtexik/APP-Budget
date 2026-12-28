@@ -1,11 +1,11 @@
 "use client";
 
+import { CategoryIcon } from "@/components/glass/category-icon";
 import { PayRule } from "@/components/recurring/pay-rule";
 import { useRecurringEditor } from "@/components/recurring/recurring-provider";
 import { ACTIONS, RULE_GRID } from "@/components/recurring/rule-grid";
 import { ToggleRule } from "@/components/recurring/toggle-rule";
 import { toGrosze, type Entry } from "@/lib/budget";
-import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
 import { shortMoney, shortSignedMoney, wholeZloty } from "@/lib/money";
 import { describeLeft, describeTerm, nextLabel, type RuleView } from "@/lib/recurring-plan";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,6 @@ export function RuleRow({
 }) {
   const { openRule } = useRecurringEditor();
   const { rule, category, title, status, yearly } = view;
-  const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
   const income = category?.type === "przychod";
   const amount = toGrosze(rule.amount);
   const when = nextLabel(view, today);
@@ -43,9 +42,7 @@ export function RuleRow({
           status !== "active" && "text-ink-soft"
         )}
       >
-        <span aria-hidden className="grid size-[38px] place-items-center rounded-full bg-white">
-          <Icon className={cn("size-[18px]", status !== "active" && "opacity-60")} />
-        </span>
+        <CategoryIcon category={category} className={cn(status !== "active" && "opacity-60")} />
         <span className="min-w-0">
           <span title={title} className="block truncate font-medium">
             {title}

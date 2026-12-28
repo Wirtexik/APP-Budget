@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-import { CategoryIcon } from "@/components/analytics/category-icon";
 import { MiniBars } from "@/components/analytics/mini-bars";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import { ChangeTag } from "@/components/glass/change-tag";
 import type { CategoryTrend, Trend } from "@/lib/analytics";
 import { changePercent } from "@/lib/dashboard";

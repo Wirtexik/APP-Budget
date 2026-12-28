@@ -23,6 +23,10 @@ describe("errorMessage", () => {
   it("nieznany kod zostawia oryginalny komunikat", () => {
     expect(errorMessage({ code: "XX000", message: "internal" })).toBe("internal");
   });
+
+  it("błąd bez treści nigdy nie daje pustego tekstu, bo ten znaczyłby brak błędu", () => {
+    expect(errorMessage({ code: "", message: "" })).toBe("Coś poszło nie tak – spróbuj ponownie.");
+  });
 });
 
 describe("thrownMessage", () => {

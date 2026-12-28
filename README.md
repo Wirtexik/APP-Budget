@@ -54,12 +54,14 @@ dopracowany na komputer.
   albo 12 miesięcy, wydatki według kategorii i ostatnie wpisy. Elementy z napisem „etap N” zaczną działać w kolejnych
   etapach.
 - **Budżety i cele** (`/budzety`): miesięczny limit na kategorię z paskiem, ile
-  z niego zostało, a pod limitami cele z kwotą i terminem. Limit obowiązuje co
-  miesiąc, dopóki go nie zmienisz.
+  z niego zostało, a pod limitami cele z kwotą i terminem oraz Skarbonka. Limit
+  obowiązuje co miesiąc, dopóki go nie zmienisz.
 - **Odkładanie na cel:** wybierasz konto, na którym leżą pieniądze, i wpłacasz
   z niego albo z innego. Odłożone pieniądze nie są wydatkiem, więc zakup z nich
   liczy się raz. Aplikacja ostrzega, gdy transfer sięga po to, co odłożone.
-- **Skarbonka** jest wspólna dla obu wersji: w 2.0 to jeden z celów, z historią
+- **Skarbonka:** wrzucasz dowolną kwotę, np. resztę z zakupów, bez podawania, na co
+  i ile chcesz zebrać. Jej karta jest zawsze w „Budżety i cele”, także pusta.
+  Skarbonka jest wspólna dla obu wersji: w 2.0 to jeden z celów, z historią
   rozbitych skarbonek. Obecny interfejs nadal liczy wrzucenie jako wydatek, więc
   jego sumy za miesiąc są większe niż w 2.0.
 - **Stałe płatności** (`/stale`): rachunki, abonamenty i stałe wpływy z kosztem na
@@ -95,6 +97,9 @@ dopracowany na komputer.
 - **Transakcje** (`/transakcje`): cała historia z transferami i zwrotami, wyszukiwarką,
   filtrami (także jednego konta) i łączeniem takich samych wpisów z jednego dnia
   („Kawa ×3”).
+- **Ustawienia** (`/ustawienia`): własne kategorie z wybraną ikoną i kolorem, wygląd kategorii
+  podstawowych i zmiana hasła. Kategorię, która ma już wpisy, też usuniesz: aplikacja
+  przeniesie je razem ze stałymi płatnościami do kategorii, którą wskażesz.
 - **Wpisy z każdego widoku:** dodawanie z wyborem konta, edycja (także zmiana
   Wydatek/Przychód) i usuwanie. Kategoria podpowiada się z opisu na podstawie
   wcześniejszych wpisów.
@@ -163,10 +168,10 @@ Wymagania: Node.js 22.13+ i projekt w [Supabase](https://supabase.com).
 ```
 app/                  layout, strona główna (bramka sesji), /login, manifest PWA, ikony
   (app)/              widoki wersji 2.0: Pulpit, Transakcje, Analityka, Kalendarz, Konta, Budżety,
-                      Stałe płatności, Znajomi, zapis wpisów
+                      Stałe płatności, Znajomi, Ustawienia, zapis wpisów
 components/
   dashboard/, transactions/, analytics/, calendar/, entry/, accounts/, budgets/,
-  recurring/, friends/, notifications/, glass/, shell/, start/, login/   wersja 2.0
+  recurring/, friends/, notifications/, settings/, glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
   desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
   mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)
@@ -180,7 +185,8 @@ design/ikony/         źródła ikon aplikacji i skrypt, który z nich robi PNG
 supabase/
   schema.sql          schemat bazy + RLS
   migrations/         zlecenia stałe, pg_cron, ograniczenia, indeksy, RLS, konta i transfery,
-                      znajomi i zwroty, saldo co do chwili, limity i cele, stałe płatności
+                      znajomi i zwroty, saldo co do chwili, limity i cele, stałe płatności,
+                      wygląd i usuwanie kategorii
 ```
 
 Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Card, CardHint } from "@/components/analytics/card";
-import { CategoryIcon } from "@/components/analytics/category-icon";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import { SPAN } from "@/components/glass/grid";
 import { COMPACT_TEXT } from "@/components/transactions/row-style";
 import { frequentPurchases, type FrequentPurchase, type SpanDays } from "@/lib/analytics";

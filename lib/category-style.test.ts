@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { Tag } from "lucide-react";
+import { Dumbbell, Tag } from "lucide-react";
 
-import { CATEGORY_PALETTE, categoryStyle } from "@/lib/category-style";
+import {
+  CATEGORY_ICONS,
+  CATEGORY_PALETTE,
+  categoryIconKey,
+  categoryLook,
+  categoryStyle,
+} from "@/lib/category-style";
 import { DEFAULT_CATEGORIES } from "@/lib/categories";
+import { PALETTE } from "@/lib/palette";
 
 describe("categoryStyle", () => {
   it("kategorie domyślne mają własną ikonę i kolor", () => {
@@ -44,5 +51,37 @@ describe("categoryStyle", () => {
       )
     );
     expect(colors.size).toBeGreaterThan(1);
+  });
+});
+
+describe("categoryLook", () => {
+  const gym = { name: "Siłownia", type: "wydatek" } as const;
+
+  it("bez wyboru wygląda jak dotąd: ikona domyślna i biały krążek", () => {
+    for (const category of DEFAULT_CATEGORIES) {
+      const saved = { ...category, icon: null, color: null };
+      expect(categoryLook(saved)).toEqual({ icon: categoryStyle(category).icon, color: null });
+    }
+    expect(categoryLook(gym)).toEqual({ icon: Tag, color: null });
+    expect(categoryLook(undefined)).toEqual({ icon: Tag, color: null });
+  });
+
+  it("pokazuje ikonę i kolor z Ustawień", () => {
+    expect(categoryLook({ ...gym, icon: "sport", color: "violet" })).toEqual({
+      icon: Dumbbell,
+      color: PALETTE.violet,
+    });
+    expect(categoryIconKey({ name: "Jedzenie", type: "wydatek", icon: "coffee" })).toBe("coffee");
+  });
+
+  it("nieznany klucz z bazy wraca do wyglądu domyślnego", () => {
+    const odd = { name: "Jedzenie", type: "wydatek", icon: "rakieta", color: "turkus" } as const;
+    expect(categoryLook(odd)).toEqual({ icon: CATEGORY_ICONS.food.icon, color: null });
+  });
+
+  it("stara wersja nie zna wyboru, więc się nie zmienia", () => {
+    expect(categoryStyle({ ...gym, icon: "sport", color: "violet" } as typeof gym)).toEqual(
+      categoryStyle(gym)
+    );
   });
 });

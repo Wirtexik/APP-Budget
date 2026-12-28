@@ -263,9 +263,12 @@
  * Ruch na Pulpicie. `--at` to opóźnienie grupy, `--i` numer elementu w grupie.
  * Licznik: cyfra to pasek 0–9 powtórzony dwa razy, przesunięty do właściwej;
  * przy wejściu przejeżdża cały obrót, a po zmianie kwoty dojeżdża do nowej.
+ * Przesunięcie liczymy w % paska (20 wierszy, więc jeden to 5%), a nie w `em`:
+ * Safari ucina wysokość wiersza do pełnych pikseli i cyfry by się rozjechały.
  */
 .reels {
   display: inline-flex;
+  align-items: flex-start;
   height: 1.16em;
   overflow: hidden;
   line-height: 1.16;
@@ -273,7 +276,7 @@
 }
 .reel {
   font-variant-numeric: tabular-nums;
-  transform: translateY(calc((10 + var(--n)) * -1.16em));
+  transform: translateY(calc((10 + var(--n)) * -5%));
   transition: transform 0.9s cubic-bezier(0.16, 0.84, 0.2, 1);
   animation: reel calc(1.5s + var(--i) * 0.13s) cubic-bezier(0.16, 0.84, 0.2, 1) 0.38s backwards;
 }

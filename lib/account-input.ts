@@ -1,9 +1,10 @@
 // Dane formularzy konta po stronie serwera (czysta logika).
 
 import { ACCOUNT_KINDS, type AccountKind } from "@/lib/accounts";
-import { isAccountColor, isAccountIcon } from "@/lib/account-style";
+import { isAccountIcon } from "@/lib/account-style";
 import { parseAmount } from "@/lib/budget";
 import { isDateKey } from "@/lib/history-query";
+import { isPaletteKey } from "@/lib/palette";
 
 export const MAX_ACCOUNT_NAME = 40;
 
@@ -65,7 +66,7 @@ export function parseAccountInput(raw: unknown): Parsed<AccountInput> {
       kind,
       // Nieznany wygląd nie jest powodem, żeby odrzucić konto.
       icon: isAccountIcon(data.icon) ? data.icon : null,
-      color: isAccountColor(data.color) ? data.color : null,
+      color: isPaletteKey(data.color) ? data.color : null,
       hidden: data.hidden === true,
     },
   };

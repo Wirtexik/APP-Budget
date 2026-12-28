@@ -1,10 +1,9 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
 
 import { RollingNumber } from "@/components/glass/rolling-number";
 import { Tip } from "@/components/glass/tip";
-import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
+import { FALLBACK_ICON, categoryLook, type CategoryLook } from "@/lib/category-style";
 import type { CategoryTotal } from "@/lib/dashboard";
 import { isOverLimit, limitUsage, type LimitStatus } from "@/lib/limits";
 import { money } from "@/lib/money";
@@ -12,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export interface Satellite {
   label: string;
-  icon: LucideIcon;
+  look: CategoryLook;
   /** Co jest w dymku pod nazwą, po jednej linii. */
   details: string[];
   href: string;
@@ -23,7 +22,7 @@ export interface Satellite {
 /** Wydatki kategorii; kliknięcie otwiera jej wpisy. */
 export const expenseSatellite = ({ category, total }: CategoryTotal, href: string): Satellite => ({
   label: category.name.trim(),
-  icon: categoryStyle(category).icon,
+  look: categoryLook(category),
   details: [money(total)],
   href,
   alert: false,
@@ -34,7 +33,7 @@ export function limitSatellite(status: LimitStatus): Satellite {
   const alert = isOverLimit(status);
   return {
     label: status.category.name.trim(),
-    icon: categoryStyle(status.category).icon,
+    look: categoryLook(status.category),
     details: [limitUsage(status), ...(alert ? ["Limit przekroczony"] : [])],
     href: "/budzety",
     alert,
@@ -93,7 +92,7 @@ export function Orbit({
       </p>
 
       <ul aria-label={listLabel}>
-        {satellites.map(({ label, details, icon: Icon, href, alert }, i) => {
+        {satellites.map(({ label, details, look: { icon: Icon, color }, href, alert }, i) => {
           const angle = (i / satellites.length) * 2 * Math.PI + START_ANGLE;
           return (
             <li
@@ -113,11 +112,14 @@ export function Orbit({
                 <span
                   className={cn(
                     "grid size-[42px] place-items-center rounded-full shadow-[0_10px_20px_-8px_rgb(0_0_0/0.6)] transition-transform duration-[400ms] ease-spring group-hover/tip:scale-[1.16]",
-                    alert ? "bg-[#ffd9d3] text-danger" : "bg-white text-ink"
+                    alert ? "bg-[#ffd9d3] text-danger" : "bg-white text-ink",
+                    !alert && color && !color.ink && "text-white"
                   )}
+                  // Przekroczony limit ma pierwszeństwo przed kolorem z Ustawień.
+                  style={!alert && color ? { backgroundColor: color.hex } : undefined}
                 >
-                  {/* Własne kategorie nie mają jeszcze ikon (etap 7), a kilka
-                      takich samych metek obok siebie nic by nie mówiło. */}
+                  {/* Własne kategorie bez wybranej ikony: kilka takich samych metek
+                      obok siebie nic by nie mówiło. */}
                   {Icon === FALLBACK_ICON ? (
                     <span aria-hidden className="text-[17px] font-semibold uppercase">
                       {label.charAt(0)}

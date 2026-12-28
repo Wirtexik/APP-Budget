@@ -50,9 +50,16 @@ export const userValue = (c: Category) => `user:${c.id}`;
 export const ownCategories = (categories: Category[]) =>
   categories.filter((c) => !DEFAULT_CATEGORIES.some((d) => sameCategory(c, d)));
 
+export interface CategoryOption<C extends CategoryRef = CategoryRef | Category> {
+  value: string;
+  label: string;
+  /** Wiersz z bazy; domyślna, której nikt jeszcze nie użył, ma tylko nazwę i typ. */
+  category: C;
+}
+
 export interface CategoryOptions {
-  defaults: { value: string; label: string }[];
-  own: { value: string; label: string }[];
+  defaults: CategoryOption[];
+  own: CategoryOption<Category>[];
 }
 
 // Kategorie jednego typu: najpierw domyślne, pod nimi te dodane przez użytkownika.
@@ -65,10 +72,11 @@ export function buildCategoryOptions(
     defaults: DEFAULT_CATEGORIES.filter((c) => c.type === type && !isPiggyBreak(c)).map((c) => ({
       value: defaultValue(c),
       label: c.name,
+      category: categories.find((saved) => sameCategory(saved, c)) ?? c,
     })),
     own: ownCategories(categories)
       .filter((c) => c.type === type)
-      .map((c) => ({ value: userValue(c), label: c.name })),
+      .map((c) => ({ value: userValue(c), label: c.name, category: c })),
   };
 }
 

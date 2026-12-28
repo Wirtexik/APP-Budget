@@ -123,7 +123,7 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         id: "ustawienia",
         label: "Ustawienia",
-        description: "Kategorie, hasło i wygląd.",
+        description: "Kategorie i hasło.",
         dock: false,
         stage: 7,
         legacyHref: null,

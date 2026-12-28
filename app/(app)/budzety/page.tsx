@@ -1,5 +1,5 @@
 import { ClosedGoals } from "@/components/budgets/closed-goals";
-import { GoalCard, type GoalDetails } from "@/components/budgets/goal-card";
+import { GoalCard, UnusedPiggyCard, type GoalDetails } from "@/components/budgets/goal-card";
 import { LimitsCard } from "@/components/budgets/limits-card";
 import { NoGoalsCard } from "@/components/budgets/no-goals-card";
 import { GlowArea } from "@/components/glass/glow";
@@ -42,6 +42,7 @@ export default async function BudgetsPage() {
         <GoalCard key={item.goal.id} index={i + 2} details={item} today={today} />
       ))}
       {active.length === 0 && <NoGoalsCard index={2} />}
+      {saved.piggy === null && <UnusedPiggyCard index={active.length + 2} />}
       {closed.length > 0 && (
         <div className={SPAN.full}>
           <ClosedGoals goals={closed} today={today} />

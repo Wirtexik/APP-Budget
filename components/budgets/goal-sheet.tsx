@@ -8,7 +8,7 @@ import { useSave } from "@/components/accounts/use-save";
 import { useBudgetEditor } from "@/components/budgets/budget-provider";
 import type { GoalDetails } from "@/components/budgets/goal-card";
 import { glassButton } from "@/components/glass/button";
-import { SheetHeader } from "@/components/glass/sheet-form";
+import { FORM_SHEET_BODY, SheetHeader } from "@/components/glass/sheet-form";
 import type { Account } from "@/lib/accounts";
 import { toGrosze, type Category } from "@/lib/budget";
 import { isSaving } from "@/lib/categories";
@@ -132,7 +132,7 @@ export function GoalSheet({
   });
 
   return (
-    <div className="flex h-full max-h-dvh flex-col sm:max-h-[88dvh]">
+    <div className={FORM_SHEET_BODY}>
       <SheetHeader title={goal.name} busy={busy} onClose={onClose} />
 
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-5 pt-1 pb-6 sm:px-7">

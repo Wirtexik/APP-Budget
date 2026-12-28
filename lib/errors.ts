@@ -31,6 +31,7 @@ const NETWORK_ERROR = /failed to fetch|networkerror|load failed|fetch failed/i;
 
 const NETWORK_MESSAGE =
   "Brak połączenia z serwerem – sprawdź internet i spróbuj ponownie.";
+const UNKNOWN_ERROR = "Coś poszło nie tak – spróbuj ponownie.";
 
 export function errorMessage(
   error: Pick<PostgrestError, "code" | "message">,
@@ -39,7 +40,8 @@ export function errorMessage(
   const known = overrides[error.code] ?? MESSAGES[error.code];
   if (known) return known;
   if (NETWORK_ERROR.test(error.message)) return NETWORK_MESSAGE;
-  return error.message;
+  // Błąd serwera bywa bez treści, a pusty komunikat wyglądałby jak brak błędu.
+  return error.message || UNKNOWN_ERROR;
 }
 
 // Komunikat dla wyjątku rzuconego zamiast zwróconego błędu (np. zerwane
@@ -47,7 +49,5 @@ export function errorMessage(
 // został zablokowany na zawsze.
 export function thrownMessage(thrown: unknown): string {
   const message = thrown instanceof Error ? thrown.message : String(thrown);
-  return NETWORK_ERROR.test(message)
-    ? NETWORK_MESSAGE
-    : "Coś poszło nie tak – spróbuj ponownie.";
+  return NETWORK_ERROR.test(message) ? NETWORK_MESSAGE : UNKNOWN_ERROR;
 }

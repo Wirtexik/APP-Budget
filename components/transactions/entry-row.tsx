@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { ChevronDown, Pencil, Repeat } from "lucide-react";
 
 import { useEntryEditor } from "@/components/entry/entry-provider";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import {
   COMPACT_ROW,
   COMPACT_TEXT,
@@ -16,7 +17,6 @@ import {
 import { findAccount, type Account } from "@/lib/accounts";
 import { money, signedMoney } from "@/lib/money";
 import { paidAmount, pluralEntries, toGrosze, type Category, type Id } from "@/lib/budget";
-import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
 import { groupDescription, groupTitle, signedTotal, type EntryGroup } from "@/lib/entry-groups";
 import { friendLinkText } from "@/lib/friend-transfers";
 import { savedLabel } from "@/lib/today";
@@ -49,7 +49,6 @@ export function EntryRow({
   const many = count > 1;
   const [first] = group.entries;
 
-  const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
   const description = groupDescription(group);
   const title = groupTitle(group, category);
   const accountOf = (id: Id | null) => findAccount(accounts, id)?.name;
@@ -71,12 +70,7 @@ export function EntryRow({
   /** `mark` – ołówek albo strzałka; w wąskiej karcie schodzi niżej razem z kwotą. */
   const content = (mark: ReactNode) => (
     <>
-      <span
-        aria-hidden
-        className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink"
-      >
-        <Icon className="size-[18px]" />
-      </span>
+      <CategoryIcon category={category} />
       <span className={compact ? COMPACT_TEXT : ROW_TEXT}>
         <span className={compact ? "block leading-tight *:inline" : "flex items-center gap-2"}>
           <span className={cn("font-medium", !compact && "truncate")}>{title}</span>

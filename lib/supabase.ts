@@ -1,6 +1,9 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { loginToEmail } from "@/lib/auth";
+import { thrownMessage } from "@/lib/errors";
+import { passwordFailure, type PasswordValues } from "@/lib/password";
 import { sessionCookieOptions } from "@/lib/session-cookies";
 import { supabaseEnv } from "@/lib/supabase-env";
 
@@ -27,4 +30,25 @@ export function getSupabase(): SupabaseClient {
 // błędzie sieci, więc zdarzenie zawsze przyjdzie.
 export function signOut() {
   void getSupabase().auth.signOut();
+}
+
+/**
+ * Zmiana hasła prosto z przeglądarki, więc żadne hasło nie przechodzi przez nasz serwer.
+ * Obecne sprawdza zwykłe logowanie: Supabase wymaga go przy zmianie tylko po włączeniu tego
+ * w panelu. Po zmianie Supabase sam kończy sesje na pozostałych urządzeniach. Zwraca
+ * komunikat błędu albo null.
+ */
+export async function changePassword(
+  login: string,
+  { current, next }: Pick<PasswordValues, "current" | "next">
+): Promise<string | null> {
+  const { auth } = getSupabase();
+  try {
+    const signedIn = await auth.signInWithPassword({ email: loginToEmail(login), password: current });
+    if (signedIn.error) return passwordFailure(signedIn.error);
+    const { error } = await auth.updateUser({ password: next, current_password: current });
+    return error && passwordFailure(error);
+  } catch (thrown) {
+    return thrownMessage(thrown);
+  }
 }

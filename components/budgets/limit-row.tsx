@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 
 import { useBudgetEditor } from "@/components/budgets/budget-provider";
-import { categoryStyle } from "@/lib/category-style";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import { isOverLimit, limitLabel, type LimitStatus } from "@/lib/limits";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 export function LimitRow({ index, status }: { index: number; status: LimitStatus }) {
   const { openLimit } = useBudgetEditor();
   const { category, limit, used } = status;
-  const { icon: Icon } = categoryStyle(category);
   const over = isOverLimit(status);
 
   return (
@@ -21,9 +20,7 @@ export function LimitRow({ index, status }: { index: number; status: LimitStatus
         onClick={() => openLimit(status)}
         className="-mx-3 grid w-[calc(100%+24px)] cursor-pointer grid-cols-[38px_minmax(0,1fr)] items-center gap-x-3.5 rounded-2xl px-3 py-[9px] text-left transition-colors hover:bg-white/50"
       >
-        <span aria-hidden className="grid size-[38px] place-items-center rounded-full bg-white">
-          <Icon className="size-[18px]" />
-        </span>
+        <CategoryIcon category={category} />
         <span className="min-w-0">
           <span className="flex flex-wrap items-baseline justify-between gap-x-2.5">
             <span className="min-w-0 truncate font-medium">{category.name.trim()}</span>

@@ -16,16 +16,12 @@ Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w 
 
 ## Etapy
 
-Etapy 1–6 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele, Stałe płatności, Kalendarz, Analityka) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
+Etapy 1–6 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele, Stałe płatności, Kalendarz, Analityka) oraz kategorie i hasło w Ustawieniach (etap 7) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `build`) i akceptacja.
 
 ### 7. Ustawienia i import
 
-- [ ] Teraz: kategorie w Ustawieniach (ikona, kolor, nazwa, usuwanie z przeniesieniem wpisów i stałych płatności do innej kategorii) i zmiana hasła. Bez tego nie da się usunąć starego interfejsu, bo tylko on zmienia nazwy i usuwa kategorie, a hasła nie da się zmienić nigdzie. Architektura jest zaakceptowana, kodu widoku jeszcze nie ma:
-  - skrypt do bazy [20261224120000_category_settings.sql](supabase/migrations/20261224120000_category_settings.sql) jest sprawdzony na testowej bazie, ale **nieuruchomiony na prawdziwej** i czeka na akceptację. Kod, który czyta nowe kolumny, dopiero po jego uruchomieniu,
-  - domyślnym kategoriom zmienia się tylko ikonę i kolor, a typ (wydatek albo przychód) tylko w kategorii bez wpisów i stałych płatności. Bez wyboru koloru wszystko wygląda jak dotąd,
-  - hasło: obecne i nowe, z przeglądarki prosto do Supabase (`signInWithPassword` sprawdza obecne, potem `updateUser` z `current_password`). Pozostałe urządzenia Supabase wylogowuje samo, ale tracą dostęp dopiero po wygaśnięciu swojego tokenu, domyślnie w ciągu godziny.
 - [ ] Po wydaniu, czyli po etapie 8: motyw, tło i animacja startowa (zawsze, raz dziennie albo wcale; powtórka po kliknięciu logo).
 - [ ] Po wydaniu: eksport wszystkich danych do CSV jako kopia zapasowa.
 - [ ] Import z banku: **wstrzymany do decyzji, skąd brać dane.** Oficjalne pliki z banku raczej odpadają, bo są w nich numery kont. Do wyboru: wklejanie listy operacji skopiowanej ze strony banku, CSV czytany tylko w przeglądarce albo rezygnacja z importu. Niezależnie od źródła: podgląd, reguły kategorii i wykrywanie duplikatów. Szukamy ich po kwocie zapłaconej (`amount + refunded`, bo bank pokazuje całą), a także wśród przyjętych zwrotów. Otwierają go „Import z banku” i „Wczytaj wyciąg” na Pulpicie; do decyzji zostają zapowiedzią.

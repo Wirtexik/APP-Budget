@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 
 import { glassButton } from "@/components/glass/button";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import { useRecurringEditor } from "@/components/recurring/recurring-provider";
 import {
   COMPACT_ROW,
@@ -13,7 +14,6 @@ import {
 } from "@/components/transactions/row-style";
 import type { Entry } from "@/lib/budget";
 import type { TermRow as Term } from "@/lib/calendar";
-import { FALLBACK_ICON, categoryStyle } from "@/lib/category-style";
 import { signedMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,6 @@ export function TermRow({
 }) {
   const { openRule, openPay } = useRecurringEditor();
   const { rule, category, title } = term;
-  const Icon = category ? categoryStyle(category).icon : FALLBACK_ICON;
   const income = category?.type === "przychod";
 
   return (
@@ -38,12 +37,7 @@ export function TermRow({
         onClick={() => openRule(rule)}
         className={cn(ROW, ROW_BUTTON, COMPACT_ROW)}
       >
-        <span
-          aria-hidden
-          className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink"
-        >
-          <Icon className="size-[18px]" />
-        </span>
+        <CategoryIcon category={category} />
         <span className={COMPACT_TEXT}>
           <span className="block leading-tight font-medium">{title}</span>
           <span className="block text-[13px] leading-snug text-ink-soft">

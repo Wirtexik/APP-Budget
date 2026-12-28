@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Glow } from "@/components/glass/glow";
 import { cn } from "@/lib/utils";
 
-/** Jasna karta Analityki: tytuł, jedno zdanie i treść. */
+/** Jasna karta Analityki i Ustawień: tytuł, jedno zdanie i treść. */
 export function Card({
   index,
   span,

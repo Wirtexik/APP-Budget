@@ -7,7 +7,7 @@ import { sheetChip } from "@/components/glass/chip";
 import { SHEET_INPUT } from "@/components/glass/field";
 import type { Category, CategoryType } from "@/lib/budget";
 import { buildCategoryOptions } from "@/lib/categories";
-import { categoryStyle } from "@/lib/category-style";
+import { categoryLook } from "@/lib/category-style";
 import { MAX_CATEGORY_NAME, newCategoryName, newCategoryValue } from "@/lib/entry-input";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,7 @@ export function CategoryPicker({
       <div className="flex flex-wrap gap-2">
         {options.map((option) => {
           const active = !adding && option.value === value;
-          const { icon: Icon } = categoryStyle({ name: option.label, type });
+          const { icon: Icon } = categoryLook(option.category);
           return (
             <button
               key={option.value}

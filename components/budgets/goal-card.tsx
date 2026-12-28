@@ -5,8 +5,10 @@ import type { CSSProperties } from "react";
 import { useBudgetEditor } from "@/components/budgets/budget-provider";
 import { GoalIcon } from "@/components/budgets/goal-icon";
 import { GoalRing } from "@/components/budgets/goal-ring";
+import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glow } from "@/components/glass/glow";
 import { SPAN } from "@/components/glass/grid";
+import { PIGGY_DEPOSIT, defaultValue } from "@/lib/categories";
 import { goalAmounts, goalDeadline, goalPercent, goalStatus, type SavedGoal } from "@/lib/goals";
 import { piggyBankMeta, type PiggyBankSummary } from "@/lib/piggy-bank";
 import type { Transfer } from "@/lib/transfers";
@@ -20,26 +22,26 @@ export interface GoalDetails {
   piggy: PiggyBankSummary | null;
 }
 
-/** Cel z pierścieniem; kliknięcie otwiera wpłaty, historię i edycję. */
-export function GoalCard({
+/** Wygląd karty celu: nazwa, stan, pierścień i kwota. */
+function GoalTile({
   index,
-  details,
-  today,
+  goal,
+  status,
+  deadline = null,
+  onClick,
 }: {
   index: number;
-  details: GoalDetails;
-  today: string;
+  goal: Pick<SavedGoal, "name" | "icon" | "is_piggy" | "saved" | "target">;
+  status: string;
+  deadline?: string | null;
+  onClick: () => void;
 }) {
-  const { openGoal } = useBudgetEditor();
-  const { goal, piggy } = details;
   const percent = goalPercent(goal);
-  const status = goalStatus(goal) ?? (piggy && piggyBankMeta(piggy.current, today)) ?? "pusta";
-  const deadline = goalDeadline(goal, today);
 
   return (
     <button
       type="button"
-      onClick={() => openGoal(details)}
+      onClick={onClick}
       className={cn(
         SPAN.third,
         "rise glow-card glass-card flex cursor-pointer flex-col items-center rounded-[26px] p-5 text-center transition-transform duration-[450ms] ease-spring hover:-translate-y-1"
@@ -65,5 +67,56 @@ export function GoalCard({
       <span className="tabular-nums">{goalAmounts(goal)}</span>
       {deadline && <span className="mt-0.5 text-[13px] text-ink-soft">{deadline}</span>}
     </button>
+  );
+}
+
+/** Cel z pierścieniem; kliknięcie otwiera wpłaty, historię i edycję. */
+export function GoalCard({
+  index,
+  details,
+  today,
+}: {
+  index: number;
+  details: GoalDetails;
+  today: string;
+}) {
+  const { openGoal } = useBudgetEditor();
+  const { goal, piggy } = details;
+
+  return (
+    <GoalTile
+      index={index}
+      goal={goal}
+      status={goalStatus(goal) ?? (piggy && piggyBankMeta(piggy.current, today)) ?? "pusta"}
+      deadline={goalDeadline(goal, today)}
+      onClick={() => openGoal(details)}
+    />
+  );
+}
+
+const UNUSED_PIGGY = {
+  name: PIGGY_DEPOSIT.name,
+  icon: null,
+  is_piggy: true,
+  saved: 0,
+  target: null,
+};
+
+/**
+ * Skarbonka przed pierwszą wpłatą, kiedy nie ma jeszcze wiersza w bazie. Kliknięcie otwiera
+ * nowy wpis z jej kategorią, a po zapisie jej miejsce zajmuje zwykła karta.
+ */
+export function UnusedPiggyCard({ index }: { index: number }) {
+  const { openNew } = useEntryEditor();
+
+  return (
+    <GoalTile
+      index={index}
+      goal={UNUSED_PIGGY}
+      status="pusta"
+      onClick={() =>
+        openNew({ type: PIGGY_DEPOSIT.type, categoryValue: defaultValue(PIGGY_DEPOSIT) })
+      }
+    />
   );
 }

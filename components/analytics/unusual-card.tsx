@@ -1,6 +1,6 @@
 import { Card, CardHint } from "@/components/analytics/card";
-import { CategoryIcon } from "@/components/analytics/category-icon";
 import { EntryButton } from "@/components/analytics/entry-button";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import { SPAN } from "@/components/glass/grid";
 import { expensesIn, type MonthScope } from "@/lib/analytics";
 import { shiftDay, toGrosze } from "@/lib/budget";

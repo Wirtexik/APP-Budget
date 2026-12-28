@@ -5,11 +5,11 @@ import { Glow } from "@/components/glass/glow";
 import { SPAN } from "@/components/glass/grid";
 import { cn } from "@/lib/utils";
 
-/** Zamiast kart celów, dopóki nie ma żadnego. */
+/** Zamiast kart celów, dopóki nie ma żadnego; w tym samym rzędzie stoi pusta skarbonka. */
 export function NoGoalsCard({ index }: { index: number }) {
   return (
     <section
-      className={cn(SPAN.full, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.wide, "rise glow-card glass-card rounded-[26px] p-5")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />

@@ -8,6 +8,7 @@ import { useTransferEditor } from "@/components/accounts/transfer-provider";
 import { useSave } from "@/components/accounts/use-save";
 import { AmountField } from "@/components/glass/amount-field";
 import { Field, SHEET_INPUT } from "@/components/glass/field";
+import { IconPicker } from "@/components/glass/icon-picker";
 import { SheetForm } from "@/components/glass/sheet-form";
 import { visibleAccounts, type Account } from "@/lib/accounts";
 import { sanitizeAmountInput } from "@/lib/amount-input";
@@ -16,9 +17,6 @@ import { MAX_GOAL_NAME, type GoalFormValues } from "@/lib/goal-input";
 import { GOAL_ICONS, isGoalIcon } from "@/lib/goal-style";
 import type { SavedGoal } from "@/lib/goals";
 import { formatGrosze } from "@/lib/history-query";
-import { cn } from "@/lib/utils";
-
-const ICON_KEYS = Object.keys(GOAL_ICONS).filter(isGoalIcon);
 
 const amountText = (amount: number | null) => (amount ? formatGrosze(toGrosze(amount)) : "");
 
@@ -158,32 +156,12 @@ export function GoalForm({
               </p>
             )}
           </div>
-          <fieldset disabled={busy} className="grid min-w-0 gap-2">
-            <legend className="mb-2 text-sm text-ink-soft">Ikona</legend>
-            <div className="flex flex-wrap gap-2">
-              {ICON_KEYS.map((key) => {
-                const { icon: Icon, label } = GOAL_ICONS[key];
-                const active = key === (isGoalIcon(values.icon) ? values.icon : "target");
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={active}
-                    onClick={() => set({ icon: key })}
-                    className={cn(
-                      "grid size-10 cursor-pointer place-items-center rounded-full [&_svg]:size-[18px]",
-                      active
-                        ? "bg-ink text-white"
-                        : "bg-white shadow-[inset_0_0_0_1px_var(--ink-line)] hover:bg-ink/5"
-                    )}
-                  >
-                    <Icon aria-hidden />
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
+          <IconPicker
+            icons={GOAL_ICONS}
+            value={isGoalIcon(values.icon) ? values.icon : "target"}
+            disabled={busy}
+            onChange={(icon) => set({ icon })}
+          />
         </>
       )}
     </SheetForm>

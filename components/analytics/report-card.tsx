@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import { FileChartColumn } from "lucide-react";
 
-import { CategoryIcon } from "@/components/analytics/category-icon";
 import { EntryButton } from "@/components/analytics/entry-button";
 import { AccentTitle } from "@/components/glass/accent-title";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import { Glow } from "@/components/glass/glow";
 import { SPAN } from "@/components/glass/grid";
 import { Stat } from "@/components/glass/stat";

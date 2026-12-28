@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 
-import { CategoryIcon } from "@/components/analytics/category-icon";
+import { CategoryIcon } from "@/components/glass/category-icon";
 import type { CategoryTotal } from "@/lib/dashboard";
 import { expensesHref } from "@/lib/history-query";
 import { wholeMoney } from "@/lib/money";

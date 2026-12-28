@@ -12,12 +12,13 @@ import {
   sameCategory,
   userValue,
 } from "@/lib/categories";
+import type { StyledCategory } from "@/lib/category-style";
 import { newCategoryName, type EntryInput } from "@/lib/entry-input";
 import { errorMessage } from "@/lib/errors";
 import { done, fail, type Outcome } from "@/lib/server/outcome";
 import type { ServerSession } from "@/lib/server/session";
 
-const COLUMNS = "id, name, type, monthly_limit";
+const COLUMNS = "id, name, type, monthly_limit, icon, color";
 const PICK_CATEGORY = "Wybierz kategorię.";
 
 export interface CategoriesResult {
@@ -38,11 +39,11 @@ export const loadCategories = cache(
 
 export async function createCategory(
   { supabase, user }: ServerSession,
-  { name, type }: CategoryRef
+  { name, type, icon, color }: StyledCategory
 ): Promise<Outcome<Category>> {
   const { data, error } = await supabase
     .from("categories")
-    .insert({ user_id: user.id, name, type })
+    .insert({ user_id: user.id, name, type, icon, color })
     .select(COLUMNS)
     .single();
   return error ? fail(errorMessage(error)) : done(data as Category);

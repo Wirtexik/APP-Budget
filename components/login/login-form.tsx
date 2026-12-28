@@ -73,9 +73,10 @@ export function LoginForm() {
         <p className="text-[15px] text-ink-soft">Twój budżet czeka.</p>
       </div>
 
+      {/* Bez `name`: formularz wysłany, zanim wczyta się skrypt strony, wpisałby hasło do adresu. */}
       <Field
         label="Login"
-        name="login"
+        id="login"
         type="text"
         autoComplete="username"
         autoCapitalize="none"
@@ -88,7 +89,7 @@ export function LoginForm() {
       />
       <Field
         label="Hasło"
-        name="password"
+        id="password"
         type="password"
         autoComplete="current-password"
         required

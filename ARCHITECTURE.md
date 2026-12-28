@@ -14,13 +14,13 @@ Ten plik opisuje to, **co działa dziś**: jedną warstwę danych i dwa interfej
 
 ## Baza danych (Supabase)
 
-Źródło prawdy: [`supabase/schema.sql`](supabase/schema.sql) + migracje z `supabase/migrations/`. Plik odtworzony z prawdziwej bazy 2026-10-18 (kolumny, typy, wartości domyślne, RLS), klucze obce, CHECK i indeksy sprawdzone 2026-10-29. Migracja [`20261109120000_rls_indexes_hardening.sql`](supabase/migrations/20261109120000_rls_indexes_hardening.sql): polityki RLS z `(select auth.uid())` (liczone raz na zapytanie), indeksy `transactions (user_id, category_id)` i `recurring_rules (category_id)`, `CHECK (amount <= 99999999.99)` w `recurring_rules` (limit transakcji) oraz trigger `transactions_check_category` – transakcja może wskazywać tylko kategorię swojego użytkownika (klucz obcy nie widzi RLS; zlecenia mają to samo w `recurring_rules_before_write`). Migracje wersji 2.0, uruchomione 2026-12-23: [`20261223120000_accounts_transfers.sql`](supabase/migrations/20261223120000_accounts_transfers.sql) (konta i transfery), [`20261223180000_friends_refunds.sql`](supabase/migrations/20261223180000_friends_refunds.sql) (znajomi, przelewy między nimi i zwroty), [`20261223180500_friends_live.sql`](supabase/migrations/20261223180500_friends_live.sql) (sygnał na żywo), [`20261223200000_friend_codes.sql`](supabase/migrations/20261223200000_friend_codes.sql) (kody znajomych), [`20261223220000_balance_moment.sql`](supabase/migrations/20261223220000_balance_moment.sql) (saldo co do chwili), [`20261223230000_limits_goals.sql`](supabase/migrations/20261223230000_limits_goals.sql) (limity, cele i przeczytane powiadomienia) i [`20261223234500_recurring_pay.sql`](supabase/migrations/20261223234500_recurring_pay.sql) (stała płatność zapłacona wcześniej). Kopie tabel sprzed zmian są w schemacie `kopia`: API go nie widzi, a RLS bez polityk nikogo nie wpuszcza.
+Źródło prawdy: [`supabase/schema.sql`](supabase/schema.sql) + migracje z `supabase/migrations/`. Plik odtworzony z prawdziwej bazy 2026-10-18 (kolumny, typy, wartości domyślne, RLS), klucze obce, CHECK i indeksy sprawdzone 2026-10-29. Migracja [`20261109120000_rls_indexes_hardening.sql`](supabase/migrations/20261109120000_rls_indexes_hardening.sql): polityki RLS z `(select auth.uid())` (liczone raz na zapytanie), indeksy `transactions (user_id, category_id)` i `recurring_rules (category_id)`, `CHECK (amount <= 99999999.99)` w `recurring_rules` (limit transakcji) oraz trigger `transactions_check_category` – transakcja może wskazywać tylko kategorię swojego użytkownika (klucz obcy nie widzi RLS; zlecenia mają to samo w `recurring_rules_before_write`). Migracje wersji 2.0, uruchomione 2026-12-23: [`20261223120000_accounts_transfers.sql`](supabase/migrations/20261223120000_accounts_transfers.sql) (konta i transfery), [`20261223180000_friends_refunds.sql`](supabase/migrations/20261223180000_friends_refunds.sql) (znajomi, przelewy między nimi i zwroty), [`20261223180500_friends_live.sql`](supabase/migrations/20261223180500_friends_live.sql) (sygnał na żywo), [`20261223200000_friend_codes.sql`](supabase/migrations/20261223200000_friend_codes.sql) (kody znajomych), [`20261223220000_balance_moment.sql`](supabase/migrations/20261223220000_balance_moment.sql) (saldo co do chwili), [`20261223230000_limits_goals.sql`](supabase/migrations/20261223230000_limits_goals.sql) (limity, cele i przeczytane powiadomienia) i [`20261223234500_recurring_pay.sql`](supabase/migrations/20261223234500_recurring_pay.sql) (stała płatność zapłacona wcześniej). Po nich doszła [`20261224120000_category_settings.sql`](supabase/migrations/20261224120000_category_settings.sql) (wygląd i usuwanie kategorii). Kopie tabel sprzed zmian są w schemacie `kopia`: API go nie widzi, a RLS bez polityk nikogo nie wpuszcza.
 
 `user_id` w `categories` i `transactions` wskazuje na `auth.users` **bez `ON DELETE`**, więc konta z danymi nie da się usunąć w Auth, dopóki nie usunie się jego wierszy (pozostałe tabele mają `CASCADE`).
 
 Wszystkie `id` to `uuid` (`gen_random_uuid()`). `user_id` w `categories` i `transactions` **nie ma wartości domyślnej** – aplikacja wysyła go sama.
 
-**`categories`** – `id`, `user_id`, `name`, `type` (`'wydatek'` lub `'przychod'`), `monthly_limit` (limit na miesiąc w złotych, null = bez limitu; stara wersja go nie czyta i nie nadpisuje), `created_at`.
+**`categories`** – `id`, `user_id`, `name`, `type` (`'wydatek'` lub `'przychod'`), `monthly_limit` (limit na miesiąc w złotych, null = bez limitu), `icon` i `color` (klucze z `lib/category-style.ts` i `lib/palette.ts`, null = wygląd domyślny), `created_at`. Limitu, ikony i koloru stara wersja nie czyta i nie nadpisuje.
 
 **`transactions`** – `id`, `user_id`, `category_id` → `categories.id` (w bazie dopuszcza NULL), `amount` (`numeric(10,2)`, maks. 99 999 999,99), `refunded` (ile z zapłaconej kwoty wróciło; liczy to trigger tabeli `refunds`), `date` (`date`), `description` (opcjonalny), `created_at` (`default now()`), `moment` (ukryta chwila, patrz *Saldo* niżej), `recurring_rule_id` → `recurring_rules.id` (`ON DELETE SET NULL`) i `recurring_term` (termin zlecenia, którego dotyczy wpis; unikalny w zleceniu, null we wpisach ręcznych i sprzed migracji `recurring_pay`), `account_id` → konto (null = konto główne: wszystkie wpisy sprzed kont i te ze starej wersji), `transfer_id` → transfer, którego wpis jest opłatą (`ON DELETE CASCADE`, najwyżej jeden na transfer), `friend_transfer_id` → przelew ze znajomym (`ON DELETE SET NULL`, najwyżej jeden wpis każdej z osób). `CHECK`: `amount >= 0`, `refunded >= 0` i `amount + refunded > 0`. Indeks `(user_id, date)` dodała migracja [`20261029120000_transactions_amount_check.sql`](supabase/migrations/20261029120000_transactions_amount_check.sql).
 
@@ -64,15 +64,15 @@ Wszystkie `id` to `uuid` (`gen_random_uuid()`). `user_id` w `categories` i `tran
 
 Zasady, na których opiera się cała aplikacja:
 
-- **Kwota nigdy nie jest ujemna**, a 0 zł ma tylko wydatek zwrócony w całości. Czy wpis to przychód czy wydatek, wynika wyłącznie z `categories.type`. Zmiana typu kategorii przeklasyfikowuje więc wszystkie jej dotychczasowe transakcje (dialog edycji kategorii ostrzega o tym).
+- **Kwota nigdy nie jest ujemna**, a 0 zł ma tylko wydatek zwrócony w całości. Czy wpis to przychód czy wydatek, wynika wyłącznie z `categories.type`. Zmiana typu kategorii przeklasyfikowuje więc wszystkie jej dotychczasowe transakcje. Stara wersja o tym ostrzega, a 2.0 pozwala zmienić typ tylko w kategorii bez wpisów i zleceń.
 - **Odłożone pieniądze to nie wydatek** (wersja 2.0). Typ wpisu do sum, wykresów i filtrów daje `flowType` (`lib/categories.ts`), a nie `category.type`: dla skarbonki zwraca null, więc nie trafia ona ani do wydatków, ani do przychodów. Wprost z `type` liczą się tylko salda kont. Stara wersja nadal liczy wrzucenie jako wydatek, a rozbicie jako przychód, więc za ten sam miesiąc pokazuje większe sumy.
 - **`amount` to koszt po zwrotach, a zapłacono `amount + refunded`** (`paidAmount` w `lib/budget.ts`). Sumy i raporty biorą koszt, więc zgadzają się także w starej wersji. Salda i formularz wpisu biorą kwotę zapłaconą, czyli tę z wyciągu.
 - **`created_at` jest wymagane** – służy jako drugie kryterium sortowania przy tej samej dacie (`date desc, created_at desc, id desc`), a przy pustym `moment` decyduje też o saldzie. Ustawia je zawsze baza; aplikacja nigdy go nie wysyła.
 - **RLS włączone na wszystkich tabelach**, zwykle z polityką `for all` i warunkiem `auth.uid() = user_id`. Wyjątki: `friendships` i `friend_transfers` czytają obie osoby, a zapisują tylko funkcje; `refunds` można wprost czytać i usuwać; do `profiles` i `friend_code_misses` jest dostęp wyłącznie przez funkcje. To RLS jest prawdziwym zabezpieczeniem danych; klucz `anon` jest publiczny z założenia. Brak polityki `UPDATE`/`DELETE` nie zwraca błędu, tylko 0 wierszy – kod to wykrywa i pokazuje komunikat.
 - **Każda nowa tabela musi mieć jawne `GRANT`.** Od 30.10.2026 Supabase nie daje nowym tabelom w `public` domyślnego dostępu przez Data API – bez uprawnień aplikacja dostaje `permission denied`. Migracja tworząca tabelę kończy się więc poleceniami `revoke all on table public.<tabela> from anon;` i `grant select, insert, update, delete on table public.<tabela> to authenticated, service_role;` (wzór: migracja `accounts_transfers`). Starsze tabele mają też uprawnienia dla `anon`, ale RLS nie pokazuje mu żadnych wierszy. `GRANT` otwiera tylko dostęp do tabeli; to, które wiersze są widoczne, nadal ustala RLS, więc tabela potrzebuje obu.
 - **Autoryzacja:** użytkownik wpisuje sam login, a aplikacja loguje go przez `signInWithPassword` jako `login@budzet.local` (`lib/auth.ts`). Konta trzeba tworzyć w Supabase (Auth → Users) z takim adresem i opcją *Auto Confirm User*.
-- **Kategorie domyślne** (`DEFAULT_CATEGORIES` w `lib/categories.ts`) istnieją tylko w kodzie. Wiersz w bazie powstaje dopiero przy pierwszym użyciu (`ensureCategory` w `lib/queries.ts`). Kategorie z bazy pasujące nazwą i typem do domyślnych nie są „własne” – nie da się ich usunąć ani edytować. Wśród nich są kategorie skarbonki: „Skarbonka” (wydatek) i „Ze skarbonki” (przychód; tej drugiej nie ma na listach wyboru, a `insertCategory` / `updateCategory` nie pozwalają nadać jej nazwy własnej kategorii). `insertCategory` / `updateCategory` odrzucają też nazwę, która powieliłaby kategorię domyślną albo istniejącą tego samego typu (`duplicateCategoryMessage`, bez wielkości liter i spacji) – duplikat domyślnej byłby niewidoczny jako „własny”, a zapis wybierałby jeden z dwóch wierszy. Bazy to nie blokuje (mogą w niej być stare duplikaty), stąd wybór istniejącego `category_id` przy edycji z niezmienioną kategorią.
-- Kategorii z transakcjami lub zleceniami stałymi nie da się usunąć (sprawdzenie obu w `useRemoveCategory`, wspólnym dla obu wersji, + `RESTRICT` w bazie). Komunikat mówi, co blokuje usunięcie.
+- **Kategorie domyślne** (`DEFAULT_CATEGORIES` w `lib/categories.ts`) istnieją tylko w kodzie. Wiersz w bazie powstaje dopiero przy pierwszym użyciu (`ensureCategory` w `lib/queries.ts`). Kategorie z bazy pasujące nazwą i typem do domyślnych nie są „własne” – nie da się ich usunąć ani nazwać inaczej, a ikonę i kolor zmienia się tylko w Ustawieniach 2.0. Wśród nich są kategorie skarbonki: „Skarbonka” (wydatek) i „Ze skarbonki” (przychód; tej drugiej nie ma na listach wyboru, a `insertCategory` / `updateCategory` nie pozwalają nadać jej nazwy własnej kategorii). `insertCategory` / `updateCategory` odrzucają też nazwę, która powieliłaby kategorię domyślną albo istniejącą tego samego typu (`duplicateCategoryMessage`, bez wielkości liter i spacji) – duplikat domyślnej byłby niewidoczny jako „własny”, a zapis wybierałby jeden z dwóch wierszy. Bazy to nie blokuje (mogą w niej być stare duplikaty), stąd wybór istniejącego `category_id` przy edycji z niezmienioną kategorią.
+- Kategorii z transakcjami lub zleceniami stałymi baza nie usunie, więc wersja 2.0 najpierw przenosi je do innej (Ustawienia). Stara wersja odmawia (sprawdzenie obu w `useRemoveCategory`, wspólnym dla obu wersji, + `RESTRICT` w bazie). Komunikat mówi, co blokuje usunięcie.
 
 ## Funkcje
 
@@ -136,6 +136,7 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Zakończenie celu* wypłaca całość na wybrane konto. Zakończone cele zostają na dole widoku z historią i można je wznowić.
 - *Zmiana konta celu* sama nie przelewa pieniędzy, dlatego po zapisie otwiera się wypełniony transfer między tymi kontami.
 - *Skarbonka* jest celem wspólnym ze starą wersją: „Wrzuć” i „Rozbij” zapisują te same wpisy co telefon, a jej okno pokazuje rozbite wcześniej. W prototypie jest wydatkiem; to, że w 2.0 nim nie jest, to decyzja z 2026-12-23.
+- *Karta Skarbonki* jest w widoku zawsze, za celami. Przed pierwszą wpłatą nie ma jeszcze wiersza w `goals`, więc stoi tam `UnusedPiggyCard`, a kliknięcie otwiera nowy wpis z wybraną kategorią „Skarbonka”. Po zapisie zastępuje ją zwykła karta. Gdy nie ma żadnych celów, obok stoi zachęta do założenia pierwszego (`NoGoalsCard`).
 
 **Stałe płatności** (`app/(app)/stale/`, `components/recurring/`). To te same zlecenia co w starej wersji. Okna otwiera każdy widok przez `useRecurringEditor()`.
 - *Widok:* koszt na 12 miesięcy, terminy z 30 dni, podpowiedzi i lista w grupach: płatności od najdroższej, wpływy, odkładanie do skarbonki, wstrzymane i zakończone. Bez żadnej płatności są przykłady do kliknięcia (`StartCard`).
@@ -217,6 +218,12 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Filtr konta* zawęża wpisy już w bazie (główne obejmuje też puste `account_id`), więc łączenie i sumy dotyczą tylko tego konta.
 - „Dziś” i godziny są zawsze w strefie `Europe/Warsaw` (`lib/today.ts`), bo serwer działa zwykle w UTC.
 
+**Ustawienia** (`app/(app)/ustawienia/`, `components/settings/`): kategorie i hasło.
+- *Kategorie* stoją w tej samej kolejności co na listach wyboru, z liczbą wpisów i stałych płatności (`category_usage()`). We własnej zmienia się nazwę, ikonę i kolor, a rodzaj tylko wtedy, gdy nic w niej nie ma, bo inaczej zmieniłyby się salda. W domyślnej zmienia się tylko ikonę i kolor, a jej wiersz w bazie powstaje przy pierwszej zmianie.
+- *Usuwanie* własnej kategorii (`remove_category()`) w jednej transakcji przenosi jej wpisy i stałe płatności do wskazanej kategorii tego samego rodzaju, więc salda i sumy się nie zmieniają. Limit usuwanej kategorii znika. Skarbonki nie ma do wyboru, bo przeniesione tam wydatki przestałyby być wydatkami.
+- *Wygląd* (`categoryLook`): w bazie są tylko klucze, a nieznany daje wygląd domyślny. Wybrany kolor mają krążek z ikoną i wykresy (`lib/chart-colors.ts`). Domyślna kategoria, której kolor ktoś wybrał dla innej, dostaje na wykresie wolny.
+- *Hasło* (`changePassword` w `lib/supabase.ts`) idzie z przeglądarki prosto do Supabase, nigdy przez nasz serwer. Obecne sprawdza zwykłe logowanie, bo Supabase wymaga go przy zmianie tylko po włączeniu tego w panelu. Pozostałe urządzenia Supabase wylogowuje sam, ale tracą dostęp dopiero, gdy wygaśnie ich token, domyślnie w ciągu godziny.
+
 **Bezpieczeństwo:** nagłówki w `next.config.ts` (tylko produkcja: strony nie da się osadzić w cudzej), publiczna rejestracja w Supabase wyłączona.
 
 ## Wersja mobilna
@@ -233,7 +240,7 @@ Korzeń to `MobileApp` (`components/mobile/mobile-app.tsx`), renderowany przez `
 
 **Gesty.** Wiersz przesunięty w lewo odsłania „Edytuj” i „Usuń” (`lib/swipe.ts`, `useSwipeReveal`); akcje są też dostępne z klawiatury i dla czytnika ekranu. Zmiana widoku przesunięciem celowo nie działa od krawędzi ekranu, bo koliduje z gestem „Wstecz” Androida.
 
-**Ikony i kolory kategorii** (`lib/category-style.ts`): mapa w kodzie, baza bez zmian. Kategorie domyślne mają przypisaną ikonę Lucide i kolor; własne dostają ikonę ogólną i kolor z palety wyliczony z nazwy (bez wielkości liter i spacji, więc zawsze ten sam).
+**Ikony i kolory kategorii** (`categoryStyle` w `lib/category-style.ts`): mapa w kodzie. Wyglądu wybranego w Ustawieniach 2.0 ta wersja nie pokazuje. Kategorie domyślne mają przypisaną ikonę Lucide i kolor; własne dostają ikonę ogólną i kolor z palety wyliczony z nazwy (bez wielkości liter i spacji, więc zawsze ten sam).
 
 **Tokeny.** Zmienne CSS w `app/globals.css` pod `[data-ui="mobile"]` i `.dark [data-ui="mobile"]`. Panele z dołu (`components/ui/drawer.tsx`) renderują się w portalu, dlatego sam popup też ma `data-ui="mobile"`.
 
@@ -252,8 +259,9 @@ app/
                         konta/ (z akcjami kont i transferów), budzety/ (limity i cele
                         z akcjami), stale/ (stałe płatności z akcjami), kalendarz/ (miesiąc dzień po dniu
                         i przenoszenie wpisów), analityka/ (raport miesiąca albo roku), znajomi/ (z akcjami i wydatkami do zwrotu),
-                        powiadomienia/ (dane dzwonka, oznaczanie przeczytanych), wpisy/ (akcje
-                        zapisu, słownik podpowiedzi), [widok]/ (zastępczy ekran)
+                        powiadomienia/ (dane dzwonka, oznaczanie przeczytanych), ustawienia/ (kategorie
+                        z akcjami i hasło), wpisy/ (akcje zapisu, słownik podpowiedzi),
+                        [widok]/ (zastępczy ekran)
   glass.css, tlo/       wygląd wersji 2.0: tokeny, szkło, animacje wejścia; obrazy tła
   manifest.ts           manifest PWA (/manifest.webmanifest): standalone, kolory z THEME_COLORS
   icon.png, apple-icon.png  ikona karty (64 px) i ekranu początkowego iOS (180 px, pełne tło)
@@ -262,12 +270,13 @@ components/
   auth/session-gate.tsx bramka sesji (klient): sprawdzenie sesji, listener, przekierowanie
                         na /login; sesja dla dzieci przez useSession()
   glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło (grid.ts – siatka kart, sheet-form.tsx –
-                        szkielet formularza w oknie, plot.tsx – części wykresów), powłoka z menu, animacja startowa,
+                        szkielet formularza w oknie, plot.tsx – części wykresów, icon-picker.tsx
+                        i color-picker.tsx – wybór wyglądu konta, celu i kategorii), powłoka z menu, animacja startowa,
                         formularz logowania
-  dashboard/, transactions/, calendar/, analytics/, entry/, accounts/, budgets/, recurring/, friends/, notifications/   wersja 2.0:
+  dashboard/, transactions/, calendar/, analytics/, entry/, accounts/, budgets/, recurring/, friends/, notifications/, settings/   wersja 2.0:
                         karty Pulpitu, lista Transakcji, Kalendarz, Analityka, okno wpisu i Ctrl K, konta
                         z transferami i pytaniem o saldo, limity i cele z wpłatami, stałe płatności,
-                        znajomi z przelewami i zwrotami, dzwonek
+                        znajomi z przelewami i zwrotami, dzwonek, kategorie i hasło
   app-shell.tsx         wspólna podstawa obu starych wersji: useDashboardUrl + BudgetDataProvider,
                         wybór wersji (useUiVariant)
   desktop/              stary interfejs komputerowy: dashboard.tsx (zakładki, dialogi), formularze,
@@ -300,8 +309,8 @@ lib/
   balance-series.ts     saldo narastająco dzień po dniu (wykres w Kokpicie mobilnym, grosze)
   transaction-groups.ts grupowanie wpisów po dniach z sumą dnia, etykiety dni („Dziś”, „Jutro”)
   swipe.ts              logika gestów: przesunięcie wiersza (kierunek, próg, przyciąganie), zmiana widoku
-  category-style.ts     ikona Lucide i kolor kategorii (mapa dla domyślnych, kolor z nazwy
-                        dla własnych); baza bez zmian
+  category-style.ts     ikona Lucide i kolor kategorii: wygląd z Ustawień (categoryLook, 2.0) i stała
+                        mapa starej wersji (categoryStyle); palette.ts – wspólna paleta kolorów
   queries.ts            zapytania do Supabase (dane miesiąca/roku/skarbonki, zapisy, usuwanie)
   recurring.ts          zlecenia stałe: typy, presety, walidacja formularza, opisy (czysta logika)
   recurring-queries.ts  zlecenia stałe: CRUD, wstrzymanie, RPC materialize/upcoming
@@ -374,13 +383,17 @@ lib/
   dashboard.ts          Pulpit 2.0: sumy miesięcy, płatności przed nami, stan miesiąca (czysta logika)
   month-message.ts      zdania karty głównej Pulpitu (czysta logika)
   chart-colors.ts       kolory kategorii na wykresach 2.0 (czysta logika)
+  category-settings.ts  Ustawienia: lista kategorii i dokąd przenieść wpisy usuwanej; category-input.ts –
+                        sprawdzanie formularza (czysta logika)
+  password.ts           zmiana hasła: sprawdzanie pól i komunikaty (czysta logika)
   entry-input.ts        sprawdzanie wpisu po stronie serwera (czysta logika)
   entry-memory.ts       podpowiadanie kategorii z opisu (czysta logika)
   entry-message.ts      komunikat po dodaniu wpisu
   quick-entry.ts        Ctrl K: tekst → wpis (czysta logika)
   money.ts, today.ts    kwoty z groszy („7 400,00 zł”, „7 400”), „dziś” i powitanie w polskiej strefie
   server/history.ts     pobieranie historii (wpisy, transfery i zwroty)
-  server/categories.ts  kategorie: pobieranie, wybór z formularza i zakładanie przy pierwszym użyciu
+  server/categories.ts  kategorie: pobieranie, wybór z formularza i zakładanie przy pierwszym użyciu;
+                        server/category-settings.ts – zapisy z Ustawień
   server/limits.ts      limity: pobieranie i zapis
   server/goals.ts       cele i skarbonka: pobieranie, zakładanie, zmiana, wznowienie;
                         server/goal-moves.ts – wpłaty, wypłaty, zakończenie, rozbicie
@@ -400,7 +413,7 @@ lib/
   server/reply.ts       wynik zapisu → odpowiedź akcji; server/outcome.ts – błąd albo wartość
   server/session.ts     sesja po stronie serwera: requireSession, readSession
   supabase.ts           klient Supabase dla przeglądarki (tworzony leniwie – rzuca wyjątek przy pustym .env),
-                        signOut() dla obu wersji
+                        signOut() dla obu wersji, changePassword()
   auth.ts               login ↔ e-mail
 supabase/schema.sql     schemat bazy + RLS
 design/v2/              wzór wersji 2.0: index.html (klikalny prototyp, otwierany w przeglądarce)
@@ -430,6 +443,7 @@ Przepływ danych:
 - **Nowy parametr funkcji SQL:** `create or replace` z inną listą parametrów zakłada drugą funkcję obok starej. Najpierw `drop function if exists` ze starą sygnaturą, a po utworzeniu od nowa `revoke` i `grant` (wzór: migracja `balance_moment`).
 - **Trigger sięgający do innej tabeli musi mieć `SECURITY DEFINER`.** Przy usuwaniu użytkownika w panelu Supabase działa w roli, która naszych tabel nie widzi, i całość kończy się „permission denied” (wzór: `goal_changed` w migracji `limits_goals`).
 - **Listy z uciętym tekstem w siatce:** `grid grid-cols-1`, nie samo `grid`. Bez tego długa nazwa rozpycha kartę, zamiast skończyć się wielokropkiem.
+- **Safari liczy inaczej niż Chrome.** W oknie (`<dialog>`) o wysokości `h-fit` treść z `h-full` ma tam 0 px, więc okna nie widać (stąd `FORM_SHEET_BODY`). Wysokość wiersza Safari ucina do pełnych pikseli, więc przesunięcie o kilka wierszy liczymy w %, a nie w `em` (`.reel`). Nowe widoki sprawdzamy w obu przeglądarkach.
 - **Kolumna `minmax(110px, 172px)` w siatce** rośnie do maksimum, zanim `1fr` dostanie cokolwiek, więc w wąskiej karcie znika nazwa obok. Najciaśniejszy układ dwóch kolumn kart to okno 1280 px z rozwiniętym menu; nowe widoki sprawdzamy także tam.
 - **`history.pushState` / `replaceState`:** przekazujemy tylko własny znacznik. Next dokleja swój stan sam, a z `__NA` od nas pominąłby aktualizację routera.
 - **Ustawienia w `localStorage`** (motyw, wersja) zawsze przez `createPreferenceStore` (`try/catch`, synchronizacja między kartami). Przy hydratacji `useSyncExternalStore` daje najpierw wartość serwerową – nie stosuj jej do DOM przed hydratacją (wzór: `ThemeSync`).

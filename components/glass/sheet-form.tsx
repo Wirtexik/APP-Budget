@@ -11,11 +11,20 @@ import { cn } from "@/lib/utils";
 export const FORM_SHEET =
   "m-0 h-dvh w-screen sm:m-auto sm:h-fit sm:w-[min(540px,calc(100vw-32px))] sm:rounded-[30px]";
 
+/**
+ * Układ w takim oknie: góra i dół stoją, przewija się środek. Na komputerze wysokość
+ * musi być `auto`, bo okno samo mierzy treść: `h-full` Safari liczy wtedy jako 0
+ * i okna nie widać.
+ */
+export const FORM_SHEET_BODY = "flex h-full max-h-dvh flex-col sm:h-auto sm:max-h-[88dvh]";
+
 export interface SheetRemoval {
   /** Na przycisku potwierdzenia: „Usuń wpis”. */
   label: string;
   /** „Na pewno usunąć ten wpis?” */
   question: string;
+  /** Pod pytaniem: co jeszcze trzeba wybrać albo wiedzieć przed usunięciem. */
+  details?: ReactNode;
   onConfirm: () => void;
 }
 
@@ -77,7 +86,7 @@ export function SheetForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex h-full max-h-dvh flex-col sm:max-h-[88dvh]">
+    <form onSubmit={handleSubmit} className={FORM_SHEET_BODY}>
       <SheetHeader title={title} busy={busy} onClose={onClose} />
 
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-5 pt-3 pb-5 sm:px-7">
@@ -96,6 +105,7 @@ export function SheetForm({
         {removal && confirming ? (
           <div className="drop flex flex-wrap items-center justify-end gap-2">
             <p className="mr-auto text-[15px] font-medium">{removal.question}</p>
+            {removal.details && <div className="basis-full pb-1">{removal.details}</div>}
             <button
               type="button"
               disabled={busy}

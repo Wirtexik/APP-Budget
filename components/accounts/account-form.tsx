@@ -4,13 +4,15 @@ import { useState } from "react";
 
 import { deleteAccountAction, saveAccountAction } from "@/app/(app)/konta/actions";
 import { AccountIcon } from "@/components/accounts/account-icon";
-import { LookPicker } from "@/components/accounts/look-picker";
 import { useSave } from "@/components/accounts/use-save";
 import { sheetChip } from "@/components/glass/chip";
+import { ColorPicker } from "@/components/glass/color-picker";
 import { Field, SHEET_INPUT } from "@/components/glass/field";
+import { IconPicker } from "@/components/glass/icon-picker";
 import { SheetForm } from "@/components/glass/sheet-form";
 import { Switch } from "@/components/glass/switch";
 import { MAX_ACCOUNT_NAME, type AccountFormValues } from "@/lib/account-input";
+import { ACCOUNT_ICONS, defaultIcon, isAccountIcon } from "@/lib/account-style";
 import { ACCOUNT_KINDS, type AccountWithBalance } from "@/lib/accounts";
 import { sanitizeBalanceInput } from "@/lib/amount-input";
 import { signedMoney } from "@/lib/money";
@@ -105,13 +107,14 @@ export function AccountForm({
         </div>
       </fieldset>
 
-      <LookPicker
-        kind={values.kind}
-        icon={values.icon}
-        color={values.color}
+      {/* Bez wyboru ikona idzie za rodzajem konta. */}
+      <IconPicker
+        icons={ACCOUNT_ICONS}
+        value={isAccountIcon(values.icon) ? values.icon : defaultIcon(values.kind)}
         disabled={busy}
-        onChange={set}
+        onChange={(icon) => set({ icon })}
       />
+      <ColorPicker value={values.color} disabled={busy} onChange={(color) => set({ color })} />
 
       {!account && (
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">

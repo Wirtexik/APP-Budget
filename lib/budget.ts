@@ -2,8 +2,8 @@
 // przez cały interfejs.
 //
 // Schemat bazy używany przez aplikację (SQL: supabase/schema.sql):
-//   categories(id, user_id, name, type, monthly_limit) – limit tylko w wersji 2.0,
-//   patrz lib/limits.ts
+//   categories(id, user_id, name, type, monthly_limit, icon, color) – limit i wygląd
+//   tylko w wersji 2.0, patrz lib/limits.ts i lib/category-style.ts
 //   transactions(id, user_id, amount, date, description, category_id, created_at,
 //                recurring_rule_id, recurring_term, account_id, transfer_id,
 //                friend_transfer_id, refunded, moment)
@@ -32,6 +32,10 @@ export interface Category extends CategoryRef {
   id: Id;
   /** Limit na miesiąc w złotych; null = bez limitu. Stara wersja go nie pobiera. */
   monthly_limit?: number | null;
+  /** Klucz z lib/category-style.ts; null = ikona domyślna. Stara wersja go nie pobiera. */
+  icon?: string | null;
+  /** Klucz z lib/palette.ts; null = bez koloru. Stara wersja go nie pobiera. */
+  color?: string | null;
 }
 
 /** Globalny filtr czasu: oglądany miesiąc. */
