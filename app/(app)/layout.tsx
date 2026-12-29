@@ -9,7 +9,7 @@ import { MENU_COOKIE, isMenuOpen } from "@/lib/ui-cookies";
 
 export const viewport: Viewport = GLASS_VIEWPORT;
 
-// Widoki wersji 2.0. Stary interfejs działa pod `/` do etapu przełączenia.
+// Wspólny układ wszystkich widoków po zalogowaniu.
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const [{ user }, store] = await Promise.all([requireSession(), cookies()]);
 

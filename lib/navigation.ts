@@ -25,8 +25,6 @@ export interface AppView {
   dock: boolean;
   /** Etap z DO_ZROBIENIA.md, w którym powstaje widok. */
   stage: number;
-  /** Odpowiednik w starym interfejsie, dopóki widok nie jest gotowy. */
-  legacyHref: string | null;
 }
 
 export interface NavSection {
@@ -44,7 +42,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Najważniejsze liczby miesiąca na jednym ekranie.",
         dock: true,
         stage: 2,
-        legacyHref: "/",
       },
       {
         id: "transakcje",
@@ -52,7 +49,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Cała historia wpisów, z łączeniem takich samych zakupów.",
         dock: true,
         stage: 2,
-        legacyHref: "/?widok=historia",
       },
       {
         id: "analityka",
@@ -60,7 +56,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Odpowiedź na pytanie, gdzie znikają pieniądze.",
         dock: false,
         stage: 6,
-        legacyHref: "/?widok=raporty",
       },
       {
         id: "kalendarz",
@@ -68,7 +63,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Płatności i przewidywane saldo dzień po dniu.",
         dock: false,
         stage: 6,
-        legacyHref: null,
       },
     ],
   },
@@ -81,7 +75,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Bank, oszczędności, portfele i gotówka w jednym miejscu.",
         dock: true,
         stage: 3,
-        legacyHref: null,
       },
       {
         id: "znajomi",
@@ -89,7 +82,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Zwroty i przelewy z osobami, które też mają Budżet.",
         dock: false,
         stage: 4,
-        legacyHref: null,
       },
       {
         id: "budzety",
@@ -97,7 +89,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Limity na kategorie i odkładanie na konkretny cel.",
         dock: false,
         stage: 5,
-        legacyHref: null,
       },
       {
         id: "stale",
@@ -105,7 +96,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Zlecenia i abonamenty z kosztem w skali roku.",
         dock: false,
         stage: 6,
-        legacyHref: "/?widok=zlecenia",
       },
     ],
   },
@@ -118,7 +108,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Wyciąg z banku bez przepisywania i kopia danych.",
         dock: false,
         stage: 7,
-        legacyHref: null,
       },
       {
         id: "ustawienia",
@@ -126,7 +115,6 @@ export const NAV_SECTIONS: NavSection[] = [
         description: "Kategorie i hasło.",
         dock: false,
         stage: 7,
-        legacyHref: null,
       },
     ],
   },

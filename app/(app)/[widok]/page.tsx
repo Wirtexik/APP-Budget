@@ -1,10 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
 
-import { glassButton } from "@/components/glass/button";
 import { ViewHeader } from "@/components/shell/view-header";
 import { VIEWS, findView } from "@/lib/navigation";
 
@@ -34,16 +31,8 @@ export default async function ViewPlaceholderPage({ params }: Props) {
       >
         <h2 className="text-lg font-semibold tracking-[-0.01em]">Ten widok jeszcze powstaje</h2>
         <p className="mt-1.5 text-[15px] text-ink-soft">
-          {view.legacyHref
-            ? `Pojawi się w etapie ${view.stage}. Do tego czasu to samo zrobisz w starej wersji, na tych samych danych.`
-            : `To nowa funkcja, pojawi się w etapie ${view.stage}.`}
+          {`To nowa funkcja, pojawi się w etapie ${view.stage}.`}
         </p>
-        {view.legacyHref && (
-          <Link href={view.legacyHref} className={glassButton({ className: "mt-5" })}>
-            Otwórz w starej wersji
-            <ArrowUpRight aria-hidden />
-          </Link>
-        )}
       </section>
     </>
   );

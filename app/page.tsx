@@ -1,12 +1,9 @@
-import { AppShell } from "@/components/app-shell";
-import { SessionGate } from "@/components/auth/session-gate";
+import { redirect } from "next/navigation";
 
-// Strona główna (Server Component): bramka sesji i aplikacja w wersji
-// dobranej do urządzenia. Wszystko poniżej działa po stronie klienta.
-export default function HomePage() {
-  return (
-    <SessionGate>
-      <AppShell />
-    </SessionGate>
-  );
+import { HOME_PATH } from "@/lib/navigation";
+
+// Adres główny, także ikony na ekranie telefonu. Niezalogowanego użytkownika
+// proxy.ts kieruje z Pulpitu na /login.
+export default function RootPage(): never {
+  redirect(HOME_PATH);
 }

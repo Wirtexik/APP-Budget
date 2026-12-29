@@ -29,6 +29,7 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 ### 8. Przełączenie
 
 - [ ] Przełączenie `/` na nowy interfejs i usunięcie `components/desktop`, `components/mobile` oraz nieużywanego kodu.
+- [ ] Powiadomienia push na telefonie, także przy zamkniętej aplikacji: wykonana stała płatność, zaproszenie, prośba albo przelew od znajomego. Po przełączeniu `/`, bo ikona na telefonie otwiera ten adres. Schemat bazy i sposób wysyłki najpierw do akceptacji.
 - [ ] Usunięcie kopii tabel sprzed migracji wersji 2.0: `drop schema kopia cascade`.
 - [ ] Usunięcie liczenia salda od dnia, gdy każde konto było już raz wyrównane (nie ma `opening_at` = null): `lib/server/settlement.ts`, `corrections` w `lib/balance-question.ts` i warunek w `account_balances()`.
 
@@ -41,7 +42,7 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 
 ## Odłożone (bez terminu)
 
-- Tryb offline i powiadomienia push na telefon (w samej aplikacji powiadomienia już są).
+- Tryb offline.
 - Zakładanie kont przez samych użytkowników:
   - rejestracja e-mailem z potwierdzeniem, logowanie e-mailem (dotychczasowe konta nadal loginem) i odzyskiwanie hasła,
   - ochrona: Cloudflare Turnstile, limit nowych kont z jednego adresu i limit wierszy na osobę,
