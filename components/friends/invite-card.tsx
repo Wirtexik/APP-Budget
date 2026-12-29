@@ -10,7 +10,7 @@ import { useDecision } from "@/components/friends/use-decision";
 import { glassButton } from "@/components/glass/button";
 import { Field } from "@/components/glass/field";
 import { Glow } from "@/components/glass/glow";
-import { SPAN } from "@/components/glass/grid";
+import { SPAN, TOUCH_WRAP } from "@/components/glass/grid";
 import { useNotifications } from "@/components/notifications/notifications-provider";
 import { ROW, ROW_ITEM } from "@/components/transactions/row-style";
 import { attempt } from "@/lib/action-result";
@@ -23,7 +23,7 @@ function Invited({ friend }: { friend: Friend }) {
     <li className={ROW_ITEM}>
       <div className={ROW}>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{friend.name}</span>
+          <span className={cn("block truncate font-medium", TOUCH_WRAP)}>{friend.name}</span>
           <span className="block text-[13px] text-ink-soft">czeka na przyjęcie</span>
         </span>
         <button
@@ -69,7 +69,7 @@ export function InviteCard({
 
   return (
     <section
-      className={cn(SPAN.side, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.side, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />

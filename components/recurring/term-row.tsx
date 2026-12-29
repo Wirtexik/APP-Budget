@@ -60,7 +60,7 @@ export function TermRow({
             type="button"
             aria-label={`${income ? "Wpłynęło" : "Zapłacone"}: ${title}`}
             onClick={() => openPay(term, last)}
-            className={cn(glassButton({ tone: "light" }), "h-9 w-full text-sm")}
+            className={cn(glassButton({ tone: "light" }), "hit-44 h-9 w-full text-sm")}
           >
             <Check aria-hidden />
             {income ? "Wpłynęło" : "Zapłacone"}

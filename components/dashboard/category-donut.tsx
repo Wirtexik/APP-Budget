@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import Link from "next/link";
 
-import { SPAN } from "@/components/glass/grid";
+import { SPAN, TOUCH_WRAP } from "@/components/glass/grid";
 import { Glow } from "@/components/glass/glow";
 import { money, wholeZloty } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function CategoryDonut({
 
   return (
     <section
-      className={cn(SPAN.side, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.side, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />
@@ -98,7 +98,7 @@ export function CategoryDonut({
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
                 className={cn(
-                  "flex items-center gap-[9px] rounded-lg px-1.5 py-1 text-sm transition-colors",
+                  "flex items-center gap-[9px] rounded-lg px-1.5 py-1 text-sm transition-colors @max-[600px]:min-h-11 pointer-coarse:min-h-11",
                   active === i && "bg-white/50"
                 )}
               >
@@ -107,7 +107,7 @@ export function CategoryDonut({
                   className="size-2.5 shrink-0 rounded-[3px]"
                   style={{ background: color }}
                 />
-                <span className="min-w-0 flex-1 truncate">{label}</span>
+                <span className={cn("min-w-0 flex-1 truncate", TOUCH_WRAP)}>{label}</span>
                 <span className="font-medium whitespace-nowrap tabular-nums">{money(amount)}</span>
               </Link>
             </li>

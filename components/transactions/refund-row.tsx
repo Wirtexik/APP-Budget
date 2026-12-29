@@ -6,6 +6,12 @@ import { useFriendSheets } from "@/components/friends/friend-provider";
 import {
   COMPACT_ROW,
   COMPACT_TEXT,
+  PHONE_AMOUNT,
+  PHONE_DETAILS,
+  PHONE_ICON,
+  PHONE_NAME,
+  PHONE_ROW,
+  PHONE_TEXT,
   ROW,
   ROW_BUTTON,
   ROW_ITEM,
@@ -43,25 +49,36 @@ export function RefundRow({
       <button
         type="button"
         onClick={() => openRefund(refund)}
-        className={cn(ROW, ROW_BUTTON, compact && COMPACT_ROW)}
+        className={cn(ROW, ROW_BUTTON, compact ? COMPACT_ROW : PHONE_ROW)}
       >
         <span
           aria-hidden
-          className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink"
+          className={cn(
+            "grid size-[38px] shrink-0 place-items-center rounded-full bg-white text-ink",
+            !compact && PHONE_ICON
+          )}
         >
           <Undo2 className="size-[18px]" />
         </span>
-        <span className={compact ? COMPACT_TEXT : ROW_TEXT}>
-          <span className={cn("block font-medium", compact ? "leading-tight" : "truncate")}>
+        <span className={compact ? COMPACT_TEXT : cn(ROW_TEXT, PHONE_TEXT)}>
+          <span
+            className={cn(
+              "block font-medium",
+              compact ? "leading-tight" : cn("truncate", PHONE_NAME)
+            )}
+          >
             {refundTitle(refund)}
           </span>
           <span
-            className={cn("block text-[13px] text-ink-soft", compact ? "leading-snug" : "truncate")}
+            className={cn(
+              "block text-[13px] text-ink-soft",
+              compact ? "leading-snug" : cn("truncate", PHONE_DETAILS)
+            )}
           >
             {hint}
           </span>
         </span>
-        <span className="ml-auto flex items-center gap-3">
+        <span className={cn("ml-auto flex items-center gap-3", !compact && PHONE_AMOUNT)}>
           <span className="font-semibold whitespace-nowrap tabular-nums">
             {money(toGrosze(refund.amount))}
           </span>

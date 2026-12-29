@@ -33,14 +33,14 @@ export function RecentTransfers({
   const { error, transfers } = result;
   return (
     <section
-      className={cn(SPAN.side, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.side, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />
       <header className="mb-3.5 flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-semibold tracking-[-0.01em]">Ostatnie transfery</h2>
         {transfers.length > 0 && (
-          <Link href={ALL} className="text-sm font-medium underline-offset-4 hover:underline">
+          <Link href={ALL} className="hit-44 text-sm font-medium underline-offset-4 hover:underline">
             Wszystkie
           </Link>
         )}

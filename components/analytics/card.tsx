@@ -23,11 +23,11 @@ export function Card({
 }) {
   return (
     <section
-      className={cn(span, "rise glow-card glass-card flex flex-col rounded-[26px] p-5")}
+      className={cn(span, "rise glow-card glass-card flex flex-col rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />
-      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 @max-[600px]:gap-y-3">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-[-0.01em]">{title}</h2>
           {note && <p className="text-sm text-ink-soft">{note}</p>}

@@ -16,7 +16,7 @@ export function TotalCard({ index, accounts }: { index: number; accounts: Accoun
       data-tone="dark"
       className={cn(
         SPAN.side,
-        "rise glow-card glass-accent flex min-h-32 flex-col justify-center rounded-[26px] p-5 text-white"
+        "rise glow-card glass-accent flex min-h-32 flex-col justify-center rounded-[26px] p-5 text-white @max-[600px]:p-4"
       )}
       style={{ "--i": index } as CSSProperties}
     >

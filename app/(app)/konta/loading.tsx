@@ -3,9 +3,9 @@ import { cn } from "@/lib/utils";
 
 const BLOCKS: [span: string, height: string][] = [
   [SPAN.side, "h-32"],
-  [SPAN.third, "h-32"],
-  [SPAN.third, "h-32"],
-  [SPAN.wide, "h-52"],
+  [`${SPAN.third} @max-[600px]:col-span-12`, "h-32 @max-[600px]:h-[72px]"],
+  [`${SPAN.third} @max-[600px]:col-span-12`, "h-32 @max-[600px]:h-[72px]"],
+  [SPAN.wide, "h-52 @max-[600px]:h-[390px]"],
   [SPAN.side, "h-52"],
 ];
 

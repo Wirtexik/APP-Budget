@@ -27,9 +27,10 @@ export function getSupabase(): SupabaseClient {
 // Przekierowanie na /login robi listener `onAuthStateChange` (SessionGate
 // w starym interfejsie, `useSignedOutRedirect` w nowym) – działa też przy
 // wylogowaniu w innej karcie. `signOut()` usuwa sesję lokalnie nawet przy
-// błędzie sieci, więc zdarzenie zawsze przyjdzie.
+// błędzie sieci, więc zdarzenie zawsze przyjdzie. `local`: tylko to urządzenie,
+// bo domyślnie Supabase wylogowuje wszystkie naraz.
 export function signOut() {
-  void getSupabase().auth.signOut();
+  void getSupabase().auth.signOut({ scope: "local" });
 }
 
 /**

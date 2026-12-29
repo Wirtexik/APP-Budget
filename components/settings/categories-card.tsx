@@ -7,7 +7,7 @@ import { Card } from "@/components/analytics/card";
 import { glassButton } from "@/components/glass/button";
 import { CategoryIcon } from "@/components/glass/category-icon";
 import { GlassDialog } from "@/components/glass/dialog";
-import { SPAN } from "@/components/glass/grid";
+import { SPAN, TOUCH_WRAP } from "@/components/glass/grid";
 import { FORM_SHEET } from "@/components/glass/sheet-form";
 import { CategoryForm } from "@/components/settings/category-form";
 import { ROW, ROW_BUTTON, ROW_ITEM, ROW_TEXT } from "@/components/transactions/row-style";
@@ -77,7 +77,7 @@ export function CategoriesCard({
                   >
                     <CategoryIcon category={item.category} />
                     <span className={ROW_TEXT}>
-                      <span title={item.label} className="block truncate font-medium">
+                      <span title={item.label} className={cn("block truncate font-medium", TOUCH_WRAP)}>
                         {item.label}
                       </span>
                       <span className="block text-[13px] text-ink-soft">{usageLabel(item)}</span>

@@ -10,7 +10,7 @@ export function TransferSummary({ transfer, today }: { transfer: FriendTransfer;
   return (
     <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-[inset_0_0_0_1px_var(--ink-line)]">
       <Avatar name={transfer.friend} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 wrap-break-word">
         <p className="font-medium">{friendTransferText(transfer)}</p>
         <p className="text-[13px] text-ink-soft">{friendTransferHint(transfer, today)}</p>
       </div>

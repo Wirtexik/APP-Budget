@@ -15,7 +15,7 @@ import {
 import { SPAN } from "@/components/glass/grid";
 import { useTransferEditor } from "@/components/accounts/transfer-provider";
 import { useBudgetEditor } from "@/components/budgets/budget-provider";
-import { StageChip } from "@/components/dashboard/stage-chip";
+import { StageChip, stageLabel } from "@/components/dashboard/stage-chip";
 import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glow } from "@/components/glass/glow";
 import type { CategoryType } from "@/lib/budget";
@@ -42,17 +42,23 @@ function Content({
   icon: Icon,
   label,
   hint,
+  stage,
   children,
-}: Pick<QuickTile, "icon" | "label" | "hint"> & { children?: ReactNode }) {
+}: Pick<QuickTile, "icon" | "label" | "hint"> & {
+  /** Na telefonie pod nazwą, zamiast znaczka z prawej. */
+  stage?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <>
       <Glow />
-      <span aria-hidden className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white">
+      <span aria-hidden className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white @max-[600px]:size-[34px]">
         <Icon className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block leading-tight font-medium">{label}</span>
-        <span className="block truncate text-[13px] text-ink-soft">{hint}</span>
+        <span className="block leading-tight font-medium @max-[600px]:text-sm @max-[600px]:leading-tight">{label}</span>
+        <span className="block truncate text-[13px] text-ink-soft @max-[600px]:hidden">{hint}</span>
+        {stage}
       </span>
       {children}
     </>
@@ -85,14 +91,23 @@ export function QuickTiles({
   return tiles(month, goalHint).map((tile, i) => {
     const className = cn(
       SPAN.third,
-      "rise glow-card glass-card flex cursor-pointer items-center gap-3 rounded-[20px] px-3.5 py-[11px] text-left transition-transform duration-[450ms] ease-spring hover:-translate-y-1"
+      "rise glow-card glass-card flex cursor-pointer items-center gap-3 rounded-[20px] px-3.5 py-[11px] text-left transition-transform duration-[450ms] ease-spring hover:-translate-y-1 @max-[600px]:min-h-[58px] @max-[600px]:gap-2 @max-[600px]:rounded-[20px]! @max-[600px]:p-2.5 @max-[600px]:pr-1"
     );
     const style = { "--i": index + i } as CSSProperties;
     if ("view" in tile) {
       return (
         <Link key={tile.label} href={`/${tile.view}`} className={className} style={style}>
-          <Content {...tile}>
-            {tile.soon && <StageChip view={tile.view} />}
+          <Content
+            {...tile}
+            stage={
+              tile.soon && (
+                <span className="hidden text-[13px] text-ink-soft @max-[600px]:block">
+                  {stageLabel(tile.view)}
+                </span>
+              )
+            }
+          >
+            {tile.soon && <StageChip view={tile.view} className="@max-[600px]:hidden" />}
           </Content>
         </Link>
       );

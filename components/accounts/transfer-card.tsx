@@ -26,7 +26,7 @@ function TransferFields({ accounts, today }: { accounts: Account[]; today: strin
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 grid gap-3">
-      <div className="grid grid-cols-2 items-end gap-3 @min-[900px]:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+      <div className="grid grid-cols-2 items-end gap-3 @min-[900px]:grid-cols-[repeat(3,minmax(0,1fr))_auto] @max-[600px]:[&>label:nth-child(-n+2)]:col-span-2">
         <AccountSelect
           label="Z konta"
           accounts={accounts}
@@ -61,7 +61,7 @@ function TransferFields({ accounts, today }: { accounts: Account[]; today: strin
       </div>
 
       {more && (
-        <div id={moreId} className="drop grid grid-cols-2 gap-3 @min-[900px]:grid-cols-3">
+        <div id={moreId} className="drop grid grid-cols-2 gap-3 @min-[900px]:grid-cols-3 @max-[600px]:[&>label:last-child]:col-span-2">
           <Field
             label="Data"
             type="date"
@@ -112,7 +112,7 @@ function TransferFields({ accounts, today }: { accounts: Account[]; today: strin
         aria-expanded={more}
         aria-controls={moreId}
         onClick={() => setMore(!more)}
-        className="inline-flex h-9 cursor-pointer items-center gap-1.5 justify-self-start rounded-full text-sm font-medium underline-offset-4 hover:underline"
+        className="hit-44 inline-flex h-9 cursor-pointer items-center gap-1.5 justify-self-start rounded-full text-sm font-medium underline-offset-4 hover:underline"
       >
         Data, opłata i opis
         <ChevronDown
@@ -140,7 +140,7 @@ export function TransferCard({
       // Zawsze od nowego wiersza: obok ostatniego konta rozciągałby jego kartę.
       className={cn(
         SPAN.wide,
-        "rise glow-card glass-card rounded-[26px] p-5 @min-[900px]:col-start-1"
+        "rise glow-card glass-card rounded-[26px] p-5 @min-[900px]:col-start-1 @max-[600px]:p-4"
       )}
       style={{ "--i": index } as CSSProperties}
     >

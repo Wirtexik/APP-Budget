@@ -44,19 +44,22 @@
   --scene-base: #cbc4ba;
   --side-glass: rgb(38 38 43 / 0.62);
 
-  /* Marginesy powłoki. Szkło przesuwa o nie rozmyte tło, żeby trafiło w ostre. */
+  /*
+   * Marginesy powłoki, na iPhonie co najmniej tak duże jak wcięcie ekranu (z boku stoi ono
+   * po obróceniu telefonu). Szkło przesuwa o nie rozmyte tło, żeby trafiło w ostre.
+   */
   --shell-top: max(10px, env(safe-area-inset-top));
-  --shell-right: 10px;
+  --shell-right: max(10px, env(safe-area-inset-right));
   --shell-bottom: max(10px, env(safe-area-inset-bottom));
-  --shell-left: 10px;
+  --shell-left: max(10px, env(safe-area-inset-left));
 }
 
 @media (min-width: 48rem) {
   [data-ui="glass"] {
-    --shell-top: 20px;
-    --shell-right: clamp(20px, 4.6vw, 92px);
-    --shell-bottom: 20px;
-    --shell-left: clamp(20px, 3vw, 56px);
+    --shell-top: max(20px, env(safe-area-inset-top));
+    --shell-right: max(clamp(20px, 4.6vw, 92px), env(safe-area-inset-right));
+    --shell-bottom: max(20px, env(safe-area-inset-bottom));
+    --shell-left: max(clamp(20px, 3vw, 56px), env(safe-area-inset-left));
   }
 }
 
@@ -68,13 +71,51 @@
 [data-ui="glass"] [data-tone="dark"]:focus-visible {
   outline-color: #fff;
 }
-/* Jasny panel wewnątrz ciemnego menu (powiadomienia). */
-[data-ui="glass"] [data-tone="light"] :focus-visible {
-  outline-color: var(--ink);
-}
 /* Pole bez własnej ramki: fokus widać po kursorze i linii pod polem. */
 [data-ui="glass"] [data-bare]:focus-visible {
   outline: none;
+}
+
+/*
+ * Dotyk: przycisk wygląda tak samo, ale łapie palec na co najmniej 44 px. Odstęp między
+ * sąsiadami musi zmieścić to, co wystaje, bo inaczej pola dotyku zachodzą na siebie.
+ */
+@utility hit-44 {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
+/* Szybkie stukanie w strzałki nie powiększa strony; powiększanie dwoma palcami działa. */
+@media (pointer: coarse) {
+  [data-ui="glass"] :is(button, a, label, select, summary) {
+    touch-action: manipulation;
+  }
+  /* Systemowe pole daty na iPhonie ma własną szerokość i wychodziłoby poza kolumnę. */
+  [data-ui="glass"] input[type="date"] {
+    appearance: none;
+  }
+}
+
+/*
+ * Układ pod palec także w szerokiej karcie (telefon obrócony w poziom, tablet): wąski
+ * kontener albo ekran dotykowy. Zwykłe rzeczy na telefon mają samo `@max-[600px]:`.
+ */
+@custom-variant touch {
+  @container (width < 600px) {
+    @slot;
+  }
+  @media (pointer: coarse) {
+    @slot;
+  }
 }
 
 .scene {
@@ -206,17 +247,20 @@
   background: radial-gradient(60% 60% at 50% 45%, var(--night-a), var(--night-b));
 }
 
-.scroll-thin::-webkit-scrollbar {
-  width: 10px;
-}
-.scroll-thin::-webkit-scrollbar-thumb {
-  background: rgb(23 24 28 / 0.28);
-  background-clip: padding-box;
-  border: 3px solid transparent;
-  border-radius: 9px;
-}
-.scroll-thin::-webkit-scrollbar-track {
-  margin-block: 30px;
+/* Tylko z myszą: na telefonie własny pasek zabierałby treści 10 px szerokości. */
+@media not (pointer: coarse) {
+  .scroll-thin::-webkit-scrollbar {
+    width: 10px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: rgb(23 24 28 / 0.28);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 9px;
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    margin-block: 30px;
+  }
 }
 
 /*
@@ -433,6 +477,16 @@ body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-butt
   font-weight: 500;
   color: #17181c;
   background: #fff;
+}
+@media (pointer: coarse) {
+  body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-button] {
+    position: relative;
+  }
+  body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-button]::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

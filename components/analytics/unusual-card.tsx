@@ -1,7 +1,7 @@
 import { Card, CardHint } from "@/components/analytics/card";
 import { EntryButton } from "@/components/analytics/entry-button";
 import { CategoryIcon } from "@/components/glass/category-icon";
-import { SPAN } from "@/components/glass/grid";
+import { SPAN, TOUCH_WRAP } from "@/components/glass/grid";
 import { expensesIn, type MonthScope } from "@/lib/analytics";
 import { shiftDay, toGrosze } from "@/lib/budget";
 import { monthOf } from "@/lib/calendar";
@@ -9,6 +9,7 @@ import { wholeMoney } from "@/lib/money";
 import { longDate } from "@/lib/piggy-bank";
 import { ruleTitle } from "@/lib/recurring-plan";
 import { HISTORY_DAYS, unusualExpenses, type UnusualExpense } from "@/lib/unusual";
+import { cn } from "@/lib/utils";
 
 /** Tyle mieści się obok kategorii. */
 const COUNT = 4;
@@ -39,7 +40,10 @@ function UnusualRow({ expense, today }: { expense: UnusualExpense; today: string
         <CategoryIcon category={category} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2.5">
-            <span title={name} className="truncate font-medium">
+            <span
+              title={name}
+              className={cn("truncate font-medium", TOUCH_WRAP)}
+            >
               {name}
             </span>
             <span className="font-semibold whitespace-nowrap tabular-nums">

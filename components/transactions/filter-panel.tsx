@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 const INPUT =
   "h-11 w-full min-w-0 rounded-2xl bg-white/60 px-3.5 text-base text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.6)] transition focus:bg-white/85";
 const CHIP =
-  "inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors [&_svg]:size-4";
+  "hit-44 inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors @max-[600px]:h-auto @max-[600px]:min-h-9 @max-[600px]:max-w-full @max-[600px]:py-1.5 @max-[600px]:text-left @max-[600px]:wrap-anywhere @max-[600px]:whitespace-normal [&_svg]:size-4 [&_svg]:shrink-0";
 
 const chipColor = (active: boolean) =>
   active ? "bg-ink text-white" : "bg-white/50 hover:bg-white/75";
@@ -125,13 +125,14 @@ export function FilterPanel({
       );
 
   return (
-    <div id={id} className="drop mt-4 grid gap-5 border-t border-ink-line pt-4 @3xl:grid-cols-2">
+    <div id={id} className="drop mt-4 grid grid-cols-1 gap-5 border-t border-ink-line pt-4 @3xl:grid-cols-2">
       <Group label="Rodzaj">
         <Segmented
           label="Rodzaj wpisów"
           options={KIND_OPTIONS}
           value={query.transfersOnly ? "transfer" : (query.type ?? "wszystko")}
           onChange={setKind}
+          className="@max-[600px]:[&>button]:flex-auto @max-[600px]:[&>button]:px-1 @max-[600px]:[&>button]:text-[13px]"
         />
         {!query.transfersOnly && (
           <Switch
@@ -170,14 +171,19 @@ export function FilterPanel({
         </div>
         <div className="grid grid-cols-2 gap-2 @3xl:max-w-sm">
           {(["from", "to"] as const).map((key) => (
-            <input
-              key={key}
-              type="date"
-              aria-label={key === "from" ? "Od dnia" : "Do dnia"}
-              value={query[key] ?? ""}
-              onChange={(e) => setDate(key)(e.target.value)}
-              className={INPUT}
-            />
+            <label key={key} className="grid min-w-0 gap-1">
+              {/* iPhone zostawia puste pole daty bez żadnego tekstu. */}
+              <span className="hidden text-[13px] text-ink-soft pointer-coarse:block">
+                {key === "from" ? "Od dnia" : "Do dnia"}
+              </span>
+              <input
+                type="date"
+                aria-label={key === "from" ? "Od dnia" : "Do dnia"}
+                value={query[key] ?? ""}
+                onChange={(e) => setDate(key)(e.target.value)}
+                className={INPUT}
+              />
+            </label>
           ))}
         </div>
       </Group>

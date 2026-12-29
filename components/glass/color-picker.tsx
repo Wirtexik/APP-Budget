@@ -29,7 +29,7 @@ export function ColorPicker({
           const color = key && PALETTE[key];
           const label = color ? color.label : "Bez koloru";
           return (
-            <label key={key ?? "brak"} title={label} className="relative size-10">
+            <label key={key ?? "brak"} title={label} className="hit-44 relative size-10">
               <input
                 type="radio"
                 name={name}

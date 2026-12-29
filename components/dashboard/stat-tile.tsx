@@ -9,9 +9,9 @@ import { wholeZloty } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const TILE =
-  "rise glow-card flex min-h-[168px] flex-col gap-0.5 rounded-[26px] p-5 transition-transform duration-[450ms] ease-spring hover:-translate-y-1";
+  "rise glow-card flex min-h-[168px] flex-col gap-0.5 rounded-[26px] p-5 transition-transform duration-[450ms] ease-spring hover:-translate-y-1 @max-[600px]:min-h-[148px] @max-[600px]:p-4";
 const FIGURE =
-  "mt-3.5 text-[clamp(23px,2.75cqi,32px)] leading-snug font-semibold tracking-[-0.035em] whitespace-nowrap";
+  "mt-3.5 text-[clamp(23px,2.75cqi,32px)] leading-snug font-semibold tracking-[-0.035em] whitespace-nowrap @max-[600px]:text-[clamp(19px,6.2cqi,25px)]";
 
 function TileIcon({ icon: Icon, accent }: { icon: LucideIcon; accent?: boolean }) {
   return (
@@ -40,7 +40,7 @@ function Sparkline({ values }: { values: number[] }) {
     <svg
       viewBox="0 0 74 30"
       aria-hidden
-      className="h-[30px] w-[74px] shrink-0 overflow-visible fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+      className="h-[30px] w-[74px] shrink-0 @max-[600px]:hidden overflow-visible fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
     >
       <path
         className="trace"

@@ -11,6 +11,7 @@ import {
   canShowMonth,
   chipOf,
   dayAfterKey,
+  dotOf,
   firstPicked,
   monthGrid,
   plannedPayments,
@@ -271,6 +272,14 @@ describe("wiersze dnia", () => {
     expect(chipOf(saved, byId, accounts, main)).toMatchObject({ title: "→ Wakacje", incoming: false });
     const payout = transferRow(transfer(TODAY, { from_account_id: "Revolut", to_account_id: "Konto główne", goal, goal_out: true }));
     expect(chipOf(payout, byId, accounts, main)).toMatchObject({ title: "← Wakacje", incoming: true });
+  });
+
+  it("na telefonie kropka mówi, co to było, a skarbonka nie udaje wydatku", () => {
+    const dot = (row: CalendarRow) => dotOf(row, TODAY, byId);
+    const own = groups(entry(TODAY, 20, "food"), entry(TODAY, 7_400, "pay"), entry(TODAY, 50, "piggy"), entry(TODAY, 350, "broke"));
+    expect(own.map(dot)).toEqual(["expense", "income", "moved", "moved"]);
+    expect([refund, transferRow(transfer(TODAY))].map(dot)).toEqual(["moved", "moved"]);
+    expect([...groups(entry("2026-12-24", 20, "food")), ...terms([rule("r")], term("r", "2026-12-24"))].map(dot)).toEqual(["planned", "planned"]);
   });
 
   it("przeciągnąć można wpis, ale nie opłatę za transfer, rozbicie skarbonki ani termin", () => {

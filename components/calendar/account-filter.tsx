@@ -12,7 +12,7 @@ export function AccountFilter() {
   return (
     <PillSelect
       aria-label="Konto"
-      className="w-48"
+      className="w-48 @max-[600px]:w-full"
       value={accountId ?? ""}
       onChange={(e) => show({ accountId: e.target.value || null })}
     >

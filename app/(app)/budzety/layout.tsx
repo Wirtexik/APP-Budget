@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { NewGoalButton } from "@/components/budgets/new-goal-button";
 import { NewLimitButton } from "@/components/budgets/new-limit-button";
+import { PHONE_ACTION } from "@/components/shell/phone-action";
 import { ViewHeader } from "@/components/shell/view-header";
 import { monthAndYear } from "@/lib/dashboard";
 import { warsawToday } from "@/lib/today";
@@ -30,8 +31,8 @@ export default function BudgetsLayout({
         }
         actions={
           <>
-            <NewGoalButton />
-            <NewLimitButton />
+            <NewGoalButton className={PHONE_ACTION} />
+            <NewLimitButton className={PHONE_ACTION} />
           </>
         }
       />

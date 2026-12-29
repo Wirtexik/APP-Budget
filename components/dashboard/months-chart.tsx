@@ -6,9 +6,9 @@ import { SPAN } from "@/components/glass/grid";
 import { Glow } from "@/components/glass/glow";
 import { Plot, PlotKey, PlotTable, barHeight } from "@/components/glass/plot";
 import { Segmented } from "@/components/glass/segmented";
-import { Tip } from "@/components/glass/tip";
+import { Tip, phoneAlign } from "@/components/glass/tip";
 import { axisTicks, type Flow } from "@/lib/dashboard";
-import { money, signedMoney } from "@/lib/money";
+import { money, signedMoney, signedZloty, wholeZloty } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 export interface MonthColumn extends Flow {
@@ -32,22 +32,26 @@ function Column({
   size,
   index,
   delay,
-  last,
+  count,
 }: {
   month: MonthColumn;
   /** Wysokość słupka dla kwoty. */
   size: (amount: number) => string;
   index: number;
   delay: string;
-  last: boolean;
+  /** Ile miesięcy jest na wykresie. */
+  count: number;
 }) {
+  const last = index === count - 1;
+  // Przy 12 miesiącach na telefonie mieści się co drugi podpis; ostatni jest zawsze.
+  const spare = count > 6 && (count - 1 - index) % 2 === 1;
   const lines = [
     label,
     `Przychody: ${money(income)}`,
     `Wydatki: ${money(expenses)}`,
     `Zostało: ${signedMoney(income - expenses)}`,
   ];
-  const bar = "bar w-[min(24px,30%)] rounded-t";
+  const bar = "bar w-[min(24px,30%)] rounded-t @max-[600px]:w-[min(24px,36%)]";
   const style = (amount: number, i: number) =>
     ({ height: size(amount), "--at": delay, "--i": i }) as CSSProperties;
 
@@ -67,12 +71,15 @@ function Column({
         aria-hidden
         className={cn(
           "absolute inset-x-0 top-full mt-2 text-center text-[13px]",
-          last ? "font-semibold" : "text-ink-soft"
+          last ? "font-semibold" : "text-ink-soft",
+          spare && "@max-[600px]:hidden"
         )}
       >
         {short}
       </span>
-      <Tip align={last ? "end" : "center"}>{lines.join("\n")}</Tip>
+      <Tip onTap align={last ? "end" : "center"} className={phoneAlign(index, count)}>
+        {lines.join("\n")}
+      </Tip>
     </li>
   );
 }
@@ -90,7 +97,7 @@ export function MonthsChart({ index, months }: { index: number; months: MonthCol
 
   return (
     <section
-      className={cn(SPAN.wide, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.wide, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />
@@ -133,7 +140,7 @@ export function MonthsChart({ index, months }: { index: number; months: MonthCol
                   size={size}
                   index={i}
                   delay={changed ? "0s" : "0.7s"}
-                  last={i === shown.length - 1}
+                  count={shown.length}
                 />
               ))}
             </ul>
@@ -146,6 +153,7 @@ export function MonthsChart({ index, months }: { index: number; months: MonthCol
               key,
               label,
               cells: [money(income), money(expenses), signedMoney(income - expenses)],
+              phoneCells: [wholeZloty(income), wholeZloty(expenses), signedZloty(income - expenses)],
             }))}
           />
         </>

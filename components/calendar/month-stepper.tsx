@@ -32,6 +32,7 @@ export function MonthStepper() {
       )}
       <Stepper
         label="Miesiąc"
+        className="@max-[600px]:flex-1"
         value={monthAndYear(month)}
         previous={step("Poprzedni miesiąc", -1)}
         next={step("Następny miesiąc", 1)}

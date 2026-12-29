@@ -6,6 +6,7 @@ import {
   shortSignedMoney,
   signedMoney,
   signedZloty,
+  thousands,
   tightMoney,
   wholeMoney,
   wholeZloty,
@@ -30,6 +31,11 @@ describe("kwoty", () => {
 
   it("w kratce kalendarza zostają złote, a drobne nie udają zera", () => {
     expect([18640, 120000, 99, 30, -30, 0].map(tightMoney).map(plain)).toEqual(["186", "1 200", "0,99", "0,30", "−0,30", "0"]);
+  });
+
+  it("saldo w kratce na telefonie skraca do tysięcy i nie zawyża", () => {
+    expect([74399, 99999, 100000, 2749900, 9999900, 12499900].map(thousands).map(plain)).toEqual(["743", "999", "1,0k", "27,4k", "99,9k", "124k"]);
+    expect([-125700, -45099, 30, -30, 0].map(thousands).map(plain)).toEqual(["−1,2k", "−450", "0,30", "−0,30", "0"]);
   });
 
   it("w zdaniach podaje pełne złote, a drobne dokładnie", () => {

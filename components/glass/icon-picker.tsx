@@ -26,7 +26,7 @@ export function IconPicker<K extends string>({
         {(Object.keys(icons) as K[]).map((key) => {
           const { icon: Icon, label } = icons[key];
           return (
-            <label key={key} title={label} className="relative size-10">
+            <label key={key} title={label} className="hit-44 relative size-10">
               <input
                 type="radio"
                 name={name}

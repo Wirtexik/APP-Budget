@@ -69,7 +69,7 @@ export function TaskItem({
     <li className={cn("grid gap-3 rounded-2xl p-3.5", className)}>
       <div className="flex items-center gap-3">
         <Avatar name={name} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 wrap-break-word">
           <p className="leading-snug font-medium">{taskText(task)}</p>
           <p className="text-[13px] text-ink-soft">{taskHint(task, today)}</p>
         </div>

@@ -8,7 +8,7 @@ export function PillSelect({ className, children, ...props }: ComponentProps<"se
   return (
     <span className={cn("relative", className)}>
       <select
-        className="h-11 w-full cursor-pointer appearance-none truncate rounded-full bg-white/50 pr-10 pl-[18px] text-[15px] font-medium text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.5)] transition-colors hover:bg-white/70"
+        className="h-11 w-full cursor-pointer appearance-none truncate rounded-full bg-white/50 pr-10 pl-[18px] text-[15px] font-medium text-ink pointer-coarse:text-base shadow-[inset_0_0_0_1px_rgb(255_255_255/0.5)] transition-colors hover:bg-white/70"
         {...props}
       >
         {children}

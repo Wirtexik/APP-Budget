@@ -3,7 +3,18 @@
 import { useBudgetEditor } from "@/components/budgets/budget-provider";
 import type { GoalDetails } from "@/components/budgets/goal-card";
 import { GoalIcon } from "@/components/budgets/goal-icon";
-import { ROW, ROW_BUTTON, ROW_ITEM } from "@/components/transactions/row-style";
+import {
+  PHONE_AMOUNT,
+  PHONE_DETAILS,
+  PHONE_ICON,
+  PHONE_NAME,
+  PHONE_ROW,
+  PHONE_TEXT,
+  ROW,
+  ROW_BUTTON,
+  ROW_ITEM,
+  ROW_TEXT,
+} from "@/components/transactions/row-style";
 import { toGrosze } from "@/lib/budget";
 import { pastDayLabel } from "@/lib/dashboard";
 import { moveAmount } from "@/lib/goals";
@@ -18,8 +29,8 @@ const collected = ({ goal, moves }: GoalDetails) =>
 export function ClosedGoals({ goals, today }: { goals: GoalDetails[]; today: string }) {
   const { openGoal } = useBudgetEditor();
   return (
-    <details className="glass-card rounded-[26px] p-5">
-      <summary className="cursor-pointer font-medium">Zakończone cele ({goals.length})</summary>
+    <details className="glass-card rounded-[26px] p-5 @max-[600px]:rounded-[22px] @max-[600px]:p-4">
+      <summary className="hit-44 cursor-pointer font-medium">Zakończone cele ({goals.length})</summary>
       <ul className="mt-3.5 grid grid-cols-1 gap-2">
         {goals.map((details) => {
           const { goal } = details;
@@ -28,21 +39,24 @@ export function ClosedGoals({ goals, today }: { goals: GoalDetails[]; today: str
               <button
                 type="button"
                 onClick={() => openGoal(details)}
-                className={cn(ROW, ROW_BUTTON)}
+                className={cn(ROW, ROW_BUTTON, PHONE_ROW)}
               >
                 <span
                   aria-hidden
-                  className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white"
+                  className={cn(
+                    "grid size-[38px] shrink-0 place-items-center rounded-full bg-white",
+                    PHONE_ICON
+                  )}
                 >
                   <GoalIcon goal={goal} className="size-[18px]" />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{goal.name}</span>
-                  <span className="block text-[13px] text-ink-soft">
+                <span className={cn(ROW_TEXT, PHONE_TEXT)}>
+                  <span className={cn("block truncate font-medium", PHONE_NAME)}>{goal.name}</span>
+                  <span className={cn("block text-[13px] text-ink-soft", PHONE_DETAILS)}>
                     zakończony {pastDayLabel(goal.closed_on ?? today, today)}
                   </span>
                 </span>
-                <span className="text-right">
+                <span className={cn("text-right", PHONE_AMOUNT)}>
                   <span className="block font-semibold whitespace-nowrap tabular-nums">
                     {money(collected(details))}
                   </span>

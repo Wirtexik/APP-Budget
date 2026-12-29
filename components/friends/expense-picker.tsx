@@ -141,8 +141,8 @@ export function ExpensePicker({
             }}
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[15px] font-medium">{expense.title}</span>
-              <span className="block truncate text-[13px] text-ink-soft">
+              <span className="block truncate text-[15px] font-medium max-sm:leading-snug max-sm:whitespace-normal wrap-break-word">{expense.title}</span>
+              <span className="block truncate text-[13px] text-ink-soft max-sm:leading-snug max-sm:whitespace-normal wrap-break-word">
                 {longDate(expense.date, today)} · {expense.category.name}
               </span>
             </span>

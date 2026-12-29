@@ -1,9 +1,11 @@
 "use client";
 
+import { TOUCH_WRAP } from "@/components/glass/grid";
 import type { SettlingItem } from "@/lib/alignment";
 import type { Id } from "@/lib/budget";
 import { pastDayLabel } from "@/lib/dashboard";
 import { signedMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 /**
  * Ostatnie ruchy na koncie przy wyrównaniu. Zaznaczone są już w podanej kwocie;
@@ -43,7 +45,7 @@ export function SettlingList({
                 onChange={(e) => toggle(id, e.target.checked)}
                 className="size-[18px] shrink-0 cursor-pointer accent-ink"
               />
-              <span className="min-w-0 flex-1 truncate text-[15px]">
+              <span className={cn("min-w-0 flex-1 truncate text-[15px]", TOUCH_WRAP)}>
                 {title}
                 <span className="text-[13px] text-ink-soft"> · {pastDayLabel(date, today)}</span>
               </span>

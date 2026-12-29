@@ -37,9 +37,15 @@ export function GlassDialog({
     }
   }, [open]);
 
-  // Kliknięcie w tło trafia w sam <dialog>, bo treść wypełnia go w całości.
+  // Kliknięcie w tło trafia w sam <dialog>, bo treść wypełnia go w całości. Liczy się też
+  // miejsce wciśnięcia, żeby zaznaczanie tekstu wyprowadzone poza okno go nie zamykało.
+  // Zamyka `click`, bo bez niego iPhone nie zgłasza dotknięcia tła.
+  const pressedBackdrop = useRef(false);
+  function onPress(e: MouseEvent<HTMLDialogElement>) {
+    pressedBackdrop.current = e.target === e.currentTarget;
+  }
   function onBackdrop(e: MouseEvent<HTMLDialogElement>) {
-    if (e.target === e.currentTarget && !locked) e.currentTarget.close();
+    if (e.target === e.currentTarget && pressedBackdrop.current && !locked) e.currentTarget.close();
   }
 
   return (
@@ -48,7 +54,8 @@ export function GlassDialog({
       aria-label={label}
       onClose={onClose}
       onCancel={(e) => locked && e.preventDefault()}
-      onMouseDown={onBackdrop}
+      onMouseDown={onPress}
+      onClick={onBackdrop}
       className={cn("sheet", className)}
     >
       {children}

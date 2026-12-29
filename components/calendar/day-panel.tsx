@@ -68,11 +68,11 @@ export function DayPanel({
       {balance === null ? (
         <p className="text-sm text-ink-soft">Salda z tego dnia aplikacja nie zna.</p>
       ) : (
-        <div>
+        <div className="@max-[600px]:flex @max-[600px]:flex-wrap @max-[600px]:items-baseline @max-[600px]:justify-between @max-[600px]:gap-x-3">
           <p className="text-sm text-ink-soft">{balanceLabel(date, today)}</p>
           <p
             className={cn(
-              "text-[27px] leading-tight font-semibold tracking-[-0.03em] whitespace-nowrap",
+              "text-[27px] leading-tight font-semibold tracking-[-0.03em] whitespace-nowrap @max-[600px]:text-xl",
               balance < 0 && "text-danger"
             )}
           >

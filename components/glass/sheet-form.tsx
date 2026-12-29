@@ -39,8 +39,8 @@ export function SheetHeader({
   onClose: () => void;
 }) {
   return (
-    <header className="flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
-      <h2 className="min-w-0 truncate text-xl font-semibold tracking-[-0.02em]">{title}</h2>
+    <header className="flex items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-7 sm:pt-6">
+      <h2 className="min-w-0 truncate text-xl font-semibold tracking-[-0.02em] wrap-break-word max-sm:leading-snug max-sm:whitespace-normal">{title}</h2>
       <button
         type="button"
         aria-label="Zamknij"

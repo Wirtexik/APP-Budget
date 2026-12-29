@@ -4,6 +4,7 @@ import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, PencilLine, Search, type LucideIcon } from "lucide-react";
 
+import { TOUCH_WRAP } from "@/components/glass/grid";
 import { ViewIcon } from "@/components/shell/view-icon";
 import { findAccount } from "@/lib/accounts";
 import { formatDate, type CategoryType } from "@/lib/budget";
@@ -15,6 +16,7 @@ import { EMPTY_QUERY, formatGrosze, historyParams } from "@/lib/history-query";
 import { money, signedMoney } from "@/lib/money";
 import { VIEWS, viewHref, type ViewId } from "@/lib/navigation";
 import { parseQuickEntry, type QuickEntry } from "@/lib/quick-entry";
+import { useKeyboardInset } from "@/lib/hooks/use-keyboard-inset";
 import { cn } from "@/lib/utils";
 
 interface Item {
@@ -55,6 +57,7 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const listId = useId();
+  const keyboard = useKeyboardInset();
   const [text, setText] = useState("");
   const [selected, setSelected] = useState(0);
 
@@ -141,27 +144,44 @@ export function CommandPalette({
   }
 
   return (
-    <div className="flex max-h-[70dvh] flex-col">
+    <div
+      className="flex max-h-[70dvh] flex-col"
+      // Klawiatura telefonu nie może zasłonić końca listy.
+      style={
+        keyboard
+          ? { maxHeight: `min(70dvh, calc(100dvh - ${keyboard}px - 2 * var(--shell-top)))` }
+          : undefined
+      }
+    >
       <div className="flex items-center gap-3 border-b border-ink-line px-5">
         <Search aria-hidden className="size-[18px] shrink-0 text-ink-soft" />
-        <input
-          data-autofocus
-          data-bare
-          role="combobox"
-          aria-expanded
-          aria-controls={listId}
-          aria-activedescendant={items[active] ? `${listId}-${items[active].key}` : undefined}
-          aria-label="Wpis albo nazwa widoku"
-          autoComplete="off"
-          placeholder="np. kawa 14,50 wczoraj albo obiad 38 gotówką"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setSelected(0);
-          }}
-          onKeyDown={onKeyDown}
-          className="h-16 w-full min-w-0 bg-transparent text-lg placeholder:text-ink-soft"
-        />
+        <span className="relative min-w-0 flex-1">
+          <input
+            data-autofocus
+            data-bare
+            role="combobox"
+            aria-expanded
+            aria-controls={listId}
+            aria-activedescendant={items[active] ? `${listId}-${items[active].key}` : undefined}
+            aria-label="Wpis albo nazwa widoku"
+            autoComplete="off"
+            placeholder="np. kawa 14,50 wczoraj albo obiad 38 gotówką"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setSelected(0);
+            }}
+            onKeyDown={onKeyDown}
+            className="peer h-16 w-full min-w-0 bg-transparent text-lg placeholder:text-ink-soft max-md:placeholder:text-transparent"
+          />
+          {/* Pełna podpowiedź nie mieści się na telefonie, a uciętej nie da się przewinąć. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 hidden items-center text-lg text-ink-soft max-md:peer-placeholder-shown:flex"
+          >
+            np. kawa 14,50 wczoraj
+          </span>
+        </span>
       </div>
       <ul id={listId} role="listbox" aria-label="Propozycje" className="overflow-y-auto overscroll-contain p-2.5">
         {items.map((item, i) => {
@@ -183,8 +203,10 @@ export function CommandPalette({
                 {Icon ? <Icon /> : <ViewIcon id={item.icon as ViewId} />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{item.title}</span>
-                <span className="block truncate text-[13px] text-ink-soft">{item.hint}</span>
+                <span className={cn("block truncate font-medium", TOUCH_WRAP)}>{item.title}</span>
+                <span className={cn("block truncate text-[13px] text-ink-soft", TOUCH_WRAP)}>
+                  {item.hint}
+                </span>
               </span>
               {item.amount && (
                 <span className="font-semibold whitespace-nowrap tabular-nums">{item.amount}</span>

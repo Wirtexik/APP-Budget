@@ -16,6 +16,9 @@ import { cn } from "@/lib/utils";
 const ROW =
   "relative flex h-11 w-full shrink-0 cursor-pointer items-center gap-3 rounded-2xl px-[15px] text-[15px] whitespace-nowrap transition-colors duration-200 [&_svg]:size-[18px] [&_svg]:shrink-0";
 
+/** Lista powiadomień otwiera się tuż obok menu. */
+export const sideNavWidth = (open: boolean) => (open ? 244 : 76);
+
 // Menu boczne (od 768 px). Zwinięte pokazuje same ikony, a podpisy zostają
 // w `title` i dla czytnika ekranu.
 export function SideNav({
@@ -52,10 +55,8 @@ export function SideNav({
     <aside
       ref={ref}
       data-tone="dark"
-      className={cn(
-        "relative isolate z-10 hidden shrink-0 rounded-[28px] text-white shadow-[0_30px_60px_-34px_rgb(0_0_0/0.7)] transition-[width] duration-500 ease-soft md:block",
-        open ? "w-[244px]" : "w-[76px]"
-      )}
+      className="relative isolate z-10 hidden shrink-0 rounded-[28px] text-white shadow-[0_30px_60px_-34px_rgb(0_0_0/0.7)] transition-[width] duration-500 ease-soft md:block"
+      style={{ width: sideNavWidth(open) }}
     >
       <Glass anchor="side" />
       <button

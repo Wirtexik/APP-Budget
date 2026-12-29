@@ -7,7 +7,7 @@ Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w 
 ## Ustalenia
 
 - **Nowy interfejs od zera**, jeden na komputer i telefon. Z obecnej aplikacji zostają: baza, wpisy, logika z `lib/`.
-- **Najpierw komputer, potem telefon.** Nowe widoki projektujemy tylko na komputer. Wyglądu na telefonie nie ruszamy, dopóki wersja na komputer nie będzie gotowa w całości; dopiero wtedy przenosimy ją na telefon (etap 8).
+- **Komputer i telefon razem.** Oba układy są gotowe, więc nowe rzeczy od razu robimy i sprawdzamy na obu ekranach. Zasady układu na telefonie są w „Telefon i dotyk” w [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Wszystko z prototypu.** Docelowo aplikacja ma każdy element i każdą funkcję z prototypu; niczego nie zastępujemy czymś innym. Element, którego dane powstają później, od razu stoi na swoim miejscu z napisem „etap N” i prowadzi do widoku, z którym zacznie działać.
 - **Praca na gałęzi `v2`.** `main` ze starą aplikacją działa do dnia przełączenia. Nowe widoki mają własne adresy (`/pulpit`, `/transakcje`…), a pod `/` do przełączenia zostaje stary interfejs.
 - **Baza: tylko dokładamy.** Nowe tabele i opcjonalne kolumny; istniejących wierszy nie zmieniamy ani nie usuwamy, więc stara wersja działa na tej samej bazie. Przed każdą migracją kopia, po niej porównanie liczby i sumy wpisów. Schemat każdej migracji najpierw do akceptacji.
@@ -16,7 +16,7 @@ Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w 
 
 ## Etapy
 
-Etapy 1–6 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele, Stałe płatności, Kalendarz, Analityka) oraz kategorie i hasło w Ustawieniach (etap 7) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
+Etapy 1–6 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele, Stałe płatności, Kalendarz, Analityka), kategorie i hasło w Ustawieniach (etap 7) oraz wersja na telefon (etap 8) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `build`) i akceptacja.
 
@@ -26,9 +26,8 @@ Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `b
 - [ ] Po wydaniu: eksport wszystkich danych do CSV jako kopia zapasowa.
 - [ ] Import z banku: **wstrzymany do decyzji, skąd brać dane.** Oficjalne pliki z banku raczej odpadają, bo są w nich numery kont. Do wyboru: wklejanie listy operacji skopiowanej ze strony banku, CSV czytany tylko w przeglądarce albo rezygnacja z importu. Niezależnie od źródła: podgląd, reguły kategorii i wykrywanie duplikatów. Szukamy ich po kwocie zapłaconej (`amount + refunded`, bo bank pokazuje całą), a także wśród przyjętych zwrotów. Otwierają go „Import z banku” i „Wczytaj wyciąg” na Pulpicie; do decyzji zostają zapowiedzią.
 
-### 8. Telefon i przełączenie
+### 8. Przełączenie
 
-- [ ] Wersja na telefon: wszystkie gotowe widoki dopasowane do małego ekranu i dotyku, a także dzwonek z powiadomieniami (dziś jest tylko w menu na komputerze).
 - [ ] Przełączenie `/` na nowy interfejs i usunięcie `components/desktop`, `components/mobile` oraz nieużywanego kodu.
 - [ ] Usunięcie kopii tabel sprzed migracji wersji 2.0: `drop schema kopia cascade`.
 - [ ] Usunięcie liczenia salda od dnia, gdy każde konto było już raz wyrównane (nie ma `opening_at` = null): `lib/server/settlement.ts`, `corrections` w `lib/balance-question.ts` i warunek w `account_balances()`.

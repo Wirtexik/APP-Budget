@@ -4,6 +4,7 @@ import type { KeyboardEvent } from "react";
 
 import { WEEK_GRID } from "@/components/calendar/calendar-grid";
 import { DayChip } from "@/components/calendar/day-chip";
+import { DayDots } from "@/components/calendar/day-dots";
 import type { Account } from "@/lib/accounts";
 import { DAY_MONTH, parseDateKey, type Category, type Id } from "@/lib/budget";
 import {
@@ -11,12 +12,13 @@ import {
   canMove,
   chipOf,
   dayAfterKey,
+  dotOf,
   isPlanned,
   monthOf,
   type CalendarDay,
 } from "@/lib/calendar";
 import { monthAndYear } from "@/lib/dashboard";
-import { tightMoney } from "@/lib/money";
+import { thousands, tightMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const WEEKDAYS = [
@@ -28,6 +30,8 @@ const WEEKDAYS = [
   ["Sob.", "sobota"],
   ["Niedz.", "niedziela"],
 ];
+/** Na telefonie „Niedz.” nie mieści się nad kratką. */
+const NARROW: Record<string, string> = { "Niedz.": "Ndz." };
 
 /** Tyle wierszy mieści kratka; gdy jest ich więcej, ostatnie miejsce zajmuje „i jeszcze 4”. */
 const ROWS = 3;
@@ -91,16 +95,19 @@ function DayCell({
         "flex min-h-[122px] min-w-0 cursor-pointer flex-col gap-[3px] rounded-[15px] px-1.5 pt-[7px] pb-1.5 transition-colors duration-200",
         date > today ? "bg-white/24" : "bg-white/50",
         monthOf(date) !== month && "opacity-55",
+        "@max-[600px]:min-h-[60px] @max-[600px]:items-center @max-[600px]:gap-px @max-[600px]:rounded-[13px] @max-[600px]:px-0 @max-[600px]:pt-[5px]",
+        picked && "@max-[600px]:bg-white/92",
         over ? "bg-white" : "hover:bg-white/72",
         (over || picked) && "shadow-[inset_0_0_0_2px_var(--ink)]"
       )}
     >
       {/* Ucięte saldo wprowadzałoby w błąd, więc w ciasnej kratce schodzi do drugiej linii. */}
-      <span className="flex flex-wrap items-center gap-x-1 px-[3px] pb-[3px] text-[13px]">
+      <span className="flex flex-wrap items-center gap-x-1 px-[3px] pb-[3px] text-[13px] @max-[600px]:contents">
         <span
           className={cn(
-            "text-[15px] font-semibold",
-            isToday && "-ml-[3px] rounded-[9px] bg-ink px-[7px] text-white"
+            "text-[15px] font-semibold @max-[600px]:min-w-6 @max-[600px]:text-center @max-[600px]:leading-[22px]",
+            isToday &&
+              "-ml-[3px] rounded-[9px] bg-ink px-[7px] text-white @max-[600px]:ml-0 @max-[600px]:px-[5px]"
           )}
         >
           {day.getDate()}
@@ -108,25 +115,31 @@ function DayCell({
         {balance !== null && (
           <span
             className={cn(
-              "ml-auto whitespace-nowrap tabular-nums",
+              "ml-auto whitespace-nowrap tabular-nums @max-[600px]:ml-0 @max-[600px]:text-xs",
               balance < 0 ? "font-semibold text-danger" : "text-ink-soft"
             )}
           >
-            {tightMoney(balance)}
+            <span className="@max-[600px]:hidden">{tightMoney(balance)}</span>
+            <span className="hidden @max-[600px]:inline">{thousands(balance)}</span>
           </span>
         )}
       </span>
-      {shown.map(({ row, chip }) => (
-        <DayChip
-          key={row.key}
-          row={row}
-          chip={chip}
-          planned={isPlanned(row, today)}
-          movable={canMove(row, categoryById)}
-          lifted={row.key === lifted}
-        />
-      ))}
-      {more > 0 && <span className="truncate pl-[7px] text-[13px] text-ink-soft">i jeszcze {more}</span>}
+      <span className="contents @max-[600px]:hidden">
+        {shown.map(({ row, chip }) => (
+          <DayChip
+            key={row.key}
+            row={row}
+            chip={chip}
+            planned={isPlanned(row, today)}
+            movable={canMove(row, categoryById)}
+            lifted={row.key === lifted}
+          />
+        ))}
+        {more > 0 && (
+          <span className="truncate pl-[7px] text-[13px] text-ink-soft">i jeszcze {more}</span>
+        )}
+      </span>
+      <DayDots kinds={rows.map((row) => dotOf(row, today, categoryById))} />
     </div>
   );
 }
@@ -163,12 +176,13 @@ export function MonthGrid({
       role="grid"
       aria-label={monthAndYear(context.month)}
       onKeyDown={onKeyDown}
-      className="grid gap-[5px] select-none"
+      className="grid gap-[5px] select-none @max-[600px]:gap-[3px]"
     >
       <div role="row" className={cn(WEEK_GRID, "pt-0.5 pb-0.5 text-[13px] text-ink-soft")}>
         {WEEKDAYS.map(([short, name]) => (
-          <span key={name} role="columnheader" aria-label={name} className="px-[9px]">
-            {short}
+          <span key={name} role="columnheader" aria-label={name} className="px-[9px] @max-[600px]:px-0 @max-[600px]:text-center">
+            <span className={cn(short in NARROW && "@max-[600px]:hidden")}>{short}</span>
+            {short in NARROW && <span className="hidden @max-[600px]:inline">{NARROW[short]}</span>}
           </span>
         ))}
       </div>

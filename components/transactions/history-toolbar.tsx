@@ -170,8 +170,15 @@ export function HistoryToolbar({
             onBlur={finishTyping}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="h-11 w-full rounded-full bg-white/60 pr-12 pl-11 text-base text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.6)] transition placeholder:text-ink-soft focus:bg-white/85"
+            className="peer h-11 w-full rounded-full bg-white/60 pr-12 pl-11 text-base text-ink @max-[600px]:placeholder-shown:pr-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.6)] transition placeholder:text-ink-soft focus:bg-white/85 @max-[600px]:placeholder:text-transparent"
           />
+          {/* Pełna podpowiedź nie mieści się na telefonie. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-11 hidden items-center text-ink-soft @max-[600px]:peer-placeholder-shown:flex"
+          >
+            np. kawa albo jedzenie
+          </span>
           {text && (
             <button
               type="button"
@@ -189,7 +196,7 @@ export function HistoryToolbar({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
-          className={glassButton({ tone: "light" })}
+          className={cn(glassButton({ tone: "light" }), "@max-[600px]:px-3.5")}
         >
           <ListFilter aria-hidden />
           Filtry
@@ -200,9 +207,10 @@ export function HistoryToolbar({
           )}
         </button>
 
+        {/* Na najwęższych telefonach kolejność ma osobny rząd, a przełącznik stoi obok „Filtry”. */}
         <PillSelect
           aria-label="Kolejność"
-          className="min-w-40 flex-1 sm:flex-none"
+          className="min-w-40 flex-1 sm:flex-none @max-[600px]:min-w-[196px] @max-[360px]:order-last @max-[360px]:basis-full @max-[600px]:[&_select]:pr-9 @max-[600px]:[&_select]:pl-3.5"
           value={query.sort ?? "date_desc"}
           onChange={(e) => {
             const sort = e.target.value as SortKey;
@@ -239,10 +247,10 @@ export function HistoryToolbar({
                 type="button"
                 aria-label={`Usuń filtr: ${filter.label}`}
                 onClick={() => onChange(filter.without)}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-ink pr-2.5 pl-3.5 text-sm font-medium text-white"
+                className="hit-44 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-ink pr-2.5 pl-3.5 text-sm font-medium text-white @max-[600px]:h-auto @max-[600px]:min-h-9 @max-[600px]:max-w-full @max-[600px]:rounded-2xl @max-[600px]:py-1 @max-[600px]:text-left @max-[600px]:wrap-anywhere"
               >
                 {filter.label}
-                <X aria-hidden className="size-3.5" />
+                <X aria-hidden className="size-3.5 shrink-0" />
               </button>
             </li>
           ))}
@@ -250,7 +258,7 @@ export function HistoryToolbar({
             <button
               type="button"
               onClick={clearAll}
-              className={cn("h-8 cursor-pointer rounded-full px-2 text-sm font-medium underline-offset-4 hover:underline")}
+              className="hit-44 h-8 cursor-pointer rounded-full px-2 text-sm font-medium underline-offset-4 hover:underline"
             >
               Wyczyść wszystko
             </button>

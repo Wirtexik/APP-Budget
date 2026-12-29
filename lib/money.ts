@@ -31,6 +31,17 @@ export const signedZloty = (grosze: number) =>
 export const tightMoney = (grosze: number) =>
   grosze !== 0 && Math.abs(grosze) < 100 ? money(grosze).replace(/\szł$/, "") : wholeZloty(grosze);
 
+/**
+ * Saldo na miarę kratki kalendarza w telefonie: „743”, „27,4k”, „124k”. Końcówkę ucinamy,
+ * a nie zaokrąglamy, żeby skrót nie pokazywał więcej, niż jest.
+ */
+export function thousands(grosze: number) {
+  const zloty = Math.floor(Math.abs(grosze) / 100);
+  if (zloty < 1000) return tightMoney(zloty > 0 ? Math.sign(grosze) * zloty * 100 : grosze);
+  const short = zloty < 100_000 ? (Math.floor(zloty / 100) / 10).toFixed(1) : `${Math.floor(zloty / 1000)}`;
+  return `${grosze < 0 ? "−" : ""}${short.replace(".", ",")}k`;
+}
+
 /** Ze znakiem: „+800,00 zł”, „−45,00 zł”; zero bez znaku. */
 export const signedMoney = (grosze: number) =>
   `${grosze > 0 ? "+" : grosze < 0 ? "−" : ""}${money(Math.abs(grosze))}`;

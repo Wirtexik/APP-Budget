@@ -68,7 +68,7 @@ export function HeroCard({
       data-tone="dark"
       className={cn(
         SPAN.wide,
-        "rise glow-card glass-accent grid min-h-[330px] items-center gap-5 rounded-[26px] p-7 text-white @min-[560px]:grid-cols-[minmax(0,1fr)_262px]"
+        "rise glow-card glass-accent grid min-h-[330px] items-center gap-5 rounded-[26px] p-7 text-white @min-[560px]:grid-cols-[minmax(0,1fr)_262px] @max-[600px]:min-h-0 @max-[600px]:grid-cols-1 @max-[600px]:gap-4 @max-[600px]:p-5 @max-[600px]:[&>:last-child]:order-first"
       )}
       style={{ "--i": 1 } as CSSProperties}
     >
@@ -85,7 +85,7 @@ export function HeroCard({
           {!paymentsKnown && " Zaplanowanych płatności nie udało się wczytać."}
         </p>
 
-        <dl className="mt-[18px] mb-5 flex flex-wrap gap-x-[26px] gap-y-3">
+        <dl className="mt-[18px] mb-5 flex flex-wrap gap-x-[26px] gap-y-3 @max-[600px]:grid @max-[600px]:grid-cols-2 @max-[600px]:gap-x-3">
           {leftFigures(outlook).map((figure) => (
             <Stat key={figure.label} {...figure} />
           ))}
@@ -93,7 +93,7 @@ export function HeroCard({
           {incoming > 0 && <Stat label="wpływy przed Tobą" value={incoming} />}
         </dl>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap gap-2.5 @max-[600px]:gap-2 @max-[600px]:*:flex-1 @max-[600px]:*:px-3">
           <Link href="/budzety" className={glassButton({ tone: "white" })}>
             Zobacz budżety
             <ArrowUpRight aria-hidden />

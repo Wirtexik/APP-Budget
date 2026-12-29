@@ -106,7 +106,7 @@ export function Orbit({
               <Link
                 href={href}
                 aria-label={`${label}: ${details.join(", ")}`}
-                className="group/tip pop relative block rounded-full"
+                className="hit-44 group/tip pop relative block rounded-full"
                 style={{ "--i": i } as CSSProperties}
               >
                 <span
@@ -128,7 +128,7 @@ export function Orbit({
                     <Icon aria-hidden className="size-[18px]" />
                   )}
                 </span>
-                <Tip>{[label, ...details].join("\n")}</Tip>
+                <Tip className="@max-[600px]:hidden">{[label, ...details].join("\n")}</Tip>
               </Link>
             </li>
           );

@@ -2,7 +2,7 @@
 
 Aplikacja do prowadzenia domowego budżetu (przychody, wydatki, kategorie, historia, raporty). Interfejs po polsku.
 
-Ten plik opisuje to, **co działa dziś**: jedną warstwę danych i dwa interfejsy, komputerowy i mobilny. Trwa przebudowa na wersję 2.0 z jednym nowym interfejsem (gałąź `v2`); jej ustalenia i etapy są w [DO_ZROBIENIA.md](DO_ZROBIENIA.md), a wzór wyglądu w [design/v2/index.html](design/v2/index.html). Baza, `lib/` i konwencje poniżej obowiązują w obu wersjach; oba obecne interfejsy znikną po przełączeniu.
+Ten plik opisuje to, **co działa dziś**: wspólną warstwę danych i dwa interfejsy. Stary stoi pod `/` i jest osobny na komputer i na telefon. Nowy, czyli wersja 2.0 (gałąź `v2`), jest jeden na wszystkie ekrany, ma własne adresy i po przełączeniu zastąpi stary. Ustalenia i otwarte zadania są w [DO_ZROBIENIA.md](DO_ZROBIENIA.md), a wzór wyglądu w [design/v2/index.html](design/v2/index.html). Baza, `lib/` i konwencje poniżej obowiązują w obu wersjach.
 
 ## Stack
 
@@ -76,7 +76,7 @@ Zasady, na których opiera się cała aplikacja:
 
 ## Funkcje
 
-Opisy poniżej dotyczą wersji komputerowej (poza „Wyborem wersji” i „Motywem”). Wersja mobilna ma te same dane, zasady i URL, a różni się układem – patrz „Wersja mobilna”.
+Opisy poniżej dotyczą starego interfejsu pod `/`, w wersji komputerowej (poza „Wyborem wersji” i „Motywem”). Jego wersja mobilna ma te same dane, zasady i URL, a różni się układem – patrz „Stary interfejs mobilny”.
 
 **Stan widoku w URL** (`lib/dashboard-url.ts`, hook `useDashboardUrl`): aktywna zakładka, oglądany okres i filtry Historii, np. `/?widok=historia&rok=2026&miesiac=9&q=kino&typ=wydatek&stale=1&cat=id1,id2&sort=amount_desc`. Wartości domyślne (Kokpit, bieżący miesiąc, brak filtrów) nie trafiają do URL, błędne wracają do domyślnych. Zmiana zakładki dodaje wpis w historii (`pushState`, „Wstecz” cofa do poprzedniej zakładki), okres i filtry podmieniają bieżący (`replaceState`). „Wstecz” przywraca poprzedni wpis w całości, łącznie z okresem i filtrami.
 
@@ -105,9 +105,9 @@ Opisy poniżej dotyczą wersji komputerowej (poza „Wyborem wersji” i „Moty
 
 **Wybór wersji** (komputerowa / mobilna) – po stronie klienta, bez `proxy.ts` i User-Agent (`lib/ui-variant.ts`, hook `useUiVariant`). Ręczny wybór w `localStorage` (`wersja`) ma pierwszeństwo; bez niego decyduje `matchMedia("(max-width: 767px)")`, na bieżąco (obrót tabletu, zwężenie okna). Powód: sesja Supabase jest w przeglądarce, więc pulpit i tak renderuje się dopiero po jej sprawdzeniu, a serwer nie ma nic do pokazania wcześniej; `/` zostaje statyczne. Grupy tras `(desktop)`/`(mobile)` pod tym samym `/` odpadają (konflikt ścieżek). Przełącznik „Automatycznie / Komputerowa / Mobilna” (`UI_CHOICES`) jest w menu konta na desktopie (`AccountMenu` w nagłówku: login, wersja, wylogowanie) i w mobilnym ekranie „Więcej”. Przełączenie nie gubi stanu: widok, okres i filtry są w URL, a dane w providerze nad obiema wersjami.
 
-## Wersja 2.0 (w budowie, gałąź `v2`)
+## Wersja 2.0 (przed przełączeniem, gałąź `v2`)
 
-Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod `/` do etapu przełączenia. Nowe widoki powstają najpierw na komputer, a dopasowanie do telefonu to osobny etap na końcu. Lista widoków, ich adresy, miejsce w menu i odpowiednik w starej wersji są w jednym pliku, `lib/navigation.ts`. Widok, którego jeszcze nie ma, pokazuje `app/(app)/[widok]/page.tsx` z odnośnikiem do starej wersji; gotowy dostaje własny folder (np. `app/(app)/transakcje/`), który ma pierwszeństwo.
+Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod `/` do etapu przełączenia. Lista widoków, ich adresy, miejsce w menu i odpowiednik w starej wersji są w jednym pliku, `lib/navigation.ts`. Widok, którego jeszcze nie ma, pokazuje `app/(app)/[widok]/page.tsx` z odnośnikiem do starej wersji; gotowy dostaje własny folder (np. `app/(app)/transakcje/`), który ma pierwszeństwo.
 
 **Sesja** jest w ciasteczkach (`@supabase/ssr`), więc widzi ją i przeglądarka (`lib/supabase.ts`), i serwer (`lib/server/session.ts`). `proxy.ts` działa przed widokami 2.0 i `/login`: odświeża wygasłą sesję (komponent serwerowy nie może zapisać ciasteczek) i kieruje niezalogowanych na `/login`, a zalogowanych stamtąd na `/pulpit`. Nowy widok trzeba dopisać do `matcher`; pilnuje tego `lib/navigation.test.ts`. Każde czytanie danych na serwerze zaczyna się od `requireSession()` (układ nie wykonuje się ponownie przy zmianie widoku, więc nie jest zabezpieczeniem), a dane i tak chroni RLS. Ciasteczka mają `Secure` tylko przy HTTPS (`lib/session-cookies.ts`).
 
@@ -116,6 +116,16 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 **Powłoka** (`components/shell/`): menu boczne od 768 px (stan zwinięcia w ciasteczku `menu`, więc serwer od razu renderuje właściwą szerokość), niżej dolny pasek z „Więcej” (natywny `popover`). Przewija się szklana tafla, nie strona. Powłoka raz po otwarciu wykonuje należne zlecenia stałe (`useDueRecurring`). Stoją w niej też okna dostępne z każdego widoku: `DictionaryProvider` (kategorie, konta, cele i pamięć opisów dla formularzy), `BalanceQuestionProvider` (pytanie o saldo), `NotificationsProvider` (powiadomienia i lista znajomych), `FriendProvider` (przelewy ze znajomymi), `EntryProvider` (wpis i Ctrl K), `TransferProvider`, `BudgetProvider` (limity i cele) i `RecurringProvider` (stałe płatności). Formularze w oknach mają wspólny szkielet `SheetForm`: tytuł, przewijana treść, błąd i usuwanie z potwierdzeniem w miejscu. Okno bez formularza bierze z niego sam nagłówek (`SheetHeader`).
 
 **Wygląd** (`app/glass.css`): tokeny pod `[data-ui="glass"]`, bez wpływu na stare interfejsy i niezależnie od ich motywu. Szkło (`.glass`, komponent `Glass`) to obraz tła rozmyty raz (`app/tlo/szklo.jpg`) i ustawiony dokładnie nad ostrym (`scena.jpg`). Zasady płynności: bez `backdrop-filter`, bez animowanego `filter: blur`, animujemy tylko `transform` i `opacity`; pomiary zawsze na czystym profilu przeglądarki, bo za drugim razem efekty są już przygotowane. Jedyny wyjątek to kreski pierścienia i linii trendu na Pulpicie: odmalowują się na małym polu i w pomiarze nie gubią klatek. Wspólny ruch i dodatki: liczby wjeżdżające jak w liczniku (`RollingNumber`, same klasy CSS), dymki (`Tip`), blask karty pod kursorem (`GlowArea`). W czasie animacji startowej ruch widoku czeka (`data-start="waiting"`).
+
+**Telefon i dotyk.** Nie ma osobnych widoków na telefon: układ tych samych kart i okien zmienia CSS, a tylko kilka elementów widać na jednym z ekranów, np. dolny pasek albo kropki w Kalendarzu. Wygląd na komputerze się przez to nie zmienił. Wzorem był klikalny prototyp zaakceptowany 2026-12-29.
+- *Warunki w klasach* są cztery. `@max-[600px]:` patrzy na szerokość przewijanej tafli, a nie okna, więc działa też w wąskim oknie z rozwiniętym menu. Powłoka i nagłówek widoku przełączają się razem z menu (`max-md:`, 768 px). `pointer-coarse:` to ekran dotykowy o dowolnej szerokości. Własny wariant `touch:` (`app/glass.css`) łączy wąską taflę z dotykiem i jest dla tego, co musi działać pod palcem także na telefonie trzymanym poziomo i na tablecie.
+- *Powłoka.* W dolnym pasku są trzy widoki, „+” (nowy wpis) i „Więcej” z resztą. Lupa, czyli paleta z Ctrl K, i dzwonek stoją w nagłówku każdego widoku (`HeaderButtons`).
+- *Pole dotyku* ma co najmniej 44 px. Mniejszym przyciskom powiększa je klasa `hit-44`, bez zmiany wyglądu. Wyjątki to kratki mapy dni w Analityce (26 px) i Kalendarza, które na wąskim telefonie mają 32–42 px szerokości, ale 60 px wysokości.
+- *Nazwy się zawijają*, zamiast kończyć wielokropkiem (`TOUCH_WRAP`), bo na dotyku nie ma dymka z całością. Wiersze list mają wspólny układ (`PHONE_*` w `components/transactions/row-style.ts`): nazwa z kwotą, a pod nimi szczegóły na całą szerokość. Gdy najdłuższe słowo nie mieści się obok kwoty, kwota schodzi niżej.
+- *Listy „Więcej” i powiadomień* to natywny `popover`. `PopoverShield` sprawia, że dotknięcie obok tylko zamyka listę, a nie otwiera przy okazji tego, co leży pod palcem.
+- *Treść szersza niż karta* (mapa dni, wykres roku) przewija się w bok i zaczyna od najnowszych danych (`SideScroll`).
+- *Wcięcia i klawiatura.* Marginesy powłoki (`--shell-*`) są co najmniej takie jak wcięcie ekranu, także z boku po obróceniu telefonu. Stopkę okna nad klawiaturę iPhone'a podnosi `useKeyboardInset`.
+- *Komunikaty* zostają u góry i można je zsunąć palcem. Na dole chowałyby się pod otwartą listą powiadomień, a tuż pod nagłówkiem zasłaniałyby przyciski widoku.
 
 **Pulpit** (`app/(app)/pulpit/`, `components/dashboard/`): zawsze bieżący miesiąc, układ z prototypu. Obliczenia są w `lib/dashboard.ts`, zdania karty głównej w `lib/month-message.ts`, kolory kategorii na wykresach w `lib/chart-colors.ts`.
 - *Granicą jest dziś.* Wpisy do dziś to przychody i wydatki, a zlecenia stałe i wpisy z przyszłą datą (30 dni naprzód) to płatności przed nami. Suma wydatków bywa więc niższa niż w Transakcjach z okresem „Ten miesiąc”, który obejmuje też wpisy z przyszłą datą.
@@ -149,7 +159,7 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 **Kalendarz** (`app/(app)/kalendarz/`, `components/calendar/`). Miesiąc dzień po dniu, a obok wybrany dzień z jego wpisami; w węższym oknie dzień schodzi pod miesiąc.
 - *Adres* ma miesiąc i konto (`miesiac`, `konto`), wybrany dzień jest tylko w przeglądarce. Kontrolki stoją w układzie, a siatka na stronie, więc wspólny stan daje im `CalendarNav`. Naprzód można przejść tak daleko, jak znane są terminy stałych płatności, czyli około 11 miesięcy (`canShowMonth`).
 - *Saldo dnia* (`lib/calendar.ts`): dzisiejsze to suma widocznych kont, czyli kafel „Na kontach”, albo saldo wybranego konta. Wcześniejsze dni liczą się od niego wstecz, jak linia trendu na Pulpicie. Od jutra dochodzą wpisy z przyszłą datą i terminy stałych płatności; zwykłych wydatków Kalendarz nie zgaduje. Dni sprzed pierwszego wpisu i pierwszego podanego salda nie mają kwoty, bo byłaby zmyślona.
-- *Kratka* mieści trzy wiersze albo dwa i „i jeszcze N”: wpisy i płatności od największej kwoty, a pod nimi transfery i zwroty. Wydatek ze zwrotem ma tu kwotę zapłaconą (`movedAmount`), bo tyle zeszło z konta tego dnia, a w panelu dnia koszt po zwrocie, jak w Transakcjach. Saldo nigdy nie jest ucięte wielokropkiem: w ciasnej kratce przechodzi do drugiej linii.
+- *Kratka* mieści trzy wiersze albo dwa i „i jeszcze N”: wpisy i płatności od największej kwoty, a pod nimi transfery i zwroty. Wydatek ze zwrotem ma tu kwotę zapłaconą (`movedAmount`), bo tyle zeszło z konta tego dnia, a w panelu dnia koszt po zwrocie, jak w Transakcjach. Saldo nigdy nie jest ucięte wielokropkiem: w ciasnej kratce przechodzi do drugiej linii. Na telefonie kratka ma tylko dzień, skrócone saldo („27,4k”, `thousands` w `lib/money.ts`) i po kropce na wiersz, najwyżej cztery (`DayDots`), a nazwy i kwoty są w panelu wybranego dnia.
 - *Zaplanowana stała płatność* w panelu dnia otwiera po kliknięciu swoją edycję, a najbliższy jej termin ma też „Zapłacone”.
 - *Przeciąganie* (`useEntryDrag`, `useDayMoves`) działa myszą, z kratki i z panelu dnia, a takie same wpisy przechodzą razem. Z klawiatury i dotykiem dzień zmienia się w oknie wpisu. Nie da się przeciągnąć terminu stałej płatności, transferu, jego opłaty, zwrotu ani rozbicia skarbonki (`canMove`, `fixedDayReason`). Wpis od razu stoi na nowym dniu (`useOptimistic`), a salda przychodzą z odpowiedzią serwera.
 - *Zapis i „Cofnij”* (`lib/day-move.ts`, `lib/server/day-moves.ts`): przeniesienie zmienia tylko datę i przechodzi przez `settle`. Cofnięcie oddaje dawny dzień i dawną ukrytą chwilę, z tą samą odpowiedzią na pytanie o saldo. Sama dawna data nie wystarcza: odpowiedź zostałaby we wpisie i przy następnej zmianie saldo policzyłoby się źle. Pilnuje tego symulacja w `lib/day-move.test.ts`.
@@ -164,7 +174,7 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Nietypowe wydatki* (`lib/unusual.ts`): ręczny wpis porównany z takimi samymi z 12 miesięcy, a gdy ich nie ma, z kategorią. Pierwszy zakup w nowej kategorii (lodówka) porównuje się ze zwykłym zakupem.
 - *Progi prognozy i nietypowych wydatków* są dobrane na symulacji losowych budżetów o różnych zwyczajach i tylko tak należy je zmieniać. Próg, który wyglądał rozsądnie, brał cotygodniowe zakupy dużej rodziny za jednorazowe.
 - *Rok:* średnia, najdroższy i najtańszy miesiąc liczą się z zamkniętych miesięcy zapisanych w całości, gdy są co najmniej dwa. „Największe wydatki” roku są bez stałych płatności, bo inaczej byłby to trzy razy czynsz.
-- *Mapa dni* (`lib/day-map.ts`) obejmuje cały rok, bez stałych płatności. Odcienie zależą od zwykłych wydatków danej osoby, a dzień sprzed pierwszego wpisu jest pusty, a nie „bez wydatków”. Kliknięcie otwiera wszystkie wydatki dnia, więc suma w Transakcjach bywa większa. Tab wchodzi na jedną kratkę, a dalej chodzą po nich strzałki.
+- *Mapa dni* (`lib/day-map.ts`) obejmuje cały rok, bez stałych płatności. Odcienie zależą od zwykłych wydatków danej osoby, a dzień sprzed pierwszego wpisu jest pusty, a nie „bez wydatków”. Kliknięcie otwiera wszystkie wydatki dnia, więc suma w Transakcjach bywa większa. Tab wchodzi na jedną kratkę, a dalej chodzą po nich strzałki. Na dotyku dotknięcie tylko pokazuje dzień pod mapą, a do wpisów prowadzi stamtąd osobny przycisk.
 - *Zdania* są w `lib/report-message.ts`. Własnych nazw kategorii nie umiemy odmienić, więc jest „na kategorię Siłownia”.
 
 **Konta i transfery** (`app/(app)/konta/`, `components/accounts/`). Dwa pierwsze konta zakłada `loadAccounts` przy pierwszym otwarciu dowolnego widoku. Zasady sald są w części „Baza danych”.
@@ -194,13 +204,12 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 - *Usunięcie znajomego* zostawia przyjęte przelewy u obu osób. Nieprzyjęte wracają do nadawców jak odrzucone, a prośby znikają.
 - *Czytanie* jest w `lib/server/friend-transfers.ts`, a decyzje w `lib/server/friend-decisions.ts`. Wspólny wiersz i własny wpis zapisuje zawsze jedna funkcja bazy, a nie kilka zapytań z serwera.
 
-**Powiadomienia** (`components/notifications/`): dzwonek w menu bocznym liczy sprawy do decyzji i nieprzeczytane informacje. Jedne i drugie wynikają ze stanu, więc nieaktualne znikają same na każdym urządzeniu.
+**Powiadomienia** (`components/notifications/`): dzwonek w menu bocznym, a na telefonie w nagłówku widoku, liczy sprawy do decyzji i nieprzeczytane informacje. Jedne i drugie wynikają ze stanu, więc nieaktualne znikają same na każdym urządzeniu. Oba dzwonki otwierają tę samą listę (`NotificationsPanel` w powłoce).
 - *Sprawy do decyzji* (`lib/notifications.ts`) to zaproszenia, prośby i przelewy od znajomych. Załatwia się je wprost z listy i dopiero wtedy schodzą z licznika.
 - *Informacje* (`lib/notices.ts`) to przekroczony limit, jutrzejsza płatność i cel, który w ostatnich 7 dniach przeszedł 25, 50, 75 albo 100%. Klucz opisuje stan, np. miesiąc i kwotę limitu, więc nowa sytuacja jest znów nieprzeczytana. Otwarcie listy zapisuje klucze w `seen_notices`, a dawne sprząta (`lib/server/notices.ts`).
 - *Odświeżanie:* po otwarciu aplikacji, po każdym zapisie, na sygnał z bazy (`useLiveSignal`) i po powrocie do karty. Sygnał odświeża też otwarty widok. Bez niego działa cała reszta.
 - *Komunikat* przy otwartej aplikacji pokazuje się przy nowej sprawie do decyzji i przekroczonym limicie. O wpłacie na cel i zaplanowanej płatności mówi już komunikat po ich zapisaniu.
 - *Dane* daje trasa `GET /powiadomienia`, a nie akcja serwera: akcje przeglądarka wysyła po kolei, więc pobieranie czekałoby na trwający zapis. Błąd przy informacjach nie zabiera spraw do decyzji.
-- Na telefonie dzwonka jeszcze nie ma; sprawy do decyzji są też w widoku Znajomi.
 
 **Wpisy i Ctrl K** (`components/entry/`, `app/(app)/wpisy/`). `EntryProvider` stoi w powłoce, więc okno wpisu i paletę Ctrl K otwiera każdy widok przez `useEntryEditor()` (`openNew`, `openEdit`, `openPalette`).
 - *Zapis* robią akcje serwera (`saveEntryAction`, `deleteEntryAction`). To publiczne punkty wejścia, więc każda sama sprawdza sesję i dane (`lib/entry-input.ts`), a `reply` (`lib/server/reply.ts`) przez `refresh()` od razu odsyła odświeżony widok. Kategoria domyślna albo nowa, wpisana w oknie, powstaje dopiero razem z wpisem (`resolveCategory` w `lib/server/categories.ts`).
@@ -226,9 +235,9 @@ Jeden interfejs na komputer i telefon, pod własnymi adresami; stary działa pod
 
 **Bezpieczeństwo:** nagłówki w `next.config.ts` (tylko produkcja: strony nie da się osadzić w cudzej), publiczna rejestracja w Supabase wyłączona.
 
-## Wersja mobilna
+## Stary interfejs mobilny
 
-Korzeń to `MobileApp` (`components/mobile/mobile-app.tsx`), renderowany przez `AppShell` dla `variant === "mobile"`. Ten sam provider danych, hooki i `lib/` co na komputerze; własne są tylko komponenty. Układ poszczególnych ekranów opisują komentarze w plikach.
+Działa pod `/` i zniknie po przełączeniu; nowy opisuje „Telefon i dotyk” wyżej. Korzeń to `MobileApp` (`components/mobile/mobile-app.tsx`), renderowany przez `AppShell` dla `variant === "mobile"`. Ten sam provider danych, hooki i `lib/` co na komputerze; własne są tylko komponenty. Układ poszczególnych ekranów opisują komentarze w plikach.
 
 **Widoki:** Kokpit (saldo z wykresem dzień po dniu z `balanceSeries`, przychody, wydatki, pasek budżetu), Historia (lista po dniach z `groupByDay`), Zlecenia, Raporty, a jako nakładki „Więcej” (konto, skarbonka, kategorie, wygląd, wersja) i listy przychodów lub wydatków. Przełącza je dolny pasek, przesunięcie w bok (`useViewSwipe`) albo „Wstecz”.
 
@@ -269,10 +278,11 @@ public/icons/           ikony PWA: 192, 512 i maskable 512 (z design/ikony/rende
 components/
   auth/session-gate.tsx bramka sesji (klient): sprawdzenie sesji, listener, przekierowanie
                         na /login; sesja dla dzieci przez useSession()
-  glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło (grid.ts – siatka kart, sheet-form.tsx –
-                        szkielet formularza w oknie, plot.tsx – części wykresów, icon-picker.tsx
-                        i color-picker.tsx – wybór wyglądu konta, celu i kategorii), powłoka z menu, animacja startowa,
-                        formularz logowania
+  glass/, shell/, start/, login/   wersja 2.0: kontrolki i szkło (grid.ts – siatka kart i zawijanie nazw
+                        na dotyku, sheet-form.tsx – szkielet formularza w oknie, plot.tsx – części wykresów,
+                        side-scroll.tsx – treść przewijana w bok, popover-shield.tsx – zasłona pod otwartą
+                        listą, icon-picker.tsx i color-picker.tsx – wybór wyglądu konta, celu i kategorii),
+                        powłoka z menu bocznym i dolnym paskiem, animacja startowa, formularz logowania
   dashboard/, transactions/, calendar/, analytics/, entry/, accounts/, budgets/, recurring/, friends/, notifications/, settings/   wersja 2.0:
                         karty Pulpitu, lista Transakcji, Kalendarz, Analityka, okno wpisu i Ctrl K, konta
                         z transferami i pytaniem o saldo, limity i cele z wpłatami, stałe płatności,
@@ -426,7 +436,7 @@ Przepływ danych:
 
 - `SessionGate` wpuszcza zalogowanego użytkownika, `AppShell` czyta stan z URL (`useDashboardUrl`) i stawia `BudgetDataProvider` nad wybraną wersją. Przełączenie wersji nie gubi więc ani stanu widoku, ani danych.
 - Provider (`lib/hooks/budget-data.tsx`) dostaje okres z URL i trzyma kategorie, transakcje miesiąca, zlecenia, dane roku i wpisy skarbonki. Miesiąc pobiera jedno `fetchDashboardData` (`date >= start AND date < następny miesiąc`); zlecenia, rok i skarbonka pobierają się leniwie, przy pierwszym użyciu `useRecurringData` / `useYearlyData` / `usePiggyBankData`, i zostają w providerze; `refresh` odświeża też te już pobrane rok i skarbonkę. Przed pierwszym pobraniem raz idzie `materializeRecurring()`. Numery żądań chronią przed nadpisaniem nowszych danych spóźnioną odpowiedzią. Zmiana okresu (także przez „Wstecz”) czyści stare dane w trakcie renderu.
-- Zapisy idą przez `lib/queries.ts` i `lib/recurring-queries.ts`; potem `afterSave` / `afterChange` / `refresh` z providera. Komponenty nie importują `getSupabase` (wylogowanie to `signOut()` z `lib/supabase.ts`; przekierowanie na /login robi tylko listener w `SessionGate`).
+- Zapisy idą przez `lib/queries.ts` i `lib/recurring-queries.ts`; potem `afterSave` / `afterChange` / `refresh` z providera. Komponenty nie importują `getSupabase` (wylogowanie to `signOut()` z `lib/supabase.ts`, tylko na tym urządzeniu; pozostałe kończy zmiana hasła; przekierowanie na /login robi tylko listener w `SessionGate`).
 - Kontenery (zakładki, formularze, dialogi zapisu) czytają dane z hooków; komponenty prezentacyjne (`TransactionsTable`, `RecurringRulesList`, `UpcomingList`, `SummaryCards`, `BudgetGauge`, mobilne karty i listy) dostają propsy. Logika wspólna dla obu wersji jest w `lib/` i hookach; komponent trafia do `components/shared/` tylko wtedy, gdy używają go obie wersje.
 - Lista Historii to `filterTransactions(monthTransactions, …)` w `useMemo`, bez dodatkowych zapytań.
 
@@ -444,10 +454,15 @@ Przepływ danych:
 - **Trigger sięgający do innej tabeli musi mieć `SECURITY DEFINER`.** Przy usuwaniu użytkownika w panelu Supabase działa w roli, która naszych tabel nie widzi, i całość kończy się „permission denied” (wzór: `goal_changed` w migracji `limits_goals`).
 - **Listy z uciętym tekstem w siatce:** `grid grid-cols-1`, nie samo `grid`. Bez tego długa nazwa rozpycha kartę, zamiast skończyć się wielokropkiem.
 - **Safari liczy inaczej niż Chrome.** W oknie (`<dialog>`) o wysokości `h-fit` treść z `h-full` ma tam 0 px, więc okna nie widać (stąd `FORM_SHEET_BODY`). Wysokość wiersza Safari ucina do pełnych pikseli, więc przesunięcie o kilka wierszy liczymy w %, a nie w `em` (`.reel`). Nowe widoki sprawdzamy w obu przeglądarkach.
+- **Klasy na telefon w oknach.** `@max-[600px]:` działa tylko wewnątrz przewijanej tafli. Okno (`<dialog>`) i lista (`popover`) stoją poza nią, więc taka klasa po cichu nic tam nie robi, a `touch:` reaguje tylko na ekran dotykowy. W oknach używamy `max-sm:` i `max-md:`.
+- **Tafla musi zostać `relative`, a korzeń powłoki `overflow-clip`.** Napisy `sr-only` są ustawione absolutnie i bez `relative` nie przewijały się z treścią, tylko wystawały poza ekran, a przeglądarka potrafiła przesunąć do nich całą powłokę. `overflow-hidden` tego nie blokuje.
+- **Telefon trzymany poziomo ma zwykle mniej niż 400 px wysokości.** Każda lista i każde okno potrzebuje `max-h` i przewijania, inaczej górne pozycje uciekają poza ekran (tak było z „Więcej”).
+- **Sprawdzanie telefonu:** szerokości 320, 360, 390 i 430 px, poziomo 667 × 375 i 844 × 390, z długimi nazwami i dużymi kwotami, w Chrome z emulacją dotyku i w silniku Safari. Potem porównanie z wyglądem na komputerze.
+- **Podgląd na telefonie z `npm run dev`:** Next blokuje skrypty dla obcych adresów, więc strona się otwiera, ale żaden przycisk nie działa. Adresy `192.168.0.*` są dopuszczone w `next.config.ts` (`allowedDevOrigins`); w innej sieci trzeba dopisać jej początek i zrestartować serwer.
 - **Kolumna `minmax(110px, 172px)` w siatce** rośnie do maksimum, zanim `1fr` dostanie cokolwiek, więc w wąskiej karcie znika nazwa obok. Najciaśniejszy układ dwóch kolumn kart to okno 1280 px z rozwiniętym menu; nowe widoki sprawdzamy także tam.
 - **`history.pushState` / `replaceState`:** przekazujemy tylko własny znacznik. Next dokleja swój stan sam, a z `__NA` od nas pominąłby aktualizację routera.
 - **Ustawienia w `localStorage`** (motyw, wersja) zawsze przez `createPreferenceStore` (`try/catch`, synchronizacja między kartami). Przy hydratacji `useSyncExternalStore` daje najpierw wartość serwerową – nie stosuj jej do DOM przed hydratacją (wzór: `ThemeSync`).
-- **Wycięcia ekranu:** `viewport-fit=cover`, więc stałe paski przy krawędzi muszą mieć odstęp `env(safe-area-inset-*)`.
+- **Wycięcia ekranu:** `viewport-fit=cover`, więc stałe paski przy krawędzi muszą mieć odstęp `env(safe-area-inset-*)`. W wersji 2.0 dają go marginesy `--shell-*`.
 - **Select z Base UI** przyjmuje `items` (mapa wartość → etykieta), a `onValueChange` może dostać `null`.
 - **Menu z Base UI** (`components/ui/dropdown-menu.tsx`): przycisk otwierający podajemy przez `render` (`<DropdownMenuTrigger render={<Button … />}>`), `DropdownMenuLabel` musi leżeć wewnątrz `DropdownMenuGroup`, a `CheckboxItem` domyślnie nie zamyka menu (sortowanie ma `closeOnClick`). `checked` musi być zawsze `boolean` – `undefined` przy pierwszym renderze (np. stary stan po Fast Refresh) robi z pola niekontrolowane i Base UI zgłasza ostrzeżenie „uncontrolled → controlled”.
 - **Kwoty:** wpis z formularza zawsze przechodzi przez `parseAmount` (spacje pomijane, `,` lub `.`, najwyżej 2 miejsca po przecinku, od 0,01 do `MAX_AMOUNT` = 99 999 999,99, czyli limit `numeric(10,2)`). Ten sam limit obowiązuje zlecenia, choć ich kolumna ma `numeric(12, 2)`, bo wykonanie trafia do `transactions`. Sumy liczymy w groszach (`toGrosze` / `fromGrosze`), nie przez dodawanie liczb zmiennoprzecinkowych.

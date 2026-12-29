@@ -1,5 +1,7 @@
 import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 interface Step {
   /** Dla czytnika ekranu: „Poprzedni miesiąc”. */
   label: string;
@@ -14,7 +16,7 @@ function StepButton({ label, disabled, onClick, icon: Icon }: Step & { icon: Luc
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-white/60 disabled:pointer-events-none disabled:opacity-35"
+      className="hit-44 grid size-9 cursor-pointer place-items-center rounded-full transition-colors hover:bg-white/60 disabled:pointer-events-none disabled:opacity-35"
     >
       <Icon aria-hidden className="size-4" />
     </button>
@@ -27,14 +29,20 @@ export function Stepper({
   value,
   previous,
   next,
+  className,
 }: {
   label: string;
   value: string;
   previous: Step;
   next: Step;
+  className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex h-11 items-center rounded-full bg-white/50 p-1">
+    <div
+      role="group"
+      aria-label={label}
+      className={cn("flex h-11 items-center justify-between rounded-full bg-white/50 p-1", className)}
+    >
       <StepButton {...previous} icon={ChevronLeft} />
       <span aria-live="polite" className="min-w-[130px] px-1 text-center text-sm font-semibold">
         {value}

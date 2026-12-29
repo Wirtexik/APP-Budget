@@ -20,6 +20,7 @@ export function CategoriesCard({
 }) {
   const closed = range.until === range.to;
   const compared = comparisonDay(range.until);
+  const before = closed ? monthName(compared).toLowerCase() : `do ${formatDate(compared).slice(0, 5)}`;
   return (
     <Card index={index} span={SPAN.wide} title="Kategorie" note={rows.length > 0 && CATEGORIES_NOTE}>
       {rows.length === 0 ? (
@@ -30,9 +31,8 @@ export function CategoriesCard({
           all={all}
           month={month}
           totalLabel={closed ? monthName(month).toLowerCase() : "do dziś"}
-          beforeLabel={
-            closed ? monthName(compared).toLowerCase() : `do ${formatDate(compared).slice(0, 5)}`
-          }
+          beforeLabel={before}
+          beforeShort={closed ? before.slice(0, 3) : before}
           range={range}
         />
       ) : (

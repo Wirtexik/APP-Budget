@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 import { CALENDAR_GRID, DAY_COLUMN } from "@/components/calendar/calendar-grid";
 import { CalendarLegend } from "@/components/calendar/calendar-legend";
@@ -43,6 +43,22 @@ export function CalendarView({
     days.find(({ date }) => date === firstPicked(month, today)) ??
     days[0];
 
+  // W telefonie dzień jest pod miesiącem, zwykle poza ekranem. Dotknięcie podsuwa widok tak,
+  // żeby było widać początek dnia, ale nie dalej, niż zostaje na ekranie dotknięta kratka.
+  const start = useRef<HTMLSpanElement>(null);
+  function pick(date: string) {
+    setPicked(date);
+    const scroller = start.current?.closest(".scroll-thin");
+    const cell = document.querySelector(`[role="grid"] [data-day="${date}"]`);
+    if (!start.current || !scroller || !cell || !matchMedia("(pointer: coarse)").matches) return;
+    const view = scroller.getBoundingClientRect();
+    const hidden = start.current.getBoundingClientRect().bottom - view.bottom;
+    const room = cell.getBoundingClientRect().top - view.top - 8;
+    if (hidden <= 0 || room <= 0) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    scroller.scrollBy({ top: Math.min(hidden, room), behavior: calm ? "auto" : "smooth" });
+  }
+
   const { dragged, ghost, hold } = useEntryDrag((row: EntryGroup, to: string) => {
     move(row, to, () => setPicked(row.date));
     setPicked(to);
@@ -69,7 +85,7 @@ export function CalendarView({
     >
       <GlowArea className={CALENDAR_GRID}>
         <section
-          className="rise glow-card glass-card rounded-[26px] p-3.5"
+          className="rise glow-card glass-card rounded-[26px] p-3.5 @max-[600px]:rounded-[22px] @max-[600px]:p-2.5"
           style={{ "--i": 1 } as CSSProperties}
         >
           <Glow />
@@ -79,16 +95,17 @@ export function CalendarView({
             picked={day.date}
             over={dragged?.over ?? null}
             lifted={dragged?.row.key ?? null}
-            onPick={setPicked}
+            onPick={pick}
           />
           <CalendarLegend inviting={!hasRules && month >= monthOf(today)} />
         </section>
         <aside aria-label="Wybrany dzień" className={DAY_COLUMN}>
           <section
-            className="rise glow-card glass-card rounded-[26px] p-4 @min-[1120px]:p-5"
+            className="rise glow-card glass-card rounded-[26px] p-4 @max-[600px]:rounded-[22px] @min-[1120px]:p-5"
             style={{ "--i": 2 } as CSSProperties}
           >
             <Glow />
+            <span ref={start} aria-hidden className="pointer-events-none absolute top-0 h-[190px]" />
             <DayPanel
               day={day}
               today={today}

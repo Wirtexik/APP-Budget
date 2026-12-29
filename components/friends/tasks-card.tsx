@@ -24,7 +24,7 @@ export function TasksCard({
   const waiting = waitingOf(inbox);
   return (
     <section
-      className={cn(SPAN.wide, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.wide, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />

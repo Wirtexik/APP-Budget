@@ -20,7 +20,7 @@ export function GoalPicker({
   onChange: (id: Id) => void;
 }) {
   return (
-    <fieldset disabled={disabled} className="grid min-w-0 gap-2">
+    <fieldset disabled={disabled} className="grid min-w-0 grid-cols-1 gap-2">
       <legend className="mb-2 text-sm text-ink-soft">Cel</legend>
       <div className="flex flex-wrap gap-2">
         {goals.map((goal) => {

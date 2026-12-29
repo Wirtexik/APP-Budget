@@ -32,7 +32,7 @@ export function WaitingItem({ transfer, today }: { transfer: FriendTransfer; tod
     <li className={ROW_ITEM}>
       <div className={cn(ROW, "flex-wrap")}>
         <Avatar name={transfer.friend} />
-        <span className="min-w-40 flex-1">
+        <span className="min-w-40 flex-1 wrap-break-word">
           <span className="block font-medium">{friendTransferText(transfer)}</span>
           <span className="block text-[13px] text-ink-soft">
             {confirming ? "Cofnąć? Twój wpis też zniknie." : friendTransferHint(transfer, today)}

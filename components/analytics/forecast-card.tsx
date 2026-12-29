@@ -57,7 +57,7 @@ export function ForecastCard({
       {/* Zero na kontach znaczy, że nikt nie podał jeszcze ich sald. */}
       {now === 0 ? (
         <p className="mt-2.5 text-[13px] text-ink-soft">
-          <Link href="/konta" className="font-medium text-ink underline underline-offset-2">
+          <Link href="/konta" className="hit-44 font-medium text-ink underline underline-offset-2">
             Podaj, ile masz na kontach
           </Link>
           , a prognoza zacznie od prawdziwej kwoty.

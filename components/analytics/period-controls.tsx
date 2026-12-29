@@ -11,6 +11,8 @@ const KINDS = [
   { value: "year", label: "Rok" },
 ] as const;
 
+const PHONE_LAST = "@max-[600px]:order-last @max-[600px]:flex-1";
+
 /** Miesiąc albo rok, strzałki do sąsiednich i „Dziś”, które wraca do bieżącego. */
 export function PeriodControls() {
   const { span, today, show } = useAnalyticsNav();
@@ -25,18 +27,25 @@ export function PeriodControls() {
   return (
     <>
       {span !== current && (
-        <button type="button" onClick={() => show(current)} className={glassButton({ tone: "light" })}>
+        <button
+          type="button"
+          onClick={() => show(current)}
+          // Na telefonie za strzałkami, żeby nie uciekały spod palca, gdy ten przycisk się pojawia.
+          className={glassButton({ tone: "light", className: PHONE_LAST })}
+        >
           Dziś
         </button>
       )}
       <Segmented
         label="Okres"
+        className="@max-[600px]:w-auto @max-[600px]:flex-1 @max-[600px]:[&>button]:px-2.5"
         options={[...KINDS]}
         value={year ? "year" : "month"}
         onChange={(kind) => show(switchSpan(span, kind === "year", today))}
       />
       <Stepper
         label={year ? "Rok" : "Miesiąc"}
+        className="@max-[600px]:flex-1 @max-[600px]:[&>span]:min-w-[112px] @max-[600px]:[&>span]:px-0 @max-[600px]:[&>span]:whitespace-nowrap"
         value={spanLabel(span)}
         previous={step(year ? "Poprzedni rok" : "Poprzedni miesiąc", -1)}
         next={step(year ? "Następny rok" : "Następny miesiąc", 1)}

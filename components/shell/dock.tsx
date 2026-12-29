@@ -6,6 +6,7 @@ import { Ellipsis, LogOut, Plus } from "lucide-react";
 
 import { useEntryEditor } from "@/components/entry/entry-provider";
 import { Glass } from "@/components/glass/glass";
+import { PopoverShield } from "@/components/glass/popover-shield";
 import { ViewIcon } from "@/components/shell/view-icon";
 import { VIEWS, viewHref, type AppView } from "@/lib/navigation";
 import { signOut } from "@/lib/supabase";
@@ -74,8 +75,9 @@ export function Dock({ login, active }: { login: string; active: AppView | undef
         ref={menu}
         id={MENU_ID}
         popover="auto"
-        className="fixed inset-auto right-2.5 bottom-[calc(var(--shell-bottom)+76px)] m-0 w-[min(300px,calc(100vw-20px))] rounded-[26px] bg-[#f8f6f3] p-2 shadow-[0_40px_80px_-20px_rgb(0_0_0/0.6)]"
+        className="scroll-thin fixed inset-auto right-(--shell-right) bottom-[calc(var(--shell-bottom)+76px)] m-0 max-h-[calc(100dvh-var(--shell-top)-var(--shell-bottom)-76px)] w-[min(300px,calc(100vw-20px))] overflow-y-auto overscroll-contain rounded-[26px] bg-[#f8f6f3] p-2 shadow-[0_40px_80px_-20px_rgb(0_0_0/0.6)]"
       >
+        <PopoverShield />
         <p className="truncate px-3.5 pt-2 pb-1 text-sm text-ink-soft">Zalogowano jako {login}</p>
         {MORE.map((view) => (
           <Link

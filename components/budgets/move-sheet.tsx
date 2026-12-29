@@ -134,7 +134,7 @@ export function MoveSheet({
             type="button"
             disabled={busy}
             onClick={() => set({ amount: formatGrosze(goal.saved) })}
-            className="cursor-pointer justify-self-start text-[13px] font-medium underline-offset-4 hover:underline"
+            className="hit-44 cursor-pointer justify-self-start text-[13px] font-medium underline-offset-4 hover:underline"
           >
             Całość: {shortMoney(goal.saved)}
           </button>

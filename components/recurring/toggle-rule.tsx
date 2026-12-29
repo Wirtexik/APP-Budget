@@ -7,6 +7,7 @@ import { toggleRuleAction } from "@/app/(app)/stale/actions";
 import { useAskMissed } from "@/components/accounts/missed-entries";
 import { useSave } from "@/components/accounts/use-save";
 import { Tip } from "@/components/glass/tip";
+import { ACTION_BUTTON } from "@/components/recurring/rule-grid";
 import type { RuleView } from "@/lib/recurring-plan";
 
 /** Wstrzymanie i wznowienie jednym kliknięciem. */
@@ -26,7 +27,7 @@ export function ToggleRule({ view: { rule, title } }: { view: RuleView }) {
       disabled={busy}
       aria-label={`${label}: ${title}`}
       onClick={() => run(() => toggleRuleAction(rule.id, !rule.is_active))}
-      className="group/tip relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors hover:bg-white hover:text-ink disabled:opacity-50"
+      className={ACTION_BUTTON}
     >
       <Icon aria-hidden className="size-[18px]" />
       <Tip align="end">{label}</Tip>

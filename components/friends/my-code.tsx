@@ -44,7 +44,7 @@ export function MyCode({ profile }: { profile: FriendProfile | null }) {
           aria-label="Kopiuj kod"
           title="Kopiuj kod"
           onClick={() => void copy()}
-          className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/60 hover:bg-white/85"
+          className="relative z-1 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/60 hover:bg-white/85"
         >
           <Copy aria-hidden className="size-[18px]" />
         </button>
@@ -82,7 +82,7 @@ export function MyCode({ profile }: { profile: FriendProfile | null }) {
             type="button"
             disabled={busy}
             onClick={() => setConfirming(true)}
-            className="cursor-pointer font-medium text-ink underline-offset-4 hover:underline"
+            className="hit-44 cursor-pointer font-medium text-ink underline-offset-4 hover:underline"
           >
             Zmień kod
           </button>

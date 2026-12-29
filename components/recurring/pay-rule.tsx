@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 
 import { Tip } from "@/components/glass/tip";
 import { useRecurringEditor } from "@/components/recurring/recurring-provider";
+import { ACTION_BUTTON } from "@/components/recurring/rule-grid";
 import type { Entry } from "@/lib/budget";
 import type { RuleView } from "@/lib/recurring-plan";
 
@@ -16,7 +17,7 @@ export function PayRule({ view, last }: { view: RuleView; last: Entry | undefine
       type="button"
       aria-label={`${label}: ${view.title}`}
       onClick={() => openPay(view, last)}
-      className="group/tip relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors hover:bg-white hover:text-ink"
+      className={ACTION_BUTTON}
     >
       <Check aria-hidden className="size-[18px]" />
       <Tip align="end">{label}</Tip>

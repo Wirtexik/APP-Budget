@@ -2,10 +2,10 @@ import { GRID, SPAN } from "@/components/glass/grid";
 import { cn } from "@/lib/utils";
 
 const BLOCKS: [span: string, height: string][] = [
-  [SPAN.wide, "h-[430px]"],
-  [SPAN.side, "h-[430px]"],
-  [SPAN.wide, "h-[460px]"],
-  [SPAN.side, "h-[460px]"],
+  [SPAN.wide, "h-[430px] @max-[600px]:h-[620px]"],
+  [SPAN.side, "h-[430px] @max-[600px]:h-[340px]"],
+  [SPAN.wide, "h-[460px] @max-[600px]:h-[730px]"],
+  [SPAN.side, "h-[460px] @max-[600px]:h-[180px]"],
 ];
 
 /** Zarys pierwszych kart w czasie wczytywania. */

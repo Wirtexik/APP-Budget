@@ -26,7 +26,7 @@ const LINE = "flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left text
 function Line({ title, hint, amount }: { title: string; hint: string; amount: number }) {
   return (
     <>
-      <span className="min-w-0 flex-1 truncate">
+      <span className="min-w-0 flex-1 truncate max-sm:leading-snug max-sm:whitespace-normal wrap-break-word">
         {title}
         {hint && <span className="text-[13px] text-ink-soft"> · {hint}</span>}
       </span>
@@ -82,7 +82,7 @@ function BrokenPiggies({ history, today }: { history: BrokenPiggyBank[]; today: 
           <li key={piggy.id} className={cn(ITEM, LINE)}>
             <span className="min-w-0 flex-1">
               <span className="block truncate">{longDate(piggy.date, today, true)}</span>
-              <span className="block truncate text-[13px] text-ink-soft">
+              <span className="block truncate text-[13px] text-ink-soft max-sm:leading-snug max-sm:whitespace-normal wrap-break-word">
                 {piggyBankMeta(piggy, today, true) ?? "bez wrzuceń"}
               </span>
             </span>

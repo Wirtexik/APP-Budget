@@ -16,6 +16,7 @@ import {
   type Id,
 } from "@/lib/budget";
 import { daysBetween, weekOf } from "@/lib/dashboard";
+import { isSaving } from "@/lib/categories";
 import { fixedDayReason } from "@/lib/day-move";
 import { groupTitle, type EntryGroup } from "@/lib/entry-groups";
 import { isId } from "@/lib/entry-input";
@@ -249,6 +250,18 @@ export function chipOf(
   return isTermRow(row)
     ? { ...chip, title: row.term.title, incoming }
     : { ...chip, title: groupTitle(row, category), count: row.entries.length, incoming };
+}
+
+/** Kolor kropki, która na telefonie zastępuje nazwę i kwotę w kratce. */
+export type DotKind = "expense" | "income" | "moved" | "planned";
+
+/** Transfer, zwrot i skarbonka to nie wydatek ani przychód, więc mają wspólną, szarą kropkę. */
+export function dotOf(row: CalendarRow, today: string, categoryById: Categories): DotKind {
+  if (isPlanned(row, today)) return "planned";
+  if (isTransferRow(row) || isRefundRow(row)) return "moved";
+  const category = categoryOfRow(row, categoryById);
+  if (isSaving(category)) return "moved";
+  return category?.type === "przychod" ? "income" : "expense";
 }
 
 /** Płatności (bez wpływów), które dopiero będą: od dziś do końca miesiąca. */

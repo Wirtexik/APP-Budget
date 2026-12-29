@@ -31,7 +31,7 @@ function Hint({ hint }: { hint: RuleHint }) {
       <span aria-hidden className="grid size-[38px] shrink-0 place-items-center rounded-full bg-white">
         <Repeat className="size-[18px]" />
       </span>
-      <div className="min-w-60 flex-1">
+      <div className="min-w-60 flex-1 @max-[600px]:min-w-40">
         <h3 className="font-semibold">
           {title} wygląda na {income ? "stały wpływ" : "stałą płatność"}
         </h3>
@@ -80,7 +80,7 @@ export function HintsCard({ index, hints }: { index: number; hints: RuleHint[] }
   return (
     <section
       aria-label="Podpowiedzi"
-      className={cn(SPAN.full, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.full, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />

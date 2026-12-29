@@ -15,7 +15,9 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["192.168.0.25"],
+  // Podgląd na telefonie w sieci domowej (`npm run dev`, potem adres komputera).
+  // Końcówka adresu się zmienia, stąd gwiazdka. Wersji produkcyjnej to nie dotyczy.
+  allowedDevOrigins: ["192.168.0.*"],
   // Bez informacji o użytej technologii w odpowiedziach.
   poweredByHeader: false,
   // Tylko produkcja: podgląd w edytorze wyświetla stronę w ramce.

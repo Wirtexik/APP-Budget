@@ -12,10 +12,11 @@ import { EntryProvider } from "@/components/entry/entry-provider";
 import { FriendProvider } from "@/components/friends/friend-provider";
 import { Glass } from "@/components/glass/glass";
 import { Scene } from "@/components/glass/scene";
+import { NotificationsPanel } from "@/components/notifications/notifications-panel";
 import { NotificationsProvider } from "@/components/notifications/notifications-provider";
 import { RecurringProvider } from "@/components/recurring/recurring-provider";
 import { Dock } from "@/components/shell/dock";
-import { SideNav } from "@/components/shell/side-nav";
+import { SideNav, sideNavWidth } from "@/components/shell/side-nav";
 import { useDueRecurring } from "@/components/shell/use-due-recurring";
 import { useSignedOutRedirect } from "@/components/shell/use-signed-out-redirect";
 import { revealShell } from "@/components/start/reveal-shell";
@@ -64,7 +65,9 @@ export function Shell({
   }
 
   return (
-    <div ref={root} data-ui="glass" className="fixed inset-0 overflow-hidden">
+    // `clip`, nie `hidden`: ukryty nadmiar przeglądarka umie przewinąć sama (np. przy wejściu
+    // w pole), a wtedy cała powłoka zostawała przesunięta.
+    <div ref={root} data-ui="glass" className="fixed inset-0 overflow-clip">
       <Scene />
       <DictionaryProvider>
         <BalanceQuestionProvider>
@@ -89,12 +92,14 @@ export function Shell({
                           <Glass anchor="panel" />
                           <div
                             ref={scroller}
-                            className="@container scroll-thin h-full overflow-x-hidden overflow-y-auto rounded-[inherit]"
+                            // `relative`: napisy tylko dla czytnika ekranu przewijają się z treścią.
+                            className="@container relative scroll-thin h-full overflow-x-hidden overflow-y-auto rounded-[inherit]"
                           >
                             <div className="p-[clamp(18px,2.6cqi,34px)]">{children}</div>
                           </div>
                         </main>
                       </div>
+                      <NotificationsPanel menuWidth={sideNavWidth(open)} />
                     </RecurringProvider>
                   </BudgetProvider>
                 </TransferProvider>

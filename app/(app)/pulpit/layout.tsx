@@ -35,7 +35,8 @@ export default function DashboardLayout({
         }
         actions={
           <>
-            <Link href="/import" className={glassButton({ tone: "light" })}>
+            {/* Na telefonie prowadzi tam kafelek „Wczytaj wyciąg”. */}
+            <Link href="/import" className={glassButton({ tone: "light", className: "max-md:hidden" })}>
               <FileUp aria-hidden />
               Import z banku
             </Link>

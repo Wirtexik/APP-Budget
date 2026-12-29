@@ -26,7 +26,7 @@ export function SoonCard({
   const more = payments.length - ROWS;
   return (
     <section
-      className={cn(SPAN.side, "rise glow-card glass-card flex flex-col rounded-[26px] p-5")}
+      className={cn(SPAN.side, "rise glow-card glass-card flex flex-col rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />

@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 
 import { Plot, PlotKey, PlotTable, barHeight } from "@/components/glass/plot";
-import { Tip } from "@/components/glass/tip";
+import { Tip, phoneAlign } from "@/components/glass/tip";
 import { weekLabel, type WeekBar } from "@/lib/analytics";
 import { shiftMonth } from "@/lib/calendar";
 import { axisTicks, monthGenitive, monthName } from "@/lib/dashboard";
-import { money, wholeMoney } from "@/lib/money";
+import { money, tightMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const BAR = "bar block w-full rounded-t";
@@ -66,12 +66,20 @@ export function WeeksChart({
                     <span
                       // Obok wyższego szarego słupka kwota rośnie w wolną stronę.
                       className={cn(
-                        "absolute mb-[5px] text-[13px] leading-tight font-semibold whitespace-nowrap",
+                        "absolute bottom-(--own) mb-[5px] text-[13px] leading-tight font-semibold whitespace-nowrap",
+                        // Na telefonie tydzień jest wąski: kwota bez „zł” stoi pośrodku, nad wyższym.
+                        "@max-[600px]:bottom-(--pair) @max-[600px]:-translate-x-1/2",
                         compare ? "left-0" : "left-1/2 -translate-x-1/2"
                       )}
-                      style={{ bottom: barHeight(ticks, total) }}
+                      style={
+                        {
+                          "--own": barHeight(ticks, total),
+                          "--pair": barHeight(ticks, compare ? Math.max(total, before) : total),
+                        } as CSSProperties
+                      }
                     >
-                      {wholeMoney(total)}
+                      {tightMoney(total)}
+                      <span className="@max-[600px]:hidden">{"\u00a0"}zł</span>
                     </span>
                   )}
                 </span>
@@ -84,7 +92,13 @@ export function WeeksChart({
                 >
                   {weekLabel(bar)}
                 </span>
-                <Tip align={i === bars.length - 1 ? "end" : "center"}>{lines.join("\n")}</Tip>
+                <Tip
+                  align={i === bars.length - 1 ? "end" : "center"}
+                  onTap
+                  className={phoneAlign(i, bars.length)}
+                >
+                  {lines.join("\n")}
+                </Tip>
               </li>
             );
           })}

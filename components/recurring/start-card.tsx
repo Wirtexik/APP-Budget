@@ -30,7 +30,7 @@ export function StartCard({ index, wide }: { index: number; wide: boolean }) {
       data-tone="dark"
       className={cn(
         wide ? SPAN.full : SPAN.wide,
-        "rise glow-card glass-accent flex min-h-[270px] flex-col justify-center rounded-[26px] p-7 text-white"
+        "rise glow-card glass-accent flex min-h-[270px] flex-col justify-center rounded-[26px] p-7 text-white @max-[600px]:min-h-0 @max-[600px]:p-5"
       )}
       style={{ "--i": index } as CSSProperties}
     >

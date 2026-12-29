@@ -29,7 +29,7 @@ export function RecentEntries({
   const { error, groups } = result;
   return (
     <section
-      className={cn(SPAN.full, "rise glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.full, "rise glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <header className="mb-3.5 flex flex-wrap items-center justify-between gap-3">

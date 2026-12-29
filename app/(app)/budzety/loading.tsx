@@ -1,11 +1,13 @@
 import { GRID, SPAN } from "@/components/glass/grid";
 import { cn } from "@/lib/utils";
 
+const GOAL = cn(SPAN.third, "@max-[600px]:col-span-12");
+
 const BLOCKS: [span: string, height: string][] = [
   [SPAN.full, "h-[420px]"],
-  [SPAN.third, "h-[270px]"],
-  [SPAN.third, "h-[270px]"],
-  [SPAN.third, "h-[270px]"],
+  [GOAL, "h-[270px] @max-[600px]:h-[136px]"],
+  [GOAL, "h-[270px] @max-[600px]:h-[136px]"],
+  [GOAL, "h-[270px] @max-[600px]:h-[136px]"],
 ];
 
 /** Zarys kart w czasie wczytywania. */

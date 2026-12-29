@@ -5,9 +5,16 @@ import { ChevronDown, Pencil, Repeat } from "lucide-react";
 
 import { useEntryEditor } from "@/components/entry/entry-provider";
 import { CategoryIcon } from "@/components/glass/category-icon";
+import { TOUCH_WRAP } from "@/components/glass/grid";
 import {
   COMPACT_ROW,
   COMPACT_TEXT,
+  PHONE_AMOUNT,
+  PHONE_DETAILS,
+  PHONE_ICON,
+  PHONE_NAME,
+  PHONE_ROW,
+  PHONE_TEXT,
   ROW,
   ROW_BUTTON,
   ROW_ITEM,
@@ -70,12 +77,19 @@ export function EntryRow({
   /** `mark` – ołówek albo strzałka; w wąskiej karcie schodzi niżej razem z kwotą. */
   const content = (mark: ReactNode) => (
     <>
-      <CategoryIcon category={category} />
-      <span className={compact ? COMPACT_TEXT : ROW_TEXT}>
-        <span className={compact ? "block leading-tight *:inline" : "flex items-center gap-2"}>
-          <span className={cn("font-medium", !compact && "truncate")}>{title}</span>
+      <CategoryIcon category={category} className={compact ? undefined : PHONE_ICON} />
+      <span className={compact ? COMPACT_TEXT : cn(ROW_TEXT, PHONE_TEXT)}>
+        <span
+          className={
+            compact
+              ? "block leading-tight *:inline"
+              : cn("flex items-center gap-2 @max-[600px]:block @max-[600px]:*:inline", PHONE_NAME)
+          }
+        >
+          <span className={cn("font-medium", !compact && "truncate touch:whitespace-normal")}>{title}</span>
           {/* Twarda spacja: licznik nie może zostać sam w następnej linii. */}
-          {compact && (many || recurring) && "\u00a0"}
+          {(many || recurring) &&
+            (compact ? "\u00a0" : <span className="hidden">{"\u00a0"}</span>)}
           {many && (
             <span className="shrink-0 rounded-[9px] bg-ink px-[7px] py-px text-[13px] font-semibold whitespace-nowrap text-white">
               <span aria-hidden>×{count}</span>
@@ -90,13 +104,17 @@ export function EntryRow({
         </span>
         {subtitle.length > 0 && (
           <span
-            className={cn("block text-[13px] text-ink-soft", compact ? "leading-snug" : "truncate")}
+            className={cn(
+              "block text-[13px] text-ink-soft",
+              compact ? "leading-snug" : ["truncate", PHONE_DETAILS]
+            )}
           >
-            {subtitle.join(" · ")}
+            {/* Twarda spacja: kropka nie może zaczynać następnej linii. */}
+            {subtitle.join("\u00a0· ")}
           </span>
         )}
       </span>
-      <span className="ml-auto flex items-center gap-3">
+      <span className={cn("ml-auto flex items-center gap-3", !compact && PHONE_AMOUNT)}>
         <span
           className={cn(
             "font-semibold whitespace-nowrap tabular-nums",
@@ -118,11 +136,18 @@ export function EntryRow({
           type="button"
           data-move={moveKey}
           onClick={() => openEdit(first)}
-          className={cn("group", ROW, ROW_BUTTON, compact && COMPACT_ROW)}
+          className={cn("group", ROW, ROW_BUTTON, compact ? COMPACT_ROW : PHONE_ROW)}
         >
           {content(
             // Ołówek zajmuje to samo miejsce co strzałka, więc kwoty stoją w jednej kolumnie.
-            <span className={compact ? "sr-only" : "-ml-1 grid size-[18px] place-items-center"}>
+            // Na telefonie nie ma kursora, więc nie ma też ołówka.
+            <span
+              className={
+                compact
+                  ? "sr-only"
+                  : "-ml-1 grid size-[18px] place-items-center @max-[600px]:sr-only"
+              }
+            >
               <Pencil aria-hidden className={ROW_PENCIL} />
               <span className="sr-only">Edytuj</span>
             </span>
@@ -140,7 +165,7 @@ export function EntryRow({
         aria-controls={detailsId}
         data-move={moveKey}
         onClick={() => setOpen(!open)}
-        className={cn(ROW, ROW_BUTTON, compact && COMPACT_ROW)}
+        className={cn(ROW, ROW_BUTTON, compact ? COMPACT_ROW : PHONE_ROW)}
       >
         {content(
           <ChevronDown
@@ -159,15 +184,15 @@ export function EntryRow({
               <button
                 type="button"
                 onClick={() => openEdit(entry)}
-                className="group -mx-2 flex min-h-11 w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-xl px-2 text-left hover:bg-white/50"
+                className="group -mx-2 flex min-h-11 w-[calc(100%+16px)] cursor-pointer items-center gap-3 rounded-xl px-2 text-left hover:bg-white/50 @max-[600px]:py-1.5"
               >
                 <span className="w-14 shrink-0">Wpis {count - i}</span>
-                <span className="min-w-0 flex-1 truncate text-ink-soft">
+                <span className={cn("min-w-0 flex-1 truncate text-ink-soft", TOUCH_WRAP)}>
                   {[accountOf(entry.account_id), savedLabel(entry.created_at, entry.date)]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
-                <Pencil aria-hidden className={ROW_PENCIL} />
+                <Pencil aria-hidden className={cn(ROW_PENCIL, "@max-[600px]:hidden")} />
                 <span className="font-medium whitespace-nowrap tabular-nums">
                   {money(toGrosze(entry.amount))}
                 </span>

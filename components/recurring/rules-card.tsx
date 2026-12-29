@@ -33,14 +33,14 @@ export function RulesCard({
 
   return (
     <section
-      className={cn(SPAN.full, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.full, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />
       {sections.map(({ title, views }, i) => (
         <div key={title} className={cn(i > 0 && "mt-5")}>
           <div className="flex items-end">
-            <div className={cn(RULE_GRID, "px-2 pb-1.5 text-[13px] text-ink-soft")}>
+            <div className={cn(RULE_GRID, "px-2 pb-1.5 text-[13px] text-ink-soft @max-[600px]:px-0")}>
               <h2 className="col-span-2 text-lg font-semibold tracking-[-0.01em] text-ink">{title}</h2>
               {/* Podpisy kolumn są też w wierszach, dla czytnika ekranu. */}
               {i === 0 && (
@@ -57,7 +57,7 @@ export function RulesCard({
                 </>
               )}
             </div>
-            <span className={ACTIONS} />
+            <span className={cn(ACTIONS, "@max-[600px]:hidden")} />
           </div>
           <ul className="grid grid-cols-1">
             {views.map((view) => (

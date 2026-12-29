@@ -6,10 +6,11 @@ i roczne. Dwie wersje interfejsu (komputerowa i mobilna) na wspólnych danych;
 na telefonie da się ją zainstalować jak aplikację (PWA). Zbudowana w Next.js
 (App Router) z backendem w Supabase.
 
-> Na gałęzi `v2` powstaje wersja 2.0 z nowym interfejsem, kontami, transferami,
-> rozliczeniami ze znajomymi i budżetami. Plan: [DO_ZROBIENIA.md](DO_ZROBIENIA.md), prototyp:
-> [design/v2/index.html](design/v2/index.html). Co już w niej działa, opisuje
-> „Wersja 2.0”; „Funkcje” dotyczą obecnego interfejsu pod adresem `/`.
+> Na gałęzi `v2` jest wersja 2.0: jeden nowy interfejs na komputer i telefon,
+> z kontami, transferami, rozliczeniami ze znajomymi i budżetami. Do przełączenia
+> działa pod własnymi adresami, a pod `/` zostaje obecny interfejs. Co jeszcze przed nią:
+> [DO_ZROBIENIA.md](DO_ZROBIENIA.md), prototyp: [design/v2/index.html](design/v2/index.html).
+> Nową opisuje „Wersja 2.0”; „Funkcje” dotyczą obecnego interfejsu.
 
 ## Funkcje
 
@@ -43,16 +44,20 @@ na telefonie da się ją zainstalować jak aplikację (PWA). Zbudowana w Next.js
 - **Instalacja na telefonie (PWA):** Android – Chrome, „Zainstaluj aplikację”;
   iOS – Safari, „Udostępnij” → „Do ekranu początkowego”. Bez trybu offline.
 
-## Wersja 2.0 (w budowie)
+## Wersja 2.0
 
-Nowy interfejs działa na tych samych danych, pod własnymi adresami. Na razie jest
-dopracowany na komputer.
+Nowy interfejs działa na tych samych danych, pod własnymi adresami, na
+komputerze i na telefonie.
 
+- **Na telefonie:** wszystkie widoki i okna mieszczą się na małym ekranie, także
+  trzymanym poziomo. „+” na środku dolnego paska dodaje wpis, „Więcej” ma pozostałe
+  widoki, a lupa i dzwonek są u góry. Do przełączenia nową wersję otwierasz adresem
+  `/pulpit`, bo ikona na ekranie początkowym prowadzi do obecnej.
 - **Pulpit** (`/pulpit`): ile zostaje do końca miesiąca i ile to na dzień,
   wykorzystanie limitów, suma na kontach, odłożone pieniądze, najbliższe
   płatności, porównanie z poprzednim miesiącem, przychody i wydatki z 3, 6
-  albo 12 miesięcy, wydatki według kategorii i ostatnie wpisy. Elementy z napisem „etap N” zaczną działać w kolejnych
-  etapach.
+  albo 12 miesięcy, wydatki według kategorii i ostatnie wpisy.
+  Elementy z napisem „etap N” zaczną działać w kolejnych etapach.
 - **Budżety i cele** (`/budzety`): miesięczny limit na kategorię z paskiem, ile
   z niego zostało, a pod limitami cele z kwotą i terminem oraz Skarbonka. Limit
   obowiązuje co miesiąc, dopóki go nie zmienisz.
@@ -71,7 +76,7 @@ dopracowany na komputer.
 - **Kalendarz** (`/kalendarz`): miesiąc dzień po dniu z wpisami, zaplanowanymi
   płatnościami i saldem na koniec każdego dnia, a od jutra przewidywanym. Możesz
   wybrać jedno konto i przejść do innych miesięcy. Wpis przeciągniesz myszą na inny
-  dzień, a „Cofnij” przywraca go razem z saldem.
+  dzień, a „Cofnij” przywraca go razem z saldem. Na telefonie dzień zmienisz w oknie wpisu.
 - **Analityka** (`/analityka`): raport miesiąca albo roku. Pokazuje, na co poszło
   najwięcej, ile będzie na kontach na koniec miesiąca, które wydatki były nietypowe, co
   kupujesz najczęściej i w które dni wydajesz najwięcej. Działa od pierwszego wpisu,
@@ -91,7 +96,7 @@ dopracowany na komputer.
   nie widzi cudzych kont, sald ani innych wpisów.
 - **Zwroty:** gdy zapłacisz 100 zł za kolację i dostaniesz 50 zł, kolacja kosztuje
   50 zł, a zwrot nie udaje przychodu. O zwrot możesz poprosić prosto z wpisu.
-- **Powiadomienia:** przy dzwonku w menu są sprawy, które czekają na Twoją decyzję
+- **Powiadomienia:** pod dzwonkiem są sprawy, które czekają na Twoją decyzję
   (zaproszenia, prośby i przelewy), oraz przekroczone limity, jutrzejsze płatności
   i postęp celów. Zmiany od znajomych pojawiają się od razu, bez odświeżania strony.
 - **Transakcje** (`/transakcje`): cała historia z transferami i zwrotami, wyszukiwarką,
@@ -103,8 +108,8 @@ dopracowany na komputer.
 - **Wpisy z każdego widoku:** dodawanie z wyborem konta, edycja (także zmiana
   Wydatek/Przychód) i usuwanie. Kategoria podpowiada się z opisu na podstawie
   wcześniejszych wpisów.
-- **Ctrl K:** wpis zwykłym tekstem („kawa 14,50 wczoraj”, „obiad 38 gotówką”),
-  przejście do widoku albo szukanie w Transakcjach.
+- **Ctrl K** (na telefonie lupa): wpis zwykłym tekstem („kawa 14,50 wczoraj”,
+  „obiad 38 gotówką”), przejście do widoku albo szukanie w Transakcjach.
 
 ## Stos technologiczny
 
@@ -150,7 +155,9 @@ Wymagania: Node.js 22.13+ i projekt w [Supabase](https://supabase.com).
    npm run dev
    ```
 
-   i otwórz [http://localhost:3000](http://localhost:3000).
+   i otwórz [http://localhost:3000](http://localhost:3000). Na telefonie w tej samej
+   sieci otwórz `http://ADRES-KOMPUTERA:3000`. Działa to od razu dla adresów
+   `192.168.0.*`; inne trzeba dopisać w `next.config.ts` (`allowedDevOrigins`).
 
 ## Skrypty
 
@@ -173,9 +180,9 @@ components/
   dashboard/, transactions/, analytics/, calendar/, entry/, accounts/, budgets/,
   recurring/, friends/, notifications/, settings/, glass/, shell/, start/, login/   wersja 2.0
   app-shell.tsx       wspólna podstawa: stan z URL, provider danych, wybór wersji
-  desktop/            wersja komputerowa (zakładki, tabele, okna dialogowe)
-  mobile/             wersja mobilna (powłoka, widoki, formularze, panele z dołu)
-  shared/             komponenty używane przez obie wersje
+  desktop/            stary interfejs komputerowy (zakładki, tabele, okna dialogowe)
+  mobile/             stary interfejs mobilny (powłoka, widoki, formularze, panele z dołu)
+  shared/             komponenty używane przez oba stare interfejsy
   ui/                 komponenty shadcn/ui
 lib/                  czysta logika (z testami Vitest), zapytania do Supabase
   hooks/              provider danych i hooki wspólne dla obu wersji
@@ -189,7 +196,7 @@ supabase/
                       wygląd i usuwanie kategorii
 ```
 
-Szczegóły (baza, przepływ danych, konwencje, wersja mobilna):
+Szczegóły (baza, przepływ danych, układ na telefonie, konwencje):
 [ARCHITECTURE.md](ARCHITECTURE.md). Plan i otwarte zadania:
 [DO_ZROBIENIA.md](DO_ZROBIENIA.md).
 

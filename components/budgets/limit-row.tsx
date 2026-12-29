@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 
 import { useBudgetEditor } from "@/components/budgets/budget-provider";
 import { CategoryIcon } from "@/components/glass/category-icon";
+import { TOUCH_WRAP } from "@/components/glass/grid";
 import { isOverLimit, limitLabel, type LimitStatus } from "@/lib/limits";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +24,7 @@ export function LimitRow({ index, status }: { index: number; status: LimitStatus
         <CategoryIcon category={category} />
         <span className="min-w-0">
           <span className="flex flex-wrap items-baseline justify-between gap-x-2.5">
-            <span className="min-w-0 truncate font-medium">{category.name.trim()}</span>
+            <span className={cn("min-w-0 truncate font-medium", TOUCH_WRAP)}>{category.name.trim()}</span>
             <span
               className={cn(
                 "text-sm tabular-nums",

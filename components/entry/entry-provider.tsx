@@ -229,7 +229,7 @@ export function EntryProvider({ children }: { children: ReactNode }) {
         open={palette.open}
         onClose={closePalette}
         label="Szukaj albo dodaj wpis"
-        className="mx-auto mt-[max(12px,12dvh)] mb-auto w-[min(600px,calc(100vw-24px))] rounded-[28px]"
+        className="mx-auto mt-[max(12px,12dvh)] mb-auto w-[min(600px,calc(100vw-24px))] rounded-[28px] max-md:mt-(--shell-top) max-md:w-[min(600px,calc(100vw-20px))]"
       >
         {palette.key > 0 && (
           <CommandPalette

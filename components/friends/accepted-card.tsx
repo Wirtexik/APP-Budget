@@ -4,7 +4,17 @@ import { Avatar } from "@/components/friends/avatar";
 import { Glow } from "@/components/glass/glow";
 import { SPAN } from "@/components/glass/grid";
 import { RetryButton } from "@/components/glass/retry-button";
-import { ROW, ROW_ITEM } from "@/components/transactions/row-style";
+import {
+  PHONE_AMOUNT,
+  PHONE_DETAILS,
+  PHONE_ICON,
+  PHONE_NAME,
+  PHONE_ROW,
+  PHONE_TEXT,
+  ROW,
+  ROW_ITEM,
+  ROW_TEXT,
+} from "@/components/transactions/row-style";
 import { friendTransferHint, friendTransferText } from "@/lib/friend-transfers";
 import { signedMoney } from "@/lib/money";
 import type { FriendTransfersResult } from "@/lib/server/friend-transfers";
@@ -23,7 +33,7 @@ export function AcceptedCard({
   const { error, transfers } = result;
   return (
     <section
-      className={cn(SPAN.full, "rise glow-card glass-card rounded-[26px] p-5")}
+      className={cn(SPAN.full, "rise glow-card glass-card rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": index } as CSSProperties}
     >
       <Glow />
@@ -37,15 +47,17 @@ export function AcceptedCard({
         <ul className="grid grid-cols-1 gap-2">
           {transfers.map((transfer) => (
             <li key={transfer.id} className={ROW_ITEM}>
-              <div className={ROW}>
-                <Avatar name={transfer.friend} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{friendTransferText(transfer)}</span>
-                  <span className="block truncate text-[13px] text-ink-soft">
+              <div className={cn(ROW, PHONE_ROW)}>
+                <Avatar name={transfer.friend} className={PHONE_ICON} />
+                <span className={cn(ROW_TEXT, PHONE_TEXT)}>
+                  <span className={cn("block truncate font-medium", PHONE_NAME)}>
+                    {friendTransferText(transfer)}
+                  </span>
+                  <span className={cn("block truncate text-[13px] text-ink-soft", PHONE_DETAILS)}>
                     {friendTransferHint(transfer, today)}
                   </span>
                 </span>
-                <span className="font-semibold whitespace-nowrap tabular-nums">
+                <span className={cn("font-semibold whitespace-nowrap tabular-nums", PHONE_AMOUNT)}>
                   {signedMoney(transfer.outgoing ? -transfer.amount : transfer.amount)}
                 </span>
               </div>

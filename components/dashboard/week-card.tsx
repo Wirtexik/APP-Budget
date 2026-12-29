@@ -52,7 +52,7 @@ function Day({ date, today, payments }: { date: string; today: string; payments:
         {planned.length > 0 && `: ${planned.join("; ")}`}
       </span>
       {date >= today && (
-        <Tip align={position < 2 ? "start" : position > 4 ? "end" : "center"}>
+        <Tip onTap align={position < 2 ? "start" : position > 4 ? "end" : "center"}>
           {planned.join("\n") || "Brak płatności"}
         </Tip>
       )}
@@ -69,7 +69,7 @@ export function WeekCard({ today, result }: { today: string; result: PaymentsRes
 
   return (
     <section
-      className={cn(SPAN.side, "rise glow-card glass-card flex flex-col gap-3.5 rounded-[26px] p-5")}
+      className={cn(SPAN.side, "rise glow-card glass-card flex flex-col gap-3.5 rounded-[26px] p-5 @max-[600px]:p-4")}
       style={{ "--i": 2 } as CSSProperties}
     >
       <Glow />

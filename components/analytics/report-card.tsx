@@ -5,7 +5,7 @@ import { EntryButton } from "@/components/analytics/entry-button";
 import { AccentTitle } from "@/components/glass/accent-title";
 import { CategoryIcon } from "@/components/glass/category-icon";
 import { Glow } from "@/components/glass/glow";
-import { SPAN } from "@/components/glass/grid";
+import { SPAN, TOUCH_WRAP } from "@/components/glass/grid";
 import { Stat } from "@/components/glass/stat";
 import { categoryOf, toGrosze, type Category, type Entry, type Id } from "@/lib/budget";
 import { wholeMoney } from "@/lib/money";
@@ -38,7 +38,7 @@ export function ReportCard({
       data-tone="dark"
       className={cn(
         SPAN.wide,
-        "rise glow-card glass-accent grid min-h-[330px] items-center gap-[26px] rounded-[26px] p-7 text-white",
+        "rise glow-card glass-accent grid min-h-[330px] items-center gap-[26px] rounded-[26px] p-7 text-white @max-[600px]:min-h-0 @max-[600px]:p-5",
         largest.length > 0 && "@min-[560px]:grid-cols-[minmax(0,1fr)_250px]"
       )}
       style={{ "--i": 1 } as CSSProperties}
@@ -52,7 +52,7 @@ export function ReportCard({
         <AccentTitle title={title} from={1} />
         <p className="max-w-[46ch] text-[15px] leading-normal text-white/85">{text}</p>
         {figures.length > 0 && (
-          <dl className="mt-[18px] flex flex-wrap gap-x-[26px] gap-y-3">
+          <dl className="mt-[18px] flex flex-wrap gap-x-[26px] gap-y-3 @max-[600px]:grid @max-[600px]:grid-cols-2 @max-[600px]:gap-x-3">
             {figures.map((figure) => (
               <Stat key={figure.label} {...figure} />
             ))}
@@ -75,7 +75,10 @@ export function ReportCard({
                   >
                     <CategoryIcon category={category} dark />
                     <span className="min-w-0 flex-1">
-                      <span title={name} className="block truncate font-medium">
+                      <span
+                        title={name}
+                        className={cn("block truncate font-medium", TOUCH_WRAP)}
+                      >
                         {name}
                       </span>
                       <span className="block text-[13px] text-white/80">

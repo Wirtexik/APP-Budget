@@ -2,12 +2,12 @@ import { GRID, SPAN } from "@/components/glass/grid";
 import { cn } from "@/lib/utils";
 
 const BLOCKS: [span: string, height: string, count: number][] = [
-  [SPAN.wide, "h-[384px]", 1],
-  [SPAN.side, "h-[384px]", 1],
-  [SPAN.tile, "h-[182px]", 4],
-  [SPAN.third, "h-[62px]", 6],
+  [SPAN.wide, "h-[384px] @max-[600px]:h-[610px]", 1],
+  [SPAN.side, "h-[384px] @max-[600px]:h-[368px]", 1],
+  [SPAN.tile, "h-[182px] @max-[600px]:h-[160px]", 4],
+  [SPAN.third, "h-[62px] @max-[600px]:h-[58px]", 6],
   [SPAN.wide, "h-[456px]", 1],
-  [SPAN.side, "h-[456px]", 1],
+  [SPAN.side, "h-[456px] @max-[600px]:h-[580px]", 1],
 ];
 
 /** Zarys kart w czasie wczytywania, w tych samych miejscach co prawdziwe. */
