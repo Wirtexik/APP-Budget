@@ -22,6 +22,23 @@
 --   20261109120000_rls_indexes_hardening.sql – polityki RLS z (select auth.uid()),
 --   indeksy po category_id, limit kwoty zlecenia, trigger: transakcja tylko
 --   z własną kategorią
+--   20261223120000_accounts_transfers.sql – konta i transfery (accounts, transfers),
+--   account_id we wpisach i zleceniach, salda, kopia tabel w schemacie `kopia`
+--   20261223180000_friends_refunds.sql – znajomi (friendships), przelewy i prośby między
+--   nimi (friend_transfers), zwroty (refunds); we wpisach friend_transfer_id i refunded,
+--   a `amount` to odtąd kwota po zwrotach
+--   20261223180500_friends_live.sql – sygnał na żywo dla znajomych (Supabase Realtime)
+--   20261223200000_friend_codes.sql – zapraszanie kodem zamiast loginem (profiles: nazwa
+--   i kod; friend_code_misses: limit nietrafionych kodów)
+--   20261223220000_balance_moment.sql – saldo co do chwili (accounts.opening_at
+--   i opening_complete, ukryta chwila we wpisach, transferach i zwrotach)
+--   20261223230000_limits_goals.sql – limity (categories.monthly_limit), cele (goals)
+--   z wpłatami i wypłatami jako transfery z goal_id, przeczytane powiadomienia
+--   (seen_notices)
+--   20261223234500_recurring_pay.sql – stała płatność zapłacona wcześniej (pay_recurring),
+--   termin zlecenia we wpisie (transactions.recurring_term)
+--   20261224120000_category_settings.sql – ikona i kolor kategorii (categories.icon, color),
+--   ile ma wpisów (category_usage), usuwanie z przeniesieniem wpisów (remove_category)
 
 create table if not exists public.categories (
   id         uuid primary key default gen_random_uuid(),

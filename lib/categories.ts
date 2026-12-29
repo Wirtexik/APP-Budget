@@ -29,6 +29,18 @@ export const PIGGY_BREAK: CategoryRef = { name: "Ze skarbonki", type: "przychod"
 export const isPiggyBreak = (category: CategoryRef | undefined) =>
   category !== undefined && sameCategory(category, PIGGY_BREAK);
 
+/** Wpis skarbonki: wrzucenie albo rozbicie. */
+export const isSaving = (category: CategoryRef | undefined) =>
+  category !== undefined && (sameCategory(category, PIGGY_DEPOSIT) || isPiggyBreak(category));
+
+/**
+ * Do której sumy należy wpis w wersji 2.0. Odłożone pieniądze to dalej moje pieniądze, więc
+ * skarbonka nie jest wydatkiem ani przychodem (null). Na saldo konta działa zwykły typ
+ * kategorii, bo pieniądze z niego znikają. Stara wersja liczy skarbonkę po swojemu.
+ */
+export const flowType = (category: CategoryRef | undefined): CategoryType | null =>
+  category === undefined || isSaving(category) ? null : category.type;
+
 export const defaultValue = (c: CategoryRef) => `default:${c.type}:${c.name}`;
 
 export const userValue = (c: Category) => `user:${c.id}`;
@@ -38,9 +50,16 @@ export const userValue = (c: Category) => `user:${c.id}`;
 export const ownCategories = (categories: Category[]) =>
   categories.filter((c) => !DEFAULT_CATEGORIES.some((d) => sameCategory(c, d)));
 
+export interface CategoryOption<C extends CategoryRef = CategoryRef | Category> {
+  value: string;
+  label: string;
+  /** Wiersz z bazy; domyślna, której nikt jeszcze nie użył, ma tylko nazwę i typ. */
+  category: C;
+}
+
 export interface CategoryOptions {
-  defaults: { value: string; label: string }[];
-  own: { value: string; label: string }[];
+  defaults: CategoryOption[];
+  own: CategoryOption<Category>[];
 }
 
 // Kategorie jednego typu: najpierw domyślne, pod nimi te dodane przez użytkownika.
@@ -53,12 +72,19 @@ export function buildCategoryOptions(
     defaults: DEFAULT_CATEGORIES.filter((c) => c.type === type && !isPiggyBreak(c)).map((c) => ({
       value: defaultValue(c),
       label: c.name,
+      category: categories.find((saved) => sameCategory(saved, c)) ?? c,
     })),
     own: ownCategories(categories)
       .filter((c) => c.type === type)
-      .map((c) => ({ value: userValue(c), label: c.name })),
+      .map((c) => ({ value: userValue(c), label: c.name, category: c })),
   };
 }
+
+/** Nazwa kategorii z wartości selecta; pusty tekst, gdy takiej nie ma. */
+export const labelForValue = (value: string, categories: Category[]) =>
+  DEFAULT_CATEGORIES.find((c) => defaultValue(c) === value)?.name ??
+  categories.find((c) => userValue(c) === value)?.name ??
+  "";
 
 // Wartość selecta odpowiadająca kategorii z bazy.
 export function valueForCategory(category: Category) {

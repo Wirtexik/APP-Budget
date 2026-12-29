@@ -1,33 +1,53 @@
-# Do zrobienia
+# Do zrobienia: Budżet 2.0
 
-Checklista zadań **jeszcze niezrobionych**; działanie aplikacji opisuje [ARCHITECTURE.md](ARCHITECTURE.md). Zadanie znika stąd dopiero po zaakceptowaniu jego finalnej wersji, a opis trafia do odpowiedniego pliku .md (zasada w [CLAUDE.md](CLAUDE.md)).
+Plan przebudowy aplikacji i lista rzeczy **jeszcze niezrobionych**. To, co już działa, opisuje [ARCHITECTURE.md](ARCHITECTURE.md). Zadanie znika stąd dopiero po zaakceptowaniu jego finalnej wersji (zasada w [CLAUDE.md](CLAUDE.md)).
 
-## Etap 5: dopracowanie interfejsu (w toku)
+Wzór wyglądu i ruchu: [design/v2/index.html](design/v2/index.html) (otwórz w przeglądarce). Kolory z prototypu zostają na razie bez zmian.
 
-Spójne stany ładowania, puste stany, komunikaty błędów, dostępność (focus, kontrast).
+## Ustalenia
 
-- [ ] **Przegląd wizualny poprawek z 2026-11-09** na obu urządzeniach w obu motywach. Do obejrzenia: szkielety (`Skeleton`, `ListSkeleton`) w kwotach, tabelach, listach, Zleceniach, Raportach i skarbonce; `ErrorAlert` (na desktopie z „Spróbuj ponownie”, tekst `red-700` w jasnym motywie) i `EmptyState`; w mobile nowe jasne `--primary`, `--muted-foreground`, `--destructive` i ciemniejszy gradient; kwoty przychodów `emerald-700`/`emerald-300`; widoczny focus w polach dat, liczby wykonań i liście częstotliwości. Kontrast policzony skryptem, wygląd nie był oglądany.
-- [ ] **Świnka w skarbonce:** mały napis „W skarbonce” (biały, `opacity-85`) na starym gradiencie świnki (`piggy-svg.tsx`) ma kontrast poniżej 4,5; kolory świnki celowo zostały jak w makiecie – do decyzji przy przeglądzie.
-- [ ] **Skarbonka na telefonie** (zrobiona 2026-10-31, opis w ARCHITECTURE.md): obejrzeć świnkę w obu motywach, pustą skarbonkę (0 zł, brak wrzuceń), stan bez historii; przejść rozbicie i jego cofnięcie (usunięcie wpisu „Ze skarbonki”).
+- **Nowy interfejs od zera**, jeden na komputer i telefon. Z obecnej aplikacji zostają: baza, wpisy, logika z `lib/`.
+- **Komputer i telefon razem.** Oba układy są gotowe, więc nowe rzeczy od razu robimy i sprawdzamy na obu ekranach. Zasady układu na telefonie są w „Telefon i dotyk” w [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Wszystko z prototypu.** Docelowo aplikacja ma każdy element i każdą funkcję z prototypu; niczego nie zastępujemy czymś innym. Element, którego dane powstają później, od razu stoi na swoim miejscu z napisem „etap N” i prowadzi do widoku, z którym zacznie działać.
+- **Praca na gałęzi `v2`.** `main` ze starą aplikacją działa do dnia przełączenia. Nowe widoki mają własne adresy (`/pulpit`, `/transakcje`…), a pod `/` do przełączenia zostaje stary interfejs.
+- **Baza: tylko dokładamy.** Nowe tabele i opcjonalne kolumny; istniejących wierszy nie zmieniamy ani nie usuwamy, więc stara wersja działa na tej samej bazie. Przed każdą migracją kopia, po niej porównanie liczby i sumy wpisów. Schemat każdej migracji najpierw do akceptacji.
+- **Bezpieczeństwo na bieżąco.** Wykryte problemy naprawiamy od razu. Ciasteczka sesji tylko po HTTPS, nagłówki blokujące osadzanie strony (`next.config.ts`), `npm audit` bez podatności.
+- **Bez wyjątków do zapamiętania.** Gdy aplikacja nie wie, czy saldo konta już coś uwzględnia, pyta przed zapisem („Pytanie o saldo” w [ARCHITECTURE.md](ARCHITECTURE.md)). Każdy nowy sposób zapisu, który zmienia saldo, ma pytać tak samo; następny będzie import (etap 7).
 
-### Wyrównanie desktopu do mobile (przeniesione z etapu 4)
+## Etapy
 
-- [ ] **Zmiana typu przy edycji transakcji na desktopie** (decyzja z 2026-10-24). W mobile edycja pozwala przełączyć Wydatek/Przychód: zmiana typu czyści kategorię (zapis zablokowany, dopóki nie wybierze się nowej), powrót do pierwotnego typu przywraca pierwotną kategorię. Desktopowe `EditTransactionDialog` nadal trzyma typ wpisu (lista kategorii tylko tego typu). Do zrobienia: przełącznik typu w oknie edycji na `setType` z `useTransactionForm` (hook już to obsługuje). Skutek uboczny jak w mobile: wpis ze zlecenia stałego może zmienić typ niezależnie od zlecenia.
-- [ ] **Zmiana typu przy edycji zlecenia na desktopie** (decyzja z 2026-10-27). To samo dla zleceń: mobilny formularz zlecenia przełącza typ także w edycji, desktopowy dialog nie. Do zrobienia na `setType` z `useRecurringRuleForm`.
-- [ ] **Potwierdzenie usunięcia kategorii na desktopie** (decyzja z 2026-10-27). W mobile „Usuń” przy kategorii otwiera panel z potwierdzeniem, na desktopie kosz w `CategoryForm` usuwa od razu (blokada dla używanych kategorii działa w obu). Do zrobienia: okno potwierdzenia na desktopie na tym samym `useRemoveCategory`.
+Etapy 1–6 (wygląd, logowanie, animacja, menu, Pulpit, Transakcje, dodawanie wpisów, Ctrl K, Konta i transfery, Znajomi i zwroty, Budżety i cele, Stałe płatności, Kalendarz, Analityka), kategorie i hasło w Ustawieniach (etap 7) oraz wersja na telefon (etap 8) są zrobione i opisane w [ARCHITECTURE.md](ARCHITECTURE.md).
 
-### Filtrowanie (otwarte z etapu 2)
+Każdy etap kończą cztery zielone sprawdzenia (`typecheck`, `lint`, `test`, `build`) i akceptacja.
 
-- [ ] **Zakres kwot i zakres dat** w filtrach Historii (obok globalnego miesiąca), w obu wersjach. Zakres dat wymaga zapytania do Supabase (`gte/lte`), bo wykracza poza pobrany miesiąc.
-- [ ] **Filtry w Raportach** (tryb „Rok”).
+### 7. Ustawienia i import
+
+- [ ] Po wydaniu, czyli po etapie 8: motyw, tło i animacja startowa (zawsze, raz dziennie albo wcale; powtórka po kliknięciu logo).
+- [ ] Po wydaniu: eksport wszystkich danych do CSV jako kopia zapasowa.
+- [ ] Import z banku: **wstrzymany do decyzji, skąd brać dane.** Oficjalne pliki z banku raczej odpadają, bo są w nich numery kont. Do wyboru: wklejanie listy operacji skopiowanej ze strony banku, CSV czytany tylko w przeglądarce albo rezygnacja z importu. Niezależnie od źródła: podgląd, reguły kategorii i wykrywanie duplikatów. Szukamy ich po kwocie zapłaconej (`amount + refunded`, bo bank pokazuje całą), a także wśród przyjętych zwrotów. Otwierają go „Import z banku” i „Wczytaj wyciąg” na Pulpicie; do decyzji zostają zapowiedzią.
+
+### 8. Przełączenie
+
+- [ ] Przełączenie `/` na nowy interfejs i usunięcie `components/desktop`, `components/mobile` oraz nieużywanego kodu.
+- [ ] Powiadomienia push na telefonie, także przy zamkniętej aplikacji: wykonana stała płatność, zaproszenie, prośba albo przelew od znajomego. Po przełączeniu `/`, bo ikona na telefonie otwiera ten adres. Schemat bazy i sposób wysyłki najpierw do akceptacji.
+- [ ] Usunięcie kopii tabel sprzed migracji wersji 2.0: `drop schema kopia cascade`.
+- [ ] Usunięcie liczenia salda od dnia, gdy każde konto było już raz wyrównane (nie ma `opening_at` = null): `lib/server/settlement.ts`, `corrections` w `lib/balance-question.ts` i warunek w `account_balances()`.
+
+### 9. Inwestycje (nie teraz)
+
+- [ ] Nowa zakładka „Inwestycje” z własną sekcją: portfel na wzór myFund, tylko minimalistyczny. Do ustalenia przed startem:
+  - co pokazuje i jakie inwestycje obejmuje,
+  - skąd biorą się ceny: wpisywane ręcznie czy pobierane,
+  - czy kupno to wydatek, czy przejście pieniędzy z konta do portfela, jak przy odkładaniu na cel. Dotyczy to też kupna co miesiąc, bo dziś stała płatność jest zawsze wydatkiem albo przychodem.
 
 ## Odłożone (bez terminu)
 
-Świadomie poza zakresem dotychczasowych etapów. Wracamy do nich tylko po osobnej decyzji.
-
-- Tryb offline, service worker, powiadomienia push (także dzwonek z grafiki `styl-kokpit.jpg`).
-- Nowy wygląd wersji komputerowej (tokeny wyglądu działają dziś tylko w mobile).
-- Dynamiczny zakres lat w selektorze okresu (dziś sztywny `YEAR_ITEMS`, strzałki okresu gasną na końcu zakresu).
-- Wybór ikony kategorii przez użytkownika (wymagałby nowej kolumny w bazie).
-- Własna klawiatura kwoty w mobile – tylko gdyby systemowa (`inputMode="decimal"`) sprawiała problemy w codziennym użyciu.
-- Aktualizacje do nowych wersji głównych: TypeScript 7, ESLint 10, Vitest 5 (2026-11-09 zaktualizowane tylko w obrębie zakresów: Next 16.4.5, React 19.3.1).
+- Tryb offline.
+- Zakładanie kont przez samych użytkowników:
+  - rejestracja e-mailem z potwierdzeniem, logowanie e-mailem (dotychczasowe konta nadal loginem) i odzyskiwanie hasła,
+  - ochrona: Cloudflare Turnstile, limit nowych kont z jednego adresu i limit wierszy na osobę,
+  - usunięcie konta ze wszystkimi danymi,
+  - włączenie dopiero po przełączeniu (etap 8), bo ochrona przed botami w Supabase obejmuje też logowanie, a stara wersja jej nie zna; wcześniej potrzebne są własna poczta SMTP, klucze Turnstile i polityka prywatności.
+- Konta w innych walutach.
+- Tagi i podział jednego paragonu na kilka kategorii.
+- Aktualizacje do nowych wersji głównych: TypeScript 7, ESLint 10, Vitest 5.

@@ -16,7 +16,7 @@ import { todayKey } from "@/lib/recurring";
 
 const MASK = "••••• zł";
 
-// Sekcja „Skarbonka” w „Więcej” (makieta J2: design/mobile/skarbonka.html).
+// Sekcja „Skarbonka” w „Więcej”.
 // Kwota jest domyślnie ukryta; oko ją odsłania na czas pobytu w „Więcej” –
 // stan jest lokalny, więc po wyjściu z ekranu kwota znów się chowa.
 export function PiggyBankSection() {

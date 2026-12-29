@@ -1,0 +1,500 @@
+/*
+ * Wygląd wersji 2.0 (wzór: design/v2/index.html). Tokeny działają tylko pod
+ * [data-ui="glass"], więc nie zmieniają starych interfejsów. Zmiana kolorów
+ * aplikacji = zmiana tych kilku zmiennych.
+ */
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-line: var(--ink-line);
+  --color-danger: var(--danger);
+  --color-positive: var(--positive);
+  --color-chart-income: var(--chart-income);
+  --color-chart-expense: var(--chart-expense);
+  --color-map-1: var(--map-1);
+  --color-map-2: var(--map-2);
+  --color-map-3: var(--map-3);
+  --color-map-4: var(--map-4);
+  --color-map-5: var(--map-5);
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: linear(0, 0.36 12%, 0.83 28%, 1.02 42%, 1.035 52%, 1.005 72%, 1);
+}
+
+[data-ui="glass"] {
+  color-scheme: light;
+  color: var(--ink);
+
+  --ink: #17181c;
+  --ink-soft: #43444a;
+  --ink-line: rgb(23 24 28 / 0.11);
+  --danger: #a3271c;
+  --positive: #0b6b3a;
+  --accent-a: #4b4f5a;
+  --accent-b: #191b20;
+  --chart-income: #00b894;
+  --chart-expense: #f47230;
+  /* Mapa dni w Analityce: im więcej wydane, tym ciemniej. */
+  --map-1: #e38a55;
+  --map-2: #cd682f;
+  --map-3: #ad4a19;
+  --map-4: #83340f;
+  --map-5: #571f06;
+  --night-a: #33363e;
+  --night-b: #0e0f12;
+  --scene-base: #cbc4ba;
+  --side-glass: rgb(38 38 43 / 0.62);
+
+  /*
+   * Marginesy powłoki, na iPhonie co najmniej tak duże jak wcięcie ekranu (z boku stoi ono
+   * po obróceniu telefonu). Szkło przesuwa o nie rozmyte tło, żeby trafiło w ostre.
+   */
+  --shell-top: max(10px, env(safe-area-inset-top));
+  --shell-right: max(10px, env(safe-area-inset-right));
+  --shell-bottom: max(10px, env(safe-area-inset-bottom));
+  --shell-left: max(10px, env(safe-area-inset-left));
+}
+
+@media (min-width: 48rem) {
+  [data-ui="glass"] {
+    --shell-top: max(20px, env(safe-area-inset-top));
+    --shell-right: max(clamp(20px, 4.6vw, 92px), env(safe-area-inset-right));
+    --shell-bottom: max(20px, env(safe-area-inset-bottom));
+    --shell-left: max(clamp(20px, 3vw, 56px), env(safe-area-inset-left));
+  }
+}
+
+[data-ui="glass"] :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+[data-ui="glass"] [data-tone="dark"] :focus-visible,
+[data-ui="glass"] [data-tone="dark"]:focus-visible {
+  outline-color: #fff;
+}
+/* Pole bez własnej ramki: fokus widać po kursorze i linii pod polem. */
+[data-ui="glass"] [data-bare]:focus-visible {
+  outline: none;
+}
+
+/*
+ * Dotyk: przycisk wygląda tak samo, ale łapie palec na co najmniej 44 px. Odstęp między
+ * sąsiadami musi zmieścić to, co wystaje, bo inaczej pola dotyku zachodzą na siebie.
+ */
+@utility hit-44 {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
+/* Szybkie stukanie w strzałki nie powiększa strony; powiększanie dwoma palcami działa. */
+@media (pointer: coarse) {
+  [data-ui="glass"] :is(button, a, label, select, summary) {
+    touch-action: manipulation;
+  }
+  /* Systemowe pole daty na iPhonie ma własną szerokość i wychodziłoby poza kolumnę. */
+  [data-ui="glass"] input[type="date"] {
+    appearance: none;
+  }
+}
+
+/*
+ * Układ pod palec także w szerokiej karcie (telefon obrócony w poziom, tablet): wąski
+ * kontener albo ekran dotykowy. Zwykłe rzeczy na telefon mają samo `@max-[600px]:`.
+ */
+@custom-variant touch {
+  @container (width < 600px) {
+    @slot;
+  }
+  @media (pointer: coarse) {
+    @slot;
+  }
+}
+
+.scene {
+  background: var(--scene-base) url("./tlo/scena.jpg") center / cover;
+}
+
+/*
+ * Szkło: obraz tła rozmyty raz, przy tworzeniu pliku, i ustawiony dokładnie
+ * tam, gdzie tło ekranu. `backdrop-filter` rozmywałby je od nowa w każdej
+ * klatce – bez akceleracji sprzętowej gubiło to 65% klatek animacji (teraz 6%).
+ * `data-anchor` mówi, od której krawędzi ekranu liczyć przesunięcie; dzięki
+ * temu rozwinięcie menu nie wymaga przeliczania w JS.
+ */
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  width: 100vw;
+  height: 100dvh;
+  background: url("./tlo/szklo.jpg") center / cover;
+}
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tint);
+  box-shadow:
+    inset 0 0 0 1px var(--edge),
+    inset 0 1.5px 0 var(--shine);
+}
+.glass[data-anchor="panel"] {
+  --tint: linear-gradient(160deg, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.13));
+  --edge: rgb(255 255 255 / 0.34);
+  --shine: rgb(255 255 255 / 0.65);
+}
+.glass[data-anchor="panel"]::before {
+  top: calc(-1 * var(--shell-top));
+  right: calc(-1 * var(--shell-right));
+}
+.glass[data-anchor="side"],
+.glass[data-anchor="dock"] {
+  --tint: var(--side-glass);
+  --edge: rgb(255 255 255 / 0.16);
+  --shine: rgb(255 255 255 / 0.3);
+}
+.glass[data-anchor="side"]::before {
+  top: calc(-1 * var(--shell-top));
+  left: calc(-1 * var(--shell-left));
+}
+.glass[data-anchor="dock"]::before {
+  bottom: calc(-1 * var(--shell-bottom));
+  left: calc(-1 * var(--shell-left));
+}
+.glass[data-anchor="center"] {
+  --tint: linear-gradient(160deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.34));
+  --edge: rgb(255 255 255 / 0.45);
+  --shine: rgb(255 255 255 / 0.85);
+}
+.glass[data-anchor="center"]::before {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+/* Karta na szkle: samo rozjaśnienie, bez własnego rozmycia. */
+.glass-card {
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.4));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.4),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.85),
+    0 22px 44px -32px rgb(30 25 20 / 0.6);
+}
+
+/* Karta wyróżniona: ciemna, z rozjaśnionym rogiem. */
+.glass-accent {
+  background: radial-gradient(90% 120% at 85% 0, var(--accent-a), var(--accent-b));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.13),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.32),
+    0 26px 50px -28px rgb(0 0 0 / 0.75);
+}
+
+/*
+ * Blask pod kursorem (components/glass/glow.tsx): gotowy, rozmyty krąg, który
+ * tylko się przesuwa. Karta wychodzi nad sąsiednie, żeby nie zasłaniały jej dymka.
+ */
+.glow-card {
+  position: relative;
+  isolation: isolate;
+}
+.glow-card:is(:hover, :focus-within) {
+  z-index: 1;
+}
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.glow-card:hover > .glow {
+  opacity: 1;
+}
+.glow::before {
+  content: "";
+  position: absolute;
+  top: -260px;
+  left: -260px;
+  width: 520px;
+  height: 520px;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.4), transparent 70%);
+  transform: translate(var(--x, -520px), var(--y, -520px));
+}
+.glass-accent > .glow::before {
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.13), transparent);
+}
+
+.night {
+  background: radial-gradient(60% 60% at 50% 45%, var(--night-a), var(--night-b));
+}
+
+/* Tylko z myszą: na telefonie własny pasek zabierałby treści 10 px szerokości. */
+@media not (pointer: coarse) {
+  .scroll-thin::-webkit-scrollbar {
+    width: 10px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: rgb(23 24 28 / 0.28);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 9px;
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    margin-block: 30px;
+  }
+}
+
+/*
+ * Wejście widoku: elementy z klasą `rise` wsuwają się kolejno (`--i` = numer),
+ * a słowa z klasą `word` jedno po drugim. Animujemy celowo tylko `transform`
+ * i `opacity`. Animowane `filter: blur` wygląda ładnie, ale za pierwszym razem
+ * karta graficzna przygotowuje osobny efekt dla każdego stopnia rozmycia
+ * i staje na 100–280 ms (pomiar 2026-12-23).
+ * W czasie animacji startowej wejście czeka, aż koło odsłoni aplikację.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(34px) scale(0.95);
+  }
+}
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+.rise {
+  animation: rise 0.85s var(--ease-soft) backwards;
+  animation-delay: calc(var(--i, 0) * 65ms);
+}
+.word {
+  display: inline-block;
+  animation: word 0.6s var(--ease-soft) backwards;
+  animation-delay: calc(220ms + var(--i, 0) * 95ms);
+}
+/* Rozwijana treść (szczegóły wiersza, panel filtrów). */
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.drop {
+  animation: drop 0.3s var(--ease-soft);
+}
+
+/*
+ * Ruch na Pulpicie. `--at` to opóźnienie grupy, `--i` numer elementu w grupie.
+ * Licznik: cyfra to pasek 0–9 powtórzony dwa razy, przesunięty do właściwej;
+ * przy wejściu przejeżdża cały obrót, a po zmianie kwoty dojeżdża do nowej.
+ * Przesunięcie liczymy w % paska (20 wierszy, więc jeden to 5%), a nie w `em`:
+ * Safari ucina wysokość wiersza do pełnych pikseli i cyfry by się rozjechały.
+ */
+.reels {
+  display: inline-flex;
+  align-items: flex-start;
+  height: 1.16em;
+  overflow: hidden;
+  line-height: 1.16;
+  mask-image: linear-gradient(transparent, #000 14% 86%, transparent);
+}
+.reel {
+  font-variant-numeric: tabular-nums;
+  transform: translateY(calc((10 + var(--n)) * -5%));
+  transition: transform 0.9s cubic-bezier(0.16, 0.84, 0.2, 1);
+  animation: reel calc(1.5s + var(--i) * 0.13s) cubic-bezier(0.16, 0.84, 0.2, 1) 0.38s backwards;
+}
+.reel::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  display: block;
+  white-space: pre;
+}
+@keyframes reel {
+  from {
+    transform: none;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+.pop {
+  animation: pop 0.56s var(--ease-soft) backwards;
+  animation-delay: calc(0.8s + var(--i, 0) * 0.15s);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bar {
+  transform-origin: bottom;
+  animation: grow 0.9s var(--ease-soft) backwards;
+  animation-delay: calc(var(--at, 0s) + var(--i, 0) * 45ms);
+}
+/* Pasek limitu wypełnia się od lewej. */
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.fill {
+  transform-origin: left;
+  animation: fill 1s var(--ease-soft) backwards;
+  animation-delay: calc(0.35s + var(--i, 0) * 80ms);
+}
+/*
+ * Pierścień i linia trendu rysują się wzdłuż kreski (jej długość = `pathLength`).
+ * Wyjątek od zasady „tylko `transform` i `opacity`”: odmalowują się na małym polu
+ * i nie gubią klatek, także bez akceleracji graficznej (pomiar 2026-12-23).
+ */
+@keyframes arc {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+.arc {
+  transition: stroke-dasharray 0.9s var(--ease-soft);
+  animation: arc 1.7s var(--ease-soft) 0.42s backwards;
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.trace {
+  stroke-dasharray: 1;
+  animation: trace 1.3s var(--ease-soft) 0.9s backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.trace-end {
+  animation: appear 0.25s 1.9s backwards;
+}
+
+[data-start="waiting"]
+  :is(.rise, .word, .reel, .pop, .bar, .fill, .arc, .trace, .trace-end) {
+  animation-play-state: paused;
+}
+
+/*
+ * Okno (<dialog>). `allow-discrete` pozwala dograć także zamykanie, zanim
+ * przeglądarka schowa element; bez wsparcia okno po prostu znika od razu.
+ */
+.sheet {
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: #f8f6f3;
+  box-shadow: 0 50px 100px -30px rgb(0 0 0 / 0.65);
+  opacity: 0;
+  transform: translateY(22px) scale(0.97);
+  transition:
+    opacity 0.26s var(--ease-soft),
+    transform 0.26s var(--ease-soft),
+    display 0.26s allow-discrete,
+    overlay 0.26s allow-discrete;
+}
+.sheet[open] {
+  opacity: 1;
+  transform: none;
+}
+.sheet::backdrop {
+  background: rgb(18 18 21 / 0);
+  transition:
+    background 0.26s,
+    display 0.26s allow-discrete,
+    overlay 0.26s allow-discrete;
+}
+.sheet[open]::backdrop {
+  background: rgb(18 18 21 / 0.4);
+}
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+    transform: translateY(22px) scale(0.97);
+  }
+  .sheet[open]::backdrop {
+    background: rgb(18 18 21 / 0);
+  }
+}
+
+/*
+ * Komunikaty (Sonner stoi w głównym układzie, poza [data-ui="glass"], i bierze
+ * kolory ze starego motywu). W wersji 2.0 są zawsze ciemne, błędy czerwone.
+ */
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] {
+  color: #fff;
+  background: #17181c;
+  border-color: transparent;
+  border-radius: 20px;
+  font-size: 14px;
+}
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  background: #a3271c;
+}
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-description] {
+  color: rgb(255 255 255 / 0.85);
+}
+/* „Cofnij”. */
+body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-button] {
+  height: 32px;
+  padding-inline: 14px;
+  border-radius: 16px;
+  font: inherit;
+  font-weight: 500;
+  color: #17181c;
+  background: #fff;
+}
+@media (pointer: coarse) {
+  body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-button] {
+    position: relative;
+  }
+  body:has([data-ui="glass"]) [data-sonner-toaster] [data-sonner-toast] [data-button]::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ui="glass"],
+  [data-ui="glass"] *,
+  [data-ui="glass"] ::before,
+  [data-ui="glass"] ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

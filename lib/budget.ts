@@ -2,13 +2,22 @@
 // przez cały interfejs.
 //
 // Schemat bazy używany przez aplikację (SQL: supabase/schema.sql):
-//   categories(id, user_id, name, type)
+//   categories(id, user_id, name, type, monthly_limit, icon, color) – limit i wygląd
+//   tylko w wersji 2.0, patrz lib/limits.ts i lib/category-style.ts
 //   transactions(id, user_id, amount, date, description, category_id, created_at,
-//                recurring_rule_id)
+//                recurring_rule_id, recurring_term, account_id, transfer_id,
+//                friend_transfer_id, refunded, moment)
 //   recurring_rules – zlecenia stałe, patrz lib/recurring.ts
-// `amount` zawsze jest dodatnie; czy to wydatek, czy przychód, wynika z `categories.type`.
+//   accounts, transfers – konta i transfery wersji 2.0, patrz lib/accounts.ts
+//   friendships, friend_transfers, refunds – znajomi, przelewy między nimi i zwroty,
+//   patrz lib/friend-transfers.ts i lib/refunds.ts
+//   goals, seen_notices – cele i przeczytane powiadomienia, patrz lib/goals.ts i lib/notices.ts
+// `amount` nigdy nie jest ujemne (0 ma tylko wydatek zwrócony w całości); czy to wydatek,
+// czy przychód, wynika z `categories.type`.
 // `created_at` musi być ustawiane automatycznie przez bazę (default now()) – aplikacja
 // używa go jako drugiego kryterium sortowania przy równych datach.
+
+import type { FriendLink } from "@/lib/friend-transfers";
 
 // Wszystkie klucze w bazie to `uuid`, a supabase-js zwraca je jako tekst.
 export type Id = string;
@@ -21,6 +30,12 @@ export interface CategoryRef {
 
 export interface Category extends CategoryRef {
   id: Id;
+  /** Limit na miesiąc w złotych; null = bez limitu. Stara wersja go nie pobiera. */
+  monthly_limit?: number | null;
+  /** Klucz z lib/category-style.ts; null = ikona domyślna. Stara wersja go nie pobiera. */
+  icon?: string | null;
+  /** Klucz z lib/palette.ts; null = bez koloru. Stara wersja go nie pobiera. */
+  color?: string | null;
 }
 
 /** Globalny filtr czasu: oglądany miesiąc. */
@@ -41,6 +56,32 @@ export interface Transaction {
   /** Zlecenie stałe, które utworzyło wpis (null dla wpisów ręcznych i po usunięciu zlecenia). */
   recurring_rule_id: Id | null;
 }
+
+/** Kolumny `transactions` odpowiadające typowi Transaction. */
+export const TRANSACTION_COLUMNS =
+  "id, amount, date, description, category_id, created_at, recurring_rule_id";
+
+/** Wpis w wersji 2.0: należy do konta, a opłata za transfer także do transferu. */
+export interface Entry extends Transaction {
+  /** null = konto główne (wszystkie wpisy sprzed kont i te ze starej wersji). */
+  account_id: Id | null;
+  transfer_id: Id | null;
+  /** Przelew do znajomego albo od niego. */
+  friend_transfer_id: Id | null;
+  /** Ile z zapłaconej kwoty wróciło. `amount` jest już po zwrotach: tyle wydatek kosztował. */
+  refunded: number;
+  /**
+   * Ukryta chwila: odpowiedź na pytanie, czy wpis był przed podaniem salda, czy po nim
+   * (lib/balance-question.ts). null = liczy się chwila zapisu, czyli `created_at`.
+   */
+  moment: string | null;
+  /** Z kim jest ten przelew; dopisuje serwer (lib/server/friend-links.ts). */
+  friend?: FriendLink;
+}
+
+/** Kolumny `transactions` odpowiadające typowi Entry. */
+export const ENTRY_COLUMNS =
+  "id, amount, date, description, category_id, created_at, recurring_rule_id, account_id, transfer_id, friend_transfer_id, refunded, moment";
 
 // Kategoria wpisu; `undefined`, gdy wpis nie ma kategorii albo nie ma jej na liście.
 export const categoryOf = (
@@ -84,6 +125,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 // Data w strefie lokalnej (toISOString przesunęłoby ją o strefę czasową).
 export function dateKey(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Dzień przesunięty o podaną liczbę dni (ujemna = wstecz). */
+export function shiftDay(key: string, days: number) {
+  const day = parseDateKey(key);
+  return dateKey(new Date(day.getFullYear(), day.getMonth(), day.getDate() + days));
 }
 
 // Zakres miesiąca (`month` liczony od 0): od pierwszego dnia włącznie do początku
@@ -134,6 +181,10 @@ export const toGrosze = (amount: number | string) =>
   Math.round(Number(amount) * 100);
 
 export const fromGrosze = (grosze: number) => grosze / 100;
+
+/** Ile zapłacono, w groszach: koszt razem z tym, co wróciło. Tyle zeszło z konta. */
+export const paidAmount = ({ amount, refunded }: Pick<Entry, "amount" | "refunded">) =>
+  toGrosze(amount) + toGrosze(refunded);
 
 // Polska odmiana po liczebniku: 1 wpis, 2–4 wpisy (bez 12–14), 5 wpisów.
 export function plural(n: number, one: string, few: string, many: string) {

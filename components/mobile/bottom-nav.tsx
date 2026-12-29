@@ -27,7 +27,7 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-// Dolna nawigacja (wg styl-kokpit.jpg): cztery widoki i wystający „+” z podpisem.
+// Dolna nawigacja: cztery widoki i wystający „+” z podpisem.
 export function BottomNav({
   active,
   onSelect,

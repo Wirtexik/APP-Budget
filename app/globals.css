@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./glass.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -127,7 +128,7 @@
 }
 
 /*
- * Tokeny wersji mobilnej (wzór: design/mobile/styl-kokpit.jpg, paleta z ikona.svg).
+ * Tokeny wersji mobilnej (paleta z design/ikony/ikona.svg).
  * Działają tylko pod [data-ui="mobile"] (korzeń MobileApp i popupy Drawer),
  * więc komponenty ui/ dostają tu nowy wygląd, a desktop zostaje bez zmian.
  * Paleta: gradient #A855F7 → #6366F1, zieleń #10B981, ciemne tło #0F172A → #1E1B4B.

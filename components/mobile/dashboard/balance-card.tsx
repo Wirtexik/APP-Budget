@@ -13,7 +13,7 @@ const CHART_CONFIG = {
   balance: { label: "Saldo", color: "var(--primary)" },
 } satisfies ChartConfig;
 
-// Karta salda (wg styl-kokpit.jpg): „szkło”, kwota w kolorze głównym i wykres
+// Karta salda: „szkło”, kwota w kolorze głównym i wykres
 // salda dzień po dniu bez osi. Wykres tylko, gdy są co najmniej dwa dni.
 export function BalanceCard({
   balance,

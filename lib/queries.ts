@@ -2,9 +2,8 @@
 // lib/budget.ts oraz supabase/schema.sql. Komponenty nie wołają Supabase same –
 // wszystkie odczyty i zapisy są tutaj (zlecenia stałe: lib/recurring-queries.ts).
 // Funkcje zapisu zwracają komunikat błędu dla użytkownika albo null.
-import type { PostgrestError } from "@supabase/supabase-js";
-
 import {
+  TRANSACTION_COLUMNS,
   monthRange,
   yearRange,
   type Category,
@@ -22,10 +21,8 @@ import {
   userValue,
 } from "@/lib/categories";
 import { errorMessage } from "@/lib/errors";
+import { fetchAllPages } from "@/lib/paging";
 import { getSupabase } from "@/lib/supabase";
-
-const TRANSACTION_COLUMNS =
-  "id, amount, date, description, category_id, created_at, recurring_rule_id";
 
 export type Resolved =
   | { id: Id; error: null }
@@ -297,38 +294,10 @@ export interface YearlyData {
   transactions: Transaction[];
 }
 
-// Rozmiar partii przy pobieraniu wielu transakcji. Nie może przekraczać limitu
-// PostgREST (`max_rows`, w Supabase domyślnie 1000) – niepełna partia oznacza
-// koniec danych.
-const PAGE_SIZE = 1000;
-
-type PageQuery = (
-  from: number,
-  to: number
-) => PromiseLike<{ data: unknown[] | null; error: PostgrestError | null }>;
-
-// PostgREST zwraca najwyżej `max_rows` wierszy na zapytanie, więc dłuższe
-// listy pobieramy partiami; bez tego wyniki po cichu gubiłyby wpisy ponad limit.
-// Zapytanie musi mieć pełne sortowanie – warunek stabilnego stronicowania.
-async function fetchAllPages(query: PageQuery): Promise<YearlyData> {
-  const transactions: Transaction[] = [];
-
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await query(from, from + PAGE_SIZE - 1);
-    if (error) return { error: errorMessage(error), transactions: [] };
-
-    const page = (data ?? []) as Transaction[];
-    transactions.push(...page);
-    if (page.length < PAGE_SIZE) break;
-  }
-
-  return { error: null, transactions };
-}
-
 // Wszystkie transakcje wybranego roku – dane dla podsumowania rocznego w Raportach.
-export function fetchYearlyTransactions(userId: string, year: number) {
+export async function fetchYearlyTransactions(userId: string, year: number): Promise<YearlyData> {
   const { start, next } = yearRange(year);
-  return fetchAllPages((from, to) =>
+  const { error, rows } = await fetchAllPages<Transaction>((from, to) =>
     getSupabase()
       .from("transactions")
       .select(TRANSACTION_COLUMNS)
@@ -341,11 +310,15 @@ export function fetchYearlyTransactions(userId: string, year: number) {
       .order("id", { ascending: false })
       .range(from, to)
   );
+  return { error, transactions: rows };
 }
 
 // Wszystkie wpisy kategorii skarbonki od początku (lib/piggy-bank.ts).
-export function fetchPiggyBankEntries(userId: string, categoryIds: Id[]) {
-  return fetchAllPages((from, to) =>
+export async function fetchPiggyBankEntries(
+  userId: string,
+  categoryIds: Id[]
+): Promise<YearlyData> {
+  const { error, rows } = await fetchAllPages<Transaction>((from, to) =>
     getSupabase()
       .from("transactions")
       .select(TRANSACTION_COLUMNS)
@@ -356,4 +329,5 @@ export function fetchPiggyBankEntries(userId: string, categoryIds: Id[]) {
       .order("id")
       .range(from, to)
   );
+  return { error, transactions: rows };
 }

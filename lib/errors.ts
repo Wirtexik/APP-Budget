@@ -5,8 +5,18 @@ import type { PostgrestError } from "@supabase/supabase-js";
 /** Komunikaty zastępujące domyślne dla wybranych kodów (np. błędy zleceń stałych). */
 export type ErrorOverrides = Partial<Record<string, string>>;
 
+const MIGRATION_NEEDED =
+  "Baza nie ma jeszcze nowych tabel albo kolumn. Uruchom najnowszą migrację z supabase/migrations.";
+
 // Kody PostgreSQL (5 znaków) i PostgREST (PGRST…).
 const MESSAGES: Record<string, string> = {
+  // Nieznana kolumna, tabela albo funkcja.
+  "42703": MIGRATION_NEEDED,
+  "42P01": MIGRATION_NEEDED,
+  "42883": MIGRATION_NEEDED,
+  PGRST202: MIGRATION_NEEDED,
+  PGRST204: MIGRATION_NEEDED,
+  PGRST205: MIGRATION_NEEDED,
   "23503": "Powiązany wpis nie istnieje albo nie należy do Ciebie.",
   "23505": "Taki wpis już istnieje.",
   "23514": "Niepoprawne dane – sprawdź wpisane wartości.",
@@ -21,6 +31,7 @@ const NETWORK_ERROR = /failed to fetch|networkerror|load failed|fetch failed/i;
 
 const NETWORK_MESSAGE =
   "Brak połączenia z serwerem – sprawdź internet i spróbuj ponownie.";
+const UNKNOWN_ERROR = "Coś poszło nie tak – spróbuj ponownie.";
 
 export function errorMessage(
   error: Pick<PostgrestError, "code" | "message">,
@@ -29,7 +40,8 @@ export function errorMessage(
   const known = overrides[error.code] ?? MESSAGES[error.code];
   if (known) return known;
   if (NETWORK_ERROR.test(error.message)) return NETWORK_MESSAGE;
-  return error.message;
+  // Błąd serwera bywa bez treści, a pusty komunikat wyglądałby jak brak błędu.
+  return error.message || UNKNOWN_ERROR;
 }
 
 // Komunikat dla wyjątku rzuconego zamiast zwróconego błędu (np. zerwane
@@ -37,7 +49,5 @@ export function errorMessage(
 // został zablokowany na zawsze.
 export function thrownMessage(thrown: unknown): string {
   const message = thrown instanceof Error ? thrown.message : String(thrown);
-  return NETWORK_ERROR.test(message)
-    ? NETWORK_MESSAGE
-    : "Coś poszło nie tak – spróbuj ponownie.";
+  return NETWORK_ERROR.test(message) ? NETWORK_MESSAGE : UNKNOWN_ERROR;
 }

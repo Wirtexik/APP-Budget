@@ -88,11 +88,11 @@ export function matchesQuery(text: string, query: string) {
   return queryMatcher(query)(text);
 }
 
-export function filterTransactions(
-  transactions: Transaction[],
+export function filterTransactions<T extends Transaction>(
+  transactions: T[],
   categoryById: Map<string, Category>,
   filters: HistoryFilters
-): Transaction[] {
+): T[] {
   const selected = new Set(filters.categoryIds);
   const matches = queryMatcher(filters.query);
 
@@ -109,10 +109,10 @@ export function filterTransactions(
 
 // Sortowanie stabilne: przy równej dacie lub kwocie zostaje kolejność domyślna.
 // Przy dacie rosnąco odwracamy też kolejność zapisów z tego samego dnia.
-export function sortTransactions(
-  transactions: Transaction[],
+export function sortTransactions<T extends Transaction>(
+  transactions: T[],
   sort: SortKey | null
-): Transaction[] {
+): T[] {
   if (!sort) return transactions;
   if (sort === "date_asc") return [...transactions].reverse();
   if (sort === "date_desc") return transactions;

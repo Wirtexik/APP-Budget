@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { StartOverlay } from "@/components/start/start-overlay";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeSync } from "@/lib/hooks/use-theme";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         {children}
+        <StartOverlay />
         <ThemeSync />
         <Toaster richColors position="top-center" />
       </body>
